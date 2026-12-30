@@ -789,10 +789,8 @@
   }
   .cell.ice-hit { animation: icehit .42s ease; }
   @keyframes icehit {
-    0%   { filter: brightness(1);   transform: scale(1); }
-    35%  { filter: brightness(2.8); transform: scale(1.14);
-           box-shadow: 0 0 18px 4px rgba(210,238,255,.8); }
-    100% { filter: brightness(1);   transform: scale(1); }
+    0%, 100% { transform: scale(1); }
+    35% { transform: scale(1.1); }
   }
   .cell.stone {
     background-image: radial-gradient(circle at 30% 25%, rgba(255,255,255,.09), transparent 55%);
@@ -1343,17 +1341,8 @@
   /* While dragging: every cell of a row/column that WOULD complete if the
      piece dropped here lights up. Reads as "drop it — this clears". */
   .cell.will-clear {
-    filter: brightness(1.9) saturate(1.3);
-    box-shadow:
-      0 0 18px 4px rgba(255, 228, 150, .65),
-      inset 0 0 0 3px rgba(255, 255, 255, .85);
-    transform: scale(1.06);
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.85);
     z-index: 1;
-    animation: willclearpulse .8s ease-in-out infinite;
-  }
-  @keyframes willclearpulse {
-    0%, 100% { filter: brightness(1.7) saturate(1.25); }
-    50%      { filter: brightness(2.3) saturate(1.45); }
   }
 
   /* ---- LINE SCAN ------------------------------------------------------ */
@@ -1498,10 +1487,9 @@
     animation: winpop .55s cubic-bezier(.34, 1.56, .64, 1) both;
   }
   @keyframes winpop {
-    0%   { transform: scale(1) rotate(0);      filter: brightness(1); }
-    40%  { transform: scale(1.22) rotate(6deg); filter: brightness(2.1);
-           box-shadow: 0 0 18px 4px rgba(255, 215, 0, .75); }
-    100% { transform: scale(1) rotate(0);      filter: brightness(1); }
+    0%   { transform: scale(1) rotate(0); }
+    40%  { transform: scale(1.12) rotate(4deg); }
+    100% { transform: scale(1) rotate(0); }
   }
 
   /* multi-line clears rattle the whole board */
@@ -1596,6 +1584,18 @@
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
   }
+  /* Gameplay panels retain their translucent fill without repeatedly
+     blurring the animated background beneath the board and controls. */
+  .objective, .tray, .hold, .board-wrap, .iconbtn, .pu-btn {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* Results open over moving celebration effects: avoid resampling them
+     through nested backdrop blurs on every animation frame. */
+  #end-scrim, #end-scrim .modal {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
   .iconbtn:hover { background: rgba(255, 255, 255, 0.11); }
 
   /* main menu (saga map): translucent wash instead of opaque paint, and
@@ -1609,7 +1609,7 @@
      the map is open, hide everything except the map itself, modals, fx
      layers, toasts and the ambient orbs. visibility (not display) keeps
      layout intact so nothing reflows when the map closes. */
-  body.on-map > :not(.map-screen):not(.scrim):not(#drag-layer):not(#fx-layer):not(.ambient):not(.toast):not(.screen-flash) {
+  body.on-map > :not(.map-screen):not(.scrim):not(#drag-layer):not(#fx-layer):not(.ambient):not(.toast):not(.screen-flash):not(#brand-splash):not(.product-dialog):not(.noads-offer):not(dialog[open]) {
     visibility: hidden;
   }
 </style>
@@ -1709,10 +1709,27 @@
   body.minimalist-dark .cell.ghost::after { background:#fff; outline-color:#fff; }
   body.minimalist-dark .cell.ghost-bad::after { background:repeating-linear-gradient(45deg,#fff 0 3px,transparent 3px 7px); outline-color:#fff; }
   body.minimalist-dark button:focus-visible, body.minimalist-dark input:focus-visible { outline-color:#fff; }
+  /* Use an outline: minimalist tile skins deliberately remove box shadows.
+     A double light/dark edge stays visible on tiles, objectives and ghosts. */
+  body.minimalist .cell.will-clear {
+    outline:3px solid var(--mono-surface);
+    outline-offset:-4px;
+    box-shadow:inset 0 0 0 1px var(--mono-tile) !important;
+    z-index:2;
+  }
+  body.minimalist .cell.ghost.will-clear::after {
+    opacity:1;
+    background:var(--mono-tile);
+    outline:3px solid var(--mono-surface);
+    outline-offset:-4px;
+  }
 </style>
 <style id="stable-tray-warm-objectives">
   /* Reserve the same tray space for every shape. Shrink previews, never the board. */
   .tray-row, .tray { min-width:0; }
+  /* On tall phones, place the hand and tools near the lower safe edge.
+     Auto margin collapses to zero when the board needs the full height. */
+  body:not(.on-map) > .tray-row { margin-top:auto; }
   .tray { flex:1 1 0; }
   .tray-slot { flex:1 1 0; min-width:0; height:112px; min-height:112px; container-type:inline-size; }
   .hold-well { min-width:0; container-type:inline-size; }
@@ -1790,8 +1807,324 @@
   body .map-screen .map-scroll { scrollbar-width:none; }
   body .map-screen .map-scroll::-webkit-scrollbar { display:none; }
 </style>
-</head>
+<style id="phone-shop-tray-fix">
+  /* Scale corners with the miniature tiles, so long pieces stay square. */
+  .piece-cell { border-radius:15%; }
+  body.minimalist .piece-cell.on { border-radius:15%; }
+  #shop-scrim { padding:12px; }
+  #shop-modal { max-height:calc(100dvh - 24px); padding:16px; min-width:0; overflow-x:hidden; }
+  #shop-body { min-width:0; }
+  .shx-tabs { grid-template-columns:repeat(var(--shop-tab-count,2), minmax(0,1fr)); }
+  .shx-tab-ind { display:none; }
+  .shx-tab { min-width:0; border-radius:10px; font-size:clamp(11px,3.2vw,14px); padding:10px 4px; }
+  .shx-tab.active { background:var(--gold); color:#20170e; }
+  .shx-subtabs { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .shx-subtab { min-width:0; font-size:clamp(10px,2.8vw,11.5px); overflow-wrap:anywhere; }
+  .shx-viewport { height:auto; min-height:350px; }
+  .shx-carousel { height:auto; min-height:350px; align-items:stretch; padding:6px 10%; }
+  .shx-card { height:auto; min-height:338px; min-width:0; flex-shrink:0; }
+  .shx-icon { flex-shrink:0; }
+  .shx-name, .shx-desc { overflow-wrap:anywhere; }
+  .shx-btn { flex-shrink:0; margin-top:12px; white-space:normal; }
+  .shx-dots { flex-wrap:wrap; }
+  @media(max-width:380px) { #shop-modal { padding:12px; } .shx-card { padding:14px 10px; } }
+</style>
+<style id="store-line-icons">
+  .shx-store-icon { background:none; border:1px solid var(--line); border-radius:16px; box-shadow:none; color:var(--text); }
+  .shx-store-icon .icon { width:38px; height:38px; stroke-width:1.5; }
+</style>
+<style id="brand-splash-style">
+#brand-splash { position:fixed; inset:0; z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:24px; background:#101217; color:#f4f1e9; transition:opacity .3s ease; }
+#brand-splash .brand-mark { display:grid; grid-template-columns:repeat(3,22px); gap:5px; transform:rotate(-6deg); }
+#brand-splash .brand-mark span { width:22px; height:22px; border-radius:4px; background:currentColor; animation:brand-arrive .32s both; }
+#brand-splash .brand-mark span:nth-child(2) { animation-delay:.08s; }
+#brand-splash .brand-mark span:nth-child(3) { animation-delay:.16s; }
+#brand-splash .brand-mark span:nth-child(4) { grid-column:3; animation-delay:.24s; }
+#brand-splash h1 { margin:0; font-size:27px; font-weight:500; letter-spacing:.16em; }
+#brand-splash p { margin:0; font-size:11px; letter-spacing:.24em; opacity:.55; }
+#brand-splash.leaving { opacity:0; pointer-events:none; }
+@keyframes brand-arrive { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+@media(prefers-reduced-motion:reduce) { #brand-splash, #brand-splash .brand-mark span { animation:none; transition:none; } }
+</style>
+<style id="ui-refinement">
+/* Shared surfaces and controls. Tile skins and drag geometry stay independent. */
+body { --ui-accent:var(--gold); --ui-on-accent:#211b13; }
+body.minimalist { --ui-on-accent:#fff; --line:#d6d6d6; }
+body.minimalist-dark { --ui-on-accent:#171717; --line:#383838; }
+body .modal { background:var(--panel); border:1px solid var(--line); border-radius:24px; padding:22px; box-shadow:0 16px 60px #00000024; max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overscroll-behavior:contain; scrollbar-width:thin; }
+.modal-head { gap:12px; margin-bottom:12px; }
+.modal-head h2 { font-size:22px; font-weight:600; letter-spacing:-.035em; }
+body .modal-head .close { flex:none; display:grid; place-items:center; width:44px; height:44px; padding:0; border-radius:12px; background:var(--bg-2); color:var(--text); font-size:25px; }
+.modal-sub { line-height:1.6; }
+body .modal-btn { min-height:46px; font-weight:600; border-radius:12px; }
+body .modal-btn.primary { background:var(--ui-accent); color:var(--ui-on-accent); box-shadow:none; }
+body .modal-btn.secondary { background:var(--bg-2); color:var(--text); border:1px solid var(--line); }
+button:focus-visible, summary:focus-visible { outline:2px solid var(--text); outline-offset:3px; }
+body .set-row { gap:16px; padding:16px 0; }
+.set-row > div:first-child { min-width:0; }
+.set-sub { line-height:1.5; max-width:28ch; }
+.touch-options { margin-top:18px; border:1px solid var(--line); border-radius:14px; padding:0 14px 14px; }
+.touch-options:not([open]) { padding-bottom:0; }
+.touch-options summary { min-height:48px; padding:14px 0; cursor:pointer; font-size:14px; font-weight:500; }
+.touch-options .debug-slider { padding-top:10px; }
+body .shx-tabs, body .shx-subtabs { background:var(--bg-2); border:0; padding:4px; border-radius:12px; }
+body .shx-tab { min-height:44px; font-weight:600; color:var(--text-dim); }
+body .shx-tab.active { background:var(--text); color:var(--panel); box-shadow:none; }
+body .shx-subtab { min-height:40px; }
+body .shx-card { background:var(--panel); border:1px solid var(--line); border-radius:18px; box-shadow:none; padding:20px 16px 16px; min-height:290px; }
+body .shx-viewport, body .shx-carousel { min-height:302px; }
+body .shx-icon { width:64px; height:64px; margin:8px auto 16px; background:var(--bg-2); border:0; border-radius:16px; box-shadow:none; }
+body .shx-name { font-size:18px; font-weight:600; letter-spacing:-.025em; }
+body .shx-desc { line-height:1.6; }
+body .shx-btn { min-height:46px; font-weight:600; }
+body .shx-btn.price { background:var(--ui-accent); color:var(--ui-on-accent); }
+body .shx-btn.equip { background:var(--text); color:var(--panel); }
+body .shx-wallet { background:var(--bg-2); border:0; color:var(--text); padding:9px 12px; }
+body .shx-viewport::before, body .shx-viewport::after { width:12px; }
+body .map-screen .map-bottom { grid-template-columns:repeat(12,minmax(0,1fr)); gap:8px; padding-top:12px; }
+body .map-screen #map-daily, body .map-screen #map-gauntlet, body .map-screen #map-relax { grid-row:1; grid-column:span 4; min-height:46px; }
+body .map-screen #map-shop, body .map-screen #map-stats, body .map-screen #map-ranks, body .map-screen #map-settings { grid-row:2; grid-column:span 3; background:transparent; border-color:transparent; min-height:44px; }
+body .map-screen .map-bottom .iconbtn { border-radius:12px; font-size:12px; font-weight:500; }
+body .map-screen .map-node.locked { border-color:color-mix(in srgb,var(--map-border) 65%,transparent); }
+body .map-screen .map-top .coins { border:0; font-variant-numeric:tabular-nums; }
+@media(max-width:380px) { body .modal { padding:16px; border-radius:20px; } body #shop-modal { padding:14px; } .set-row { gap:10px; } .set-name { font-size:14px; } }
+@media(prefers-reduced-motion:reduce) { .modal, .shx-animate .shx-card { animation:none; } .shx-carousel { scroll-behavior:auto; } }
+</style>
+<style id="shop-preview-details">
+body .shx-icon.shx-prev-blocks { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:1fr; gap:4px; padding:9px; overflow:hidden; align-content:stretch; }
+body .shx-prev-blocks span { width:100%; height:auto; min-width:0; min-height:0; aspect-ratio:1; border-radius:3px; box-shadow:none; }
+body .shx-icon.shx-prev-orbs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:10px; overflow:hidden; }
+body .shx-prev-orbs span { width:100%; height:32px; border-radius:6px; box-shadow:none !important; }
+body.minimalist .coins .dot, body.minimalist .shx-coin, body.minimalist .shx-coin-dot, body.minimalist .price-row .mini-dot { background:currentColor; box-shadow:none; border:1px solid currentColor; border-radius:50%; flex-shrink:0; }
+body .store-details-open { display:flex; flex-direction:column; align-items:center; border:0; padding:0; background:none; color:inherit; font:inherit; cursor:pointer; width:100%; }
+.store-details-hint { margin-top:10px; font-size:12px; text-decoration:underline; text-underline-offset:3px; color:var(--text-dim); }
+body dialog.product-dialog { color:var(--text); width:calc(100% - 32px); max-width:400px; margin:auto; }
+.product-dialog::backdrop { background:#0009; backdrop-filter:blur(4px); }
+.product-includes { list-style:none; padding:0; margin:16px 0; }
+.product-includes li { padding:11px 0; border-bottom:1px solid var(--line); font-size:14px; line-height:1.5; }
+.product-includes li::before { content:'✓'; margin-right:10px; color:var(--text-dim); }
+.product-dialog .shx-btn { margin-top:12px; }
+</style>
+<style id="playtest-layout">
+body:not(.on-map) { gap:7px; padding-top:max(10px,env(safe-area-inset-top)); padding-bottom:max(10px,env(safe-area-inset-bottom)); }
+body:not(.on-map) > header { align-items:center; min-height:36px; gap:8px; }
+body:not(.on-map) > header .title { letter-spacing:0; font-size:12px; }
+body:not(.on-map) > .hint { display:none; }
+.game-toolbar { align-items:center; }
+.game-toolbar #open-summary { display:none; }
+.game-toolbar .iconbtn { min-height:36px; padding:6px 10px !important; }
+body #objective-panel { padding:5px 8px; min-height:38px; }
+body #obj-rows.chips { flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; min-height:26px; }
+body .obj-chip { flex:0 0 auto; padding:3px 7px; font-size:11px; }
+body .surge-bar { height:20px; }
+body .surge-label { width:100%; text-align:center; font-size:10px; letter-spacing:.04em; line-height:18px; white-space:nowrap; }
+body .toast { position:fixed; z-index:110; bottom:max(16px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 28px); height:auto; text-align:center; padding:8px 14px; border-radius:12px; background:var(--panel); color:var(--text); pointer-events:none; }
+body .pu-btn { min-height:44px; padding:5px; }
+body .tray { padding:6px; min-height:98px; }
+body .tray-slot { height:84px; min-height:84px; }
+body .tray-slot .piece, body .hold-well .piece { --preview-cell:min(14px, calc((100cqw - 12px) / 5)); }
+body .shx-icon.shx-prev-blocks { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); }
+body .noads-offer { position:fixed; z-index:130; bottom:max(16px,env(safe-area-inset-bottom)); width:calc(100% - 28px); max-width:420px; padding:16px; border:1px solid var(--line); border-radius:18px; background:var(--panel); color:var(--text); box-shadow:0 8px 30px #0003; visibility:visible; }
+.noads-offer p { font-size:13px; line-height:1.5; margin:8px 0 12px; }
+.noads-offer .modal-btn-row { margin:0; }
+</style><style id="objective-collection-effects">
+.objective-flight { position:fixed; width:18px; height:18px; left:0; top:0; pointer-events:none; will-change:transform,opacity; color:var(--collect-color); }
+.objective-flight svg { width:100%; height:100%; display:block; fill:currentColor; stroke:var(--panel); stroke-width:1.3; }
+.obj-chip.collect-hit, .obj-row.collect-hit { animation:objective-arrival .24s ease-out; }
+@keyframes objective-arrival { 45% { box-shadow:inset 0 0 0 2px var(--mint); background:var(--panel-hi); } }
+@media(prefers-reduced-motion:reduce) { .obj-chip.collect-hit,.obj-row.collect-hit { animation:none; } }
+</style><style id="cosmetic-scene-preview">
+.skin-preview-action { border:0; background:none; color:var(--text); font:inherit; font-size:12px; text-decoration:underline; text-underline-offset:3px; padding:12px; min-height:44px; cursor:pointer; }
+.cosmetic-scene { position:relative; overflow:hidden; border-radius:18px; padding:20px; margin:16px 0; isolation:isolate; }
+.cosmetic-scene .scene-glow { position:absolute; width:170px; height:170px; border-radius:50%; filter:blur(30px); opacity:.35; z-index:-1; }
+.scene-board { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:3px; border-radius:10px; padding:6px; background:#0003; }
+.scene-cell { aspect-ratio:1; border-radius:3px; background:var(--scene-well); }
+.scene-cell.occupied { background:var(--scene-tile); box-shadow:inset 0 2px 1px #ffffff30,inset 0 -2px 2px #0004; }
+.scene-tray { display:flex; justify-content:space-around; padding:14px 0 0; }
+.scene-piece { display:grid; grid-template-columns:repeat(2,12px); gap:2px; }
+.scene-piece span { width:12px; height:12px; background:var(--scene-tile); border-radius:2px; }
+.cosmetic-scene.scene-mono .occupied { box-shadow:none; }
+.preview-mode { display:flex; gap:8px; }
+.preview-mode button { flex:1; margin-top:0; }
+.preview-mode button[aria-pressed="true"] { outline:2px solid var(--text); outline-offset:1px; }
+</style><style id="paper-ink-ui">
+body .pu-btn.armed { outline:2px solid var(--gold);background:var(--panel-hi)!important;animation:none; }
+body .obj-chip { font-family:inherit; }
+
+body { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+body.minimalist { --bg:#faf9f6; --bg-2:#f0efeb; --panel:#fffefa; --panel-hi:#eeede8; --text:#222522; --text-dim:#686b66; --line:#d8d9d2; --mint:#343b35; --gold:#ac8c43; --mono-tile:#282e2a; --mono-surface:#faf9f6; --mono-well:#eeefea; --mono-ink:#222522; background:var(--bg)!important; }
+body.minimalist-dark { --bg:#141716; --bg-2:#202421; --panel:#1a1e1b; --panel-hi:#292f2a; --text:#f0eee5; --text-dim:#b2b6ad; --line:#3b423c; --mint:#e9e8df; --gold:#cfb97d; --mono-tile:#eceadf; --mono-surface:#141716; --mono-well:#242a25; --mono-ink:#f0eee5; background:var(--bg)!important; }
+body :is(.modal,.objective,.tray,.hold,.board-wrap,.iconbtn,.pu-btn,.skin-card,.shx-card,.debug-slider) { backdrop-filter:none!important; -webkit-backdrop-filter:none!important; box-shadow:none; }
+body.minimalist :is(.modal,.objective,.tray,.hold,.iconbtn,.pu-btn,.skin-card,.shx-card,.debug-slider,.shx-tab,.difficulty-options) { color:var(--text); background:var(--panel); border-color:var(--line); }
+body.minimalist .board { background:var(--mono-well); border:1px solid var(--line); border-radius:8px; padding:4px; box-shadow:none; }
+body.minimalist .cell { border-radius:3px!important; }
+body.minimalist .cell:not(.filled):not(.stone):not(.ice):not(.gem):not(.crate) { background:var(--bg)!important; }
+body.minimalist .cell.filled,body.minimalist .piece-cell.on,body.minimalist .floating .fc.on { border-radius:3px; }
+body:not(.on-map) > header { min-height:38px; padding:0 2px; }
+body:not(.on-map) > header .title { font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; }
+body .coins { background:none; padding:4px; gap:6px; font-size:16px; }
+body .coins .dot { width:13px;height:13px;background:var(--gold)!important;border:1px solid var(--text-dim);box-shadow:none!important; }
+body .moves { font-size:13px; border-radius:6px; background:var(--panel-hi); color:var(--text); padding:6px 8px; }
+body .streak { font-size:12px; }
+body .game-toolbar { border-bottom:1px solid var(--line); padding-bottom:5px; }
+body .game-toolbar .iconbtn { border:0;background:transparent;min-height:36px;font-size:11px;border-radius:5px; }
+body #objective-panel { border:0; background:transparent; padding:3px 0; }
+body #obj-rows.chips { gap:6px; padding:2px; }
+body .obj-chip { flex:1 0 auto; min-height:32px; justify-content:center; border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);cursor:pointer; }
+body .obj-chip .pip { box-shadow:none!important; width:11px;height:11px; }
+body #obj-rows.compact .chip-name { display:none; }
+body #obj-rows.compact .obj-chip { flex:1 0 calc(25% - 6px); }
+body .surge-bar { height:18px; border-radius:4px;border:1px solid var(--line);background:var(--bg-2); }
+body .surge-fill { background:var(--text);opacity:.16; }
+body .surge-label { color:var(--text);text-shadow:none; font-size:9px; letter-spacing:.1em; }
+body .tray-row { gap:10px; }
+body .tray { border:0; background:transparent; padding:0; }
+body .tray-slot { border:1px solid var(--line); border-radius:7px;background:var(--panel); }
+body .hold { border-radius:7px; width:64px;min-width:64px;padding:7px; }
+body .hold-label { font-size:9px;letter-spacing:.12em; }
+body .hold-well { border-radius:4px; }
+body .pu-bar { border-top:1px solid var(--line);padding-top:8px;gap:5px; }
+body .pu-btn { background:transparent!important;border:0;border-radius:5px;font-size:9px;min-height:44px;padding:4px; }
+body .pu-btn .ico { font-size:18px; }
+body .pu-btn .cnt { right:1px;top:0;font-size:9px;padding:1px 4px;background:var(--panel-hi);color:var(--text); }
+body .modal { border-radius:14px; }
+body .modal-title { font-size:20px;font-weight:650; }
+body .modal-btn { border-radius:7px;min-height:44px;font-size:13px;box-shadow:none; }
+body.minimalist .modal-btn.primary { background:var(--text);color:var(--bg);border:1px solid var(--text); }
+body.minimalist .modal-btn.secondary { background:var(--panel);color:var(--text);border:1px solid var(--line); }
+body .set-row { padding:12px 0; } body .set-name { font-size:13px; } body .set-sub { font-size:11px;line-height:1.5; }
+body .shx-card { border-radius:10px; } body .shx-name { font-size:14px; } body .shx-btn { border-radius:6px; }
+body.minimalist .map-screen { --map-bg:var(--bg);--map-surface:var(--panel);--map-text:var(--text);--map-muted:var(--text-dim);--map-border:var(--line);--map-route:var(--line);--map-accent:var(--text);background:var(--bg); }
+body.minimalist .map-screen :is(.map-top,.map-bottom) { background:var(--bg); }
+body.minimalist .map-screen .map-path { background:var(--bg)!important; }
+body .map-screen .map-top { padding-bottom:12px; }
+body .map-eyebrow { font-size:11px;letter-spacing:.28em; }
+body .map-top .title { font-size:27px;letter-spacing:-.04em; }
+body .map-sub { font-size:12px; }
+.journey-action { flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 18px 12px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text); }
+.journey-action small { display:block;color:var(--text-dim);font-size:10px;letter-spacing:.1em;margin-bottom:5px;text-transform:uppercase; }
+.journey-action strong { font-size:15px;font-weight:600; }
+.journey-action button { padding:10px 22px;margin:0;flex:none; }
+body .map-screen .map-bottom { grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;border-top:1px solid var(--line); }
+body .map-screen .map-bottom .iconbtn { grid-column:auto!important;min-height:40px;padding:8px 3px;font-size:11px;border:0;background:transparent; }
+body .map-screen .invite-banner { min-height:34px;font-size:10px;padding:7px;background:transparent;border:0;color:var(--text-dim); }
+body.minimalist .map-node { background:var(--panel);color:var(--text);border-color:var(--line); }
+body.minimalist .map-node.done { background:var(--bg-2); }
+body.minimalist .map-node.current { background:var(--text);color:var(--bg);border-color:var(--text); }
+body.minimalist .map-node.locked { background:var(--bg);color:var(--text-dim);border-color:var(--line); }
+body.minimalist .end-stars span { text-shadow:none; }
+body .product-dialog { background:var(--panel);color:var(--text);border-color:var(--line);border-radius:14px; }
+@media(max-height:720px) { .journey-action{padding:8px 12px;margin-bottom:6px} body .map-top .title{font-size:23px} body .map-screen .map-top{padding-top:max(12px,env(safe-area-inset-top))} }
+
+</style><style>
+#settings-scrim .settings-legal-actions {
+  display:grid; grid-template-columns:minmax(0,1fr); grid-auto-rows:1fr; gap:8px;
+}
+#settings-scrim .settings-legal-actions > .modal-btn {
+  display:flex; align-items:center; justify-content:center; box-sizing:border-box;
+  width:100%; min-width:0; min-height:48px; margin:0; padding:12px 16px;
+  font:inherit; font-size:14px; font-weight:600; line-height:1.35;
+  text-align:center; text-decoration:none; white-space:normal; overflow-wrap:anywhere;
+  border:1px solid var(--line); border-radius:10px;
+}
+</style>
+<style id="perfect-clear-style">
+.board-wrap{position:relative}
+.perfect-clear{position:absolute;inset:0;z-index:12;pointer-events:none;overflow:hidden;border-radius:8px;contain:paint}
+.perfect-clear-wave{position:absolute;inset:-50%;background:conic-gradient(from 45deg,#ff756f,#ffd166,#35d5bf,#5ca9ff,#b18aff,#ff756f);border-radius:50%;animation:perfect-ripple .8s ease-out both}
+.perfect-clear-label{position:absolute;left:5%;right:5%;top:38%;text-align:center;padding:12px 6px;background:#101b32eb;border:1px solid #ffffff55;border-radius:12px;color:#fff;font-size:clamp(17px,5vw,26px);font-weight:800;letter-spacing:.08em;animation:perfect-label .8s ease-out both}
+.perfect-clear-label small{display:block;font-size:12px;letter-spacing:.04em;margin-top:4px;color:#ffd166}
+body.minimalist .perfect-clear-wave{background:radial-gradient(circle,transparent 25%,var(--text) 48%,transparent 67%)}
+body.minimalist .perfect-clear-label{background:var(--panel);color:var(--text);border-color:var(--line)}
+body.minimalist .perfect-clear-label small{color:var(--text)}
+@keyframes perfect-ripple{0%{transform:scale(.08);opacity:0}25%{opacity:.5}100%{transform:scale(1.15);opacity:0}}
+@keyframes perfect-label{0%{opacity:0;transform:translateY(8px)}20%,70%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.perfect-clear-wave{display:none}.perfect-clear-label{animation:none}}
+body:not(.minimalist){--panel:#192841;--panel-hi:#243754;--gold:#ffd166;--mint:#35d5bf}
+body:not(.minimalist) .modal-btn.primary,body:not(.minimalist) .journey-action button{background:#35d5bf;color:#092b2a;border-color:#35d5bf}
+</style>
+<style id="focus-ui-style">
+.focus-pause,.focus-nav,.focus-map-toggle{display:none}
+body.focus-ui{gap:10px}
+body.focus-ui:not(.on-map)>header{min-height:48px;width:100%;max-width:460px}
+body.focus-ui header .title{font-size:12px;letter-spacing:.12em}
+body.focus-ui header .moves{background:none;padding:0;font-size:14px}
+body.focus-ui header #coins,body.focus-ui header #streak,body.focus-ui>.game-toolbar{display:none!important}
+body.focus-ui .focus-pause{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;background:transparent;color:var(--text);font-size:22px;cursor:pointer}
+body.focus-ui #objective-panel{margin:0;padding:0}
+body.focus-ui .obj-chip{border:0;background:transparent;min-height:38px;font-size:12px;gap:7px}
+body.focus-ui .obj-chip .chip-name{display:none}
+body.focus-ui #obj-rows .obj-chip{flex:1 0 calc(25% - 6px)}
+body.focus-ui .board-wrap{border:0;padding:0;box-shadow:none}
+body.focus-ui.minimalist .board{border:0;padding:4px;border-radius:5px}
+body.focus-ui .surge-bar{height:5px;flex-shrink:0;border:0;overflow:visible;background:var(--line);box-shadow:none;animation:none;margin:0 0 17px}
+body.focus-ui .surge-fill{opacity:1;background:var(--gold);border-radius:4px}
+body.focus-ui .surge-label{top:9px;height:13px;line-height:13px;font-size:8px;letter-spacing:.13em;color:var(--text-dim)}
+body.focus-ui .tray-row{gap:12px;min-height:100px}
+body.focus-ui .tray-slot{border:0;background:transparent!important}
+body.focus-ui .hold{border:1px dashed var(--line);background:transparent;padding:6px;width:54px;min-width:54px}
+body.focus-ui .hold-well{background:transparent;border:0}
+body.focus-ui .hold.drop-target{outline:2px solid var(--gold)}
+body.focus-ui .pu-bar{border:0;gap:12px;padding-top:0}
+body.focus-ui .pu-btn{min-height:48px}
+body.focus-ui .hint{display:none}
+body.focus-ui .focus-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+body.focus-ui .focus-nav .focus-balance{grid-column:1/-1;font-size:13px;color:var(--text-dim);padding:8px 0}
+body.focus-ui.on-map .map-screen .map-scroll,body.focus-ui.on-map .map-screen .invite-banner{display:none}
+body.focus-ui.on-map.map-expanded .map-screen .map-scroll{display:block}
+body.focus-ui .map-screen .map-top{padding-top:max(36px,env(safe-area-inset-top));border:0}
+body.focus-ui .map-top .title{font-size:34px;font-weight:500;letter-spacing:-.05em}
+body.focus-ui .journey-action{flex:1;flex-direction:column;justify-content:center;gap:32px;border:0;background:none;text-align:center;margin:0;padding:35px 20px}
+body.focus-ui .journey-action small{font-size:10px;letter-spacing:.22em;margin-bottom:16px}
+body.focus-ui .journey-action strong{font-size:42px;font-weight:400;letter-spacing:-.04em}
+body.focus-ui .journey-action button{min-width:200px;min-height:54px;border-radius:30px;font-size:16px}
+body.focus-ui .focus-map-toggle{display:block;margin:0 auto 20px;border:0;background:none;color:var(--text);min-height:44px;font-size:13px;cursor:pointer}
+body.focus-ui.map-expanded .journey-action{flex:none;flex-direction:row;text-align:left;padding:12px 20px;gap:10px}
+body.focus-ui.map-expanded .journey-action strong{font-size:20px}
+body.focus-ui.map-expanded .journey-action small{display:none}
+body.focus-ui.map-expanded .journey-action button{min-width:100px;min-height:44px}
+body.focus-ui .map-screen .map-bottom{border:0;opacity:.85;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+@media(max-height:680px){body.focus-ui{gap:6px}body.focus-ui .tray-row{min-height:80px}body.focus-ui .surge-bar{margin-bottom:13px}}
+body.focus-ui:not(.on-map){height:100dvh;min-height:0;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));padding-top:max(12px,env(safe-area-inset-top));padding-bottom:calc(max(28px,var(--navigation-bottom,0px),env(safe-area-inset-bottom)) + 12px);gap:clamp(6px,1.2dvh,12px)}
+body.focus-ui .focus-pause,body.focus-ui .focus-map-toggle,body.focus-ui .map-screen .map-bottom .iconbtn,body.focus-ui .pu-btn{border:1px solid var(--line)!important;border-radius:10px;background:var(--panel)!important}
+body.focus-ui .focus-map-toggle{padding:0 22px}
+body.focus-ui .obj-chip{border:1px solid var(--line);border-radius:8px}
+body.focus-ui .pu-btn{min-height:48px;min-width:0;flex:1}
+body.focus-ui .pu-btn.armed{border-color:var(--gold)!important}
+body.focus-ui .tray-slot{height:clamp(80px,13dvh,112px);min-height:0}
+body.focus-ui .tray-row{min-height:0;flex-shrink:0}
+body.focus-ui .hold{height:clamp(80px,13dvh,112px)}
+body.focus-ui .pu-bar{flex-shrink:0;gap:8px}
+body.focus-ui :is(header,#objective-panel,.surge-bar,.tray-row,.pu-bar){width:100%;max-width:520px}
+body.focus-ui .map-screen .map-bottom{gap:8px}
+body.focus-ui .map-screen .map-bottom .iconbtn{min-height:44px}
+@media(max-height:650px){body.focus-ui:not(.on-map){gap:6px;padding-top:max(6px,env(safe-area-inset-top))}body.focus-ui:not(.on-map)>header{min-height:44px}body.focus-ui .obj-chip{min-height:32px}}
+/* Give objectives the space reclaimed from the old boost controls. Padding is
+   measured by sizeBoard(), so the tray remains inside the usable viewport. */
+body.focus-ui #objective-panel{flex-shrink:0;padding:clamp(6px,1.5dvh,16px) 0 clamp(10px,2dvh,22px)}
+body.focus-ui #obj-rows.chips{display:flex;flex-wrap:nowrap;gap:6px;overflow:visible}
+body.focus-ui #obj-rows.chips .obj-chip{flex:1 1 0;min-width:0;min-height:clamp(48px,7.5dvh,64px);padding:6px 4px;gap:7px;font-size:clamp(16px,4.4vw,20px);font-weight:650;font-variant-numeric:tabular-nums}
+body.focus-ui .obj-chip .pip{width:16px;height:16px;flex-shrink:0}
+body.focus-ui .obj-chip .prog{white-space:nowrap}
+body.focus-ui #obj-rows.compact .obj-chip{flex-direction:column;gap:3px;font-size:16px}
+body.focus-ui .obj-row{min-height:48px;font-size:16px}
+@media(max-height:700px){body.focus-ui #objective-panel{padding:4px 0 8px}body.focus-ui #obj-rows.chips .obj-chip{min-height:44px;font-size:16px}body.focus-ui .obj-chip .pip{width:14px;height:14px}}
+</style></head>
 <body>
+<div id="brand-splash" role="status" aria-label="Loading GridShift">
+ <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+ <h1>GRIDSHIFT</h1><p>YSGAMES</p>
+</div>
+<script>
+// A bounded splash never waits on the network or traps an offline player.
+window.dismissBrandSplash = () => {
+ const splash = document.getElementById('brand-splash');
+ if (!splash) return;
+ splash.classList.add('leaving');
+ setTimeout(() => splash.remove(), 320);
+};
+setTimeout(window.dismissBrandSplash, 2500);
+</script>
 
   <!-- ambient orb backdrop — pure CSS, sits behind everything -->
   <div class="ambient" aria-hidden="true">
@@ -1807,11 +2140,11 @@
       <div class="streak" id="streak">
         <span class="flame"></span><span id="streak-x">x1</span>
       </div>
-      <div class="coins" id="coins"><span class="dot"></span><span id="coin-count">0</span></div>
+      <div class="coins" id="coins"><span class="dot"></span><span id="coin-count">0</span></div><button class="focus-pause" id="focus-pause" aria-label="Pause menu">Ⅱ</button>
     </div>
   </header>
 
-  <div style="width:100%;max-width:460px;display:flex;gap:8px;">
+  <div class="game-toolbar" style="width:100%;max-width:460px;display:flex;gap:8px;">
     <button class="iconbtn" id="open-map" style="flex:1;">Map</button>
     <button class="iconbtn" id="open-shop" style="flex:1;">Shop</button>
     <button class="iconbtn" id="open-summary" style="flex:1;">Session Stats</button>
@@ -1863,7 +2196,8 @@
       </div>
       <div class="coins"><span class="dot"></span><span id="map-coin-count">0</span></div>
     </div>
-    <div class="map-scroll" id="map-scroll"><div class="map-path" id="map-path"></div></div>
+    <section class="journey-action" aria-label="Continue your journey"><div><small>Your next chapter</small><strong id="journey-next">Level 1</strong></div><button class="modal-btn primary" id="journey-play">Play</button></section>
+    <button class="focus-map-toggle" id="focus-map-toggle">Explore the map</button><div class="map-scroll" id="map-scroll"><div class="map-path" id="map-path"></div></div>
     <button class="invite-banner" id="open-invite"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="9.5" rx="2"/><path d="M3 7.5h18v3.5H3z"/><path d="M12 7.5V20.5"/></svg> Invite friends — you both earn coins</button>
     <div class="map-bottom">
       <button class="iconbtn" id="map-daily">Daily</button>
@@ -1881,7 +2215,7 @@
     <div class="modal">
       <div class="modal-head">
         <h2 id="intro-title">Level 1</h2>
-        <button class="close" data-close="intro-scrim">&times;</button>
+        <button class="close" aria-label="Close" data-close="intro-scrim">&times;</button>
       </div>
       <p class="modal-sub" id="intro-moves"></p>
       <div id="intro-tip-wrap"></div>
@@ -1907,7 +2241,7 @@
       <div class="modal-head shx-head">
         <h2>Shop</h2>
         <span class="shx-wallet"><span class="shx-coin"></span><span id="shop-coin">0</span></span>
-        <button class="close" data-close="shop-scrim">&times;</button>
+        <button class="close" aria-label="Close" data-close="shop-scrim">&times;</button>
       </div>
       <div id="shop-body"></div>
     </div>
@@ -1918,7 +2252,7 @@
     <div class="modal" id="summary-modal">
       <div class="modal-head">
         <h2>This Session</h2>
-        <button class="close" data-close="summary-scrim">&times;</button>
+        <button class="close" aria-label="Close" data-close="summary-scrim">&times;</button>
       </div>
       <p class="modal-sub">Live tuning data — this is how we set skin prices against the real earn rate.</p>
       <div id="summary-body"></div>
@@ -1929,34 +2263,47 @@
   <div class="scrim" id="settings-scrim">
     <div class="modal">
       <div class="modal-head">
-        <h2>Settings</h2>
-        <button class="close" data-close="settings-scrim">&times;</button>
+        <h2>Settings &amp; pause</h2>
+        <button class="close" aria-label="Close" data-close="settings-scrim">&times;</button>
       </div>
+      <div class="focus-nav"><div class="focus-balance" id="focus-balance"></div><button class="modal-btn primary" id="focus-resume">Back to game</button><button class="modal-btn secondary" id="focus-home">Home</button><button class="modal-btn secondary" id="focus-shop">Shop</button><button class="modal-btn secondary" id="focus-stats">Session stats</button></div>
+      <div class="set-row"><div><div class="set-name">Focus layout</div><div class="set-sub">Switch off to compare with Paper &amp; Ink</div></div><button class="toggle" id="set-focus" role="switch" aria-label="Focus layout"><span class="knob"></span></button></div>
       <div class="set-row">
         <div><div class="set-name">Sound effects</div><div class="set-sub">Placements, clears, wins</div></div>
         <button class="toggle" id="set-sound" role="switch" aria-checked="true"><span class="knob"></span></button>
       </div>
       <div class="set-row">
-        <div><div class="set-name">Haptics</div><div class="set-sub">Vibration on clears &amp; wins</div></div>
+        <div><div class="set-name">Haptics</div><div class="set-sub">Placement ticks, clears &amp; wins</div></div>
         <button class="toggle" id="set-haptics" role="switch" aria-checked="true"><span class="knob"></span></button>
       </div>
       <div class="set-row">
-        <div><div class="set-name" id="minimalist-label">Minimalist style</div><div class="set-sub">Clean panels and a quieter map</div></div>
+        <div><div class="set-name" id="minimalist-label">Paper & Ink</div><div class="set-sub">Flat surfaces, focused play</div></div>
         <button class="toggle" id="set-minimalist" role="switch" aria-labelledby="minimalist-label" aria-checked="false"><span class="knob"></span></button>
       </div>
       <div class="set-row" id="minimalist-tones" hidden>
-        <div class="set-name">Minimalist palette</div>
+        <div class="set-name">Appearance</div>
         <div role="group" aria-label="Minimalist palette" style="display:flex;gap:8px">
           <button class="modal-btn secondary" id="minimal-light" aria-pressed="true">Light</button>
           <button class="modal-btn secondary" id="minimal-dark" aria-pressed="false">Dark</button>
         </div>
       </div>
       <div class="set-row" id="set-restore-row" style="display:none;">
-        <div><div class="set-name">Restore purchases</div><div class="set-sub">Recover No Ads &amp; packs on a new device</div></div>
+        <div><div class="set-name">Restore purchases</div><div class="set-sub">Restore purchases for this game account</div></div>
         <button class="modal-btn secondary" id="set-restore" style="flex:0 0 auto;padding:9px 14px;">Restore</button>
       </div>
 
-      <div class="set-divider">Touch feel <small>&middot; applies live, even mid-drag</small></div>
+      <div class="set-row">
+        <div><div class="set-name">Having a problem?</div><div class="set-sub">Copy details to include with your report</div></div>
+        <button class="modal-btn secondary" id="set-support" style="flex:0 0 auto;padding:9px 14px;">Copy details</button>
+      </div>
+      <textarea id="support-details" aria-label="Support details" readonly hidden style="width:100%;min-height:130px;padding:10px;background:var(--bg-2);color:var(--text);border:1px solid var(--line);border-radius:8px"></textarea>
+      <div class="set-row settings-legal-actions" aria-label="Privacy and support">
+        <a class="modal-btn secondary" href="https://block-puzzzle.onrender.com/privacy.html" target="_blank" rel="noopener" style="text-decoration:none">Privacy policy</a>
+        <a class="modal-btn secondary" href="https://block-puzzzle.onrender.com/terms.html" target="_blank" rel="noopener" style="text-decoration:none">Terms</a>
+        <a class="modal-btn secondary" href="https://block-puzzzle.onrender.com/support.html" target="_blank" rel="noopener" style="text-decoration:none">Support &amp; data requests</a>
+        <button class="modal-btn secondary" id="set-delete-request">Request account deletion</button>
+      </div>
+      <details class="touch-options"><summary>Adjust touch controls</summary>
       <div class="debug-slider" id="lift-slider-wrap">
         <label>
           <span>Touch lift <small>(piece height above finger)</small></span>
@@ -1982,6 +2329,8 @@
       <div class="modal-btn-row" style="margin-top:16px;">
         <button class="modal-btn secondary" id="settings-reset">Reset touch feel</button>
       </div>
+      </details>
+      <details class="touch-options"><summary>Store review</summary><p class="set-sub">For authorised store reviewers with an access code.</p><button class="modal-btn secondary" id="set-review-access">Reviewer access</button></details>
       <p class="modal-sub" id="build-stamp" style="margin:12px 0 0;text-align:center;"></p>
     </div>
   </div>
@@ -2006,7 +2355,7 @@
     <div class="modal">
       <div class="modal-head">
         <h2>Ranks</h2>
-        <button class="close" data-close="ranks-scrim">&times;</button>
+        <button class="close" aria-label="Close" data-close="ranks-scrim">&times;</button>
       </div>
       <div class="rk-name-row">
         <input id="rk-name-input" maxlength="16" placeholder="Pick a display name" autocomplete="off">
@@ -2027,7 +2376,7 @@
     <div class="modal">
       <div class="modal-head">
         <h2>Invite friends</h2>
-        <button class="close" data-close="invite-scrim">&times;</button>
+        <button class="close" aria-label="Close" data-close="invite-scrim">&times;</button>
       </div>
       <p class="modal-sub">They get <b>+200 coins</b> to start — you get <b>+300</b> when they reach level 5.</p>
       <div class="ref-code-box" id="ref-code">······</div>
@@ -2051,9 +2400,9 @@
     <div class="modal rotate-modal">
       <div class="modal-head">
         <h2>Rotate piece</h2>
-        <button class="close" data-close="rotate-scrim">&times;</button>
+        <button class="close" aria-label="Close" data-close="rotate-scrim">&times;</button>
       </div>
-      <p class="modal-sub">Turn the piece however you like, then Apply. Costs one Rotate.</p>
+      <p class="modal-sub">Turn the piece however you like, then Apply. Rotation is always free.</p>
       <div id="rotate-preview" class="rotate-preview"></div>
       <div class="rotate-turn-row">
         <button class="rotate-turn" id="rotate-ccw" title="Rotate left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5"/><path d="M3.7 10a8.5 8.5 0 1 1-.7 4"/></svg></button>
@@ -2076,6 +2425,11 @@
    identically on every platform (emoji never did).
    ===================================================================== */
 const ICON_PATHS = {
+  coin: '<circle cx="12" cy="12" r="8"/><path d="M10 8h3a2 2 0 0 1 0 4h-2a2 2 0 0 0 0 4h3M12 6v2m0 8v2"/>',
+  coins: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 4 16 4 16 0V6M4 12v6c0 4 16 4 16 0v-6"/>',
+  chest: '<path d="M4 10V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3M3 10h18v10H3zM3 13h7m4 0h7"/><rect x="10" y="11" width="4" height="5" rx="1"/>',
+  noads: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h5M3 21L21 3"/>',
+  crown: '<path d="M3 6l5 4 4-7 4 7 5-4-3 12H6zM6 21h12"/>',
   hammer:  '<path d="M6 21l6.5-6.5"/><path d="M11.5 5.5l3-2.5 6.5 6.5-2.5 3z"/><path d="M11.5 5.5l7 7"/>',
   bomb:    '<circle cx="10" cy="14" r="6.5"/><path d="M14.5 9.5L18 6"/><path d="M18 3v2M18 9V7M15 6h2M21 6h-2"/>',
   shuffle: '<path d="M3 7h4l10 10h4"/><path d="M3 17h4l2.5-2.5"/><path d="M14.5 9.5L17 7h4"/><path d="M18 4l3 3-3 3"/><path d="M18 14l3 3-3 3"/>',
@@ -2095,7 +2449,7 @@ function icon(name, cls) {
   return '<svg class="icon' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' +
     (ICON_PATHS[name] || "") + "</svg>";
 }
-const BUILD = "restore-1";
+const BUILD = "1.0.32 (33) · Internal test";
 
 /* =====================================================================
    SECTION INDEX  (search a title to jump to it — no line numbers, so it
@@ -2214,7 +2568,7 @@ let TOUCH_MULT_Y = 1.5;
 const SKINS = {
   blocks: [
     { id:"blocks_default", name:"Classic",  cost:0,
-      colors:["#c98b8b","#9caf88","#d6a35c","#8298b0","#c47e5a","#a98aa9"] },
+      colors:["#ff756f","#35d5bf","#ffd166","#5ca9ff","#ff9e54","#b18aff"] },
     { id:"blocks_candy",   name:"Candy",    cost:450,
       colors:["#f08fb0","#f6c177","#8fd3c8","#9db8f0","#c79be6","#f29e8e"] },
     { id:"blocks_forest",  name:"Forest",   cost:1200,
@@ -2361,7 +2715,7 @@ function defaultSave() {
     dailyRun: { lastWin: null, bestScore: 0 },
     session: null,                       // mid-level snapshot (resume on relaunch)
     touch: { lift: 3, offX: 0.75, multX: 2, multY: 1.5 },  // drag-feel tuning
-    settings: { sound: true, haptics: true, minimalist: false, minimalistTone: "light" },              // audio + vibration toggles
+    settings: { sound: true, haptics: true, minimalist: false, minimalistTone: "light" },              // Existing players keep their chosen theme.
   };
 }
 function migrateSave(s) {
@@ -2411,6 +2765,8 @@ function loadSave() {
   }
 }
 const P = loadSave();
+// One-time introduction of the new design; subsequent choices remain saved.
+if (!P.settings.designVersion) { P.settings.minimalist = true; P.settings.designVersion = 1; }
 idbRestoreIfNeeded();   // async: restores from the IDB backup if primary is gone
 
 /* IndexedDB BACKUP MIRROR — localStorage stays the primary (synchronous,
@@ -2751,9 +3107,12 @@ function bindUI() {
   });
   // any [data-close] button, or clicking the dim scrim itself, closes
   document.querySelectorAll(".scrim").forEach(scrim => {
+    let backdropPress = false;
+    scrim.addEventListener("pointerdown", e => { backdropPress = e.target === scrim; });
     scrim.addEventListener("click", e => {
-      if (e.target === scrim || e.target.dataset.close) {
-        scrim.classList.remove("open");
+      if ((e.target === scrim && backdropPress) || e.target.dataset.close) {
+        if (scrim.id === "intro-scrim") closeLevelIntro();
+        else scrim.classList.remove("open");
       }
     });
   });
@@ -2766,7 +3125,7 @@ function bindUI() {
   document.getElementById("rotate-apply").addEventListener("click", applyRotateChoice);
   // backdrop / close (x) should also drop the uncommitted working copy
   document.getElementById("rotate-scrim").addEventListener("click", e => {
-    if (e.target.id === "rotate-scrim" || e.target.dataset.close) rotateChoice = null;
+    if (!document.getElementById("rotate-scrim").classList.contains("open")) rotateChoice = null;
   });
 
   // The hold well is its own grab target — same approach as tray slots,
@@ -2805,7 +3164,19 @@ function bindUI() {
     });
   }
   document.getElementById("open-settings").addEventListener("click", openSettings);
+  document.getElementById("set-review-access").addEventListener("click", openReviewerAccess);
   document.getElementById("set-restore").addEventListener("click", iapRestore);
+  document.getElementById("set-support").addEventListener("click", copySupportDetails);
+  document.getElementById('set-focus').onclick=()=>{P.settings.focusUI=P.settings.focusUI===false;applyMinimalistStyle();renderSettings();persist();requestAnimationFrame(sizeBoard);};
+  document.getElementById('focus-pause').onclick=openSettings;
+  const closeFocus=()=>document.getElementById('settings-scrim').classList.remove('open');
+  document.getElementById('focus-resume').onclick=closeFocus;
+  document.getElementById('focus-home').onclick=()=>{closeFocus();openMap();};
+  document.getElementById('focus-shop').onclick=()=>{closeFocus();document.getElementById('open-shop').click();};
+  document.getElementById('focus-stats').onclick=()=>{closeFocus();document.getElementById('open-summary').click();};
+  document.getElementById('focus-map-toggle').onclick=()=>{const expanded=document.body.classList.toggle('map-expanded');document.getElementById('focus-map-toggle').textContent=expanded?'Back to home':'Explore the map';if(expanded)openMap();};
+
+  document.getElementById("set-delete-request").addEventListener("click", openDeletionRequest);
   document.getElementById("settings-reset").addEventListener("click", () => {
     const defs = { "lift-slider": 3, "xoff-slider": 0.75, "xmult-slider": 2, "ymult-slider": 1.5 };
     for (const id in defs) {
@@ -2867,9 +3238,32 @@ function bindUI() {
 
 /* Make the board fit the screen, then publish the real cell size to CSS
    so the floating drag-piece lines up pixel-perfect with the grid. */
+// One transient overlay: no per-cell animation, layout loop, or input lock.
+function celebratePerfectClear(bonus) {
+  const wrap = boardEl.parentElement;
+  if (!wrap || document.hidden || document.body.classList.contains('on-map')) return;
+  const previous = wrap.querySelector('.perfect-clear');
+  if (previous) previous.remove();
+  const effect = document.createElement('div');
+  effect.className = 'perfect-clear';
+  effect.setAttribute('role', 'status');
+  effect.innerHTML = '<span class="perfect-clear-wave"></span><span class="perfect-clear-label">PERFECT CLEAR<small>+' + Math.max(0, Math.round(bonus)) + ' coins</small></span>';
+  wrap.appendChild(effect);
+  haptic([45, 35, 65], 'HEAVY');
+  [0, 4, 7, 12].forEach((note, i) => tone(523.25 * Math.pow(2, note / 12), .18, 'triangle', .14, i * .065));
+  setTimeout(() => effect.remove(), 850);
+}
+
 function sizeBoard() {
   const gap = 4;
-  const maxW = Math.min(window.innerWidth - 22, 460);
+  if(window.GridShiftLayout) {
+    const bottom=Number(window.GridShiftLayout.navigationBottom());
+    if(Number.isFinite(bottom))document.documentElement.style.setProperty('--navigation-bottom',Math.max(0,Math.min(100,bottom))+'px');
+  }
+  const focusLayout = document.body.classList.contains('focus-ui');
+  const bodyStyle = getComputedStyle(document.body);
+  const horizontalPadding = (parseFloat(bodyStyle.paddingLeft)||0)+(parseFloat(bodyStyle.paddingRight)||0);
+  const maxW = Math.min(((window.visualViewport && window.visualViewport.width)||window.innerWidth) - horizontalPadding, focusLayout ? 520 : 460);
 
   /* HEIGHT FIT — the fix for "I have to scroll to see my pieces".
      Measure everything on the page that ISN'T the board (header, toolbar,
@@ -2886,7 +3280,12 @@ function sizeBoard() {
       const cs = getComputedStyle(el);
       return cs.display !== "none" && cs.position !== "fixed" && cs.position !== "absolute";
     });
-    for (const el of kids) other += el.getBoundingClientRect().height;
+    for (const el of kids) {
+      const style = getComputedStyle(el);
+      // Auto tray margin is spare space, not a fixed layout requirement.
+      const margins = el.classList.contains('tray-row') ? 0 : (parseFloat(style.marginTop)||0)+(parseFloat(style.marginBottom)||0);
+      other += el.getBoundingClientRect().height + margins;
+    }
     other += (parseFloat(bs.paddingTop) || 0) + (parseFloat(bs.paddingBottom) || 0);
     other += (parseFloat(bs.rowGap) || 0) * kids.length;   // flex gaps
   } else {
@@ -2895,7 +3294,7 @@ function sizeBoard() {
   const maxH = Math.max(200, vh - other - 6);
 
   const size = Math.min(maxW, maxH);
-  const cell = Math.max(26, Math.floor((size - gap * (GRID_SIZE + 1)) / GRID_SIZE));
+  const cell = Math.max(18, Math.floor((size - gap * (GRID_SIZE + 1)) / GRID_SIZE));
   document.documentElement.style.setProperty("--cell-size", cell + "px");
 }
 window.addEventListener("resize", () => { sizeBoard(); });
@@ -3002,7 +3401,9 @@ function dealPiece() {
     // Journey difficulty bias: the first two levels use only the easy
     // pool; after that, weight shifts steadily toward awkward shapes as
     // the level number climbs (d: 0 -> 1 over ~120 levels).
-    const d = Math.min(1, (level ? level.id : 1) / 120);
+    const d = level && level.difficulty === "easy"
+      ? Math.min(0.35, level.id / 240)
+      : Math.min(0.8, (level ? level.id : 1) / 180);
     pool = (level && level.id <= 2)
       ? PIECES.filter(p => p.w >= ONBOARDING_MIN_WEIGHT)
       : PIECES;
@@ -3043,6 +3444,21 @@ function dealPiece() {
 function trayHasMove() {
   if (held && pieceFits(held)) return true;
   return tray.some(p => p && pieceFits(p));
+}
+function hasPlayableRecovery() {
+  // Banking the last tray piece deals a fresh tray without spending a move.
+  if (!held && tray.filter(Boolean).length === 1) return true;
+  // Only count Rotate when an alternate orientation actually fits.
+  { // Rotation is a free tool, including when checking for a recoverable board.
+    for (const piece of [...tray, held].filter(Boolean)) {
+      let shape = piece.shape;
+      for (let turn = 0; turn < 3; turn++) {
+        shape = rotateShape(shape, "cw");
+        if (pieceFits({ ...piece, shape })) return true;
+      }
+    }
+  }
+  return false;
 }
 function pieceFits(piece) {
   for (let r = 0; r < GRID_SIZE; r++)
@@ -3212,6 +3628,69 @@ function updateStreakBadge() {
   streakEl.classList.add("bump");
 }
 
+
+/* Cosmetic only: read the pre-clear model, never award or delay progress. */
+function collectionSources(keys, rows, cols, powerup) {
+  const groups = {targets:[],gems:[],ice:[],crates:[],lines:[]};
+  for(const key of keys) {
+    if(!powerup && targets.includes(key)) groups.targets.push(key);
+    if(iceHP[key]) {
+      if(powerup || iceHP[key]===1)groups.ice.push(key);
+      if(!powerup)continue;
+    }
+    if(gemCells[key])groups.gems.push(key);
+    if(crateCells[key])groups.crates.push(key);
+  }
+  if(!powerup) {
+    rows.forEach(r=>groups.lines.push(r+","+Math.floor(GRID_SIZE/2)));
+    cols.forEach(c=>groups.lines.push(Math.floor(GRID_SIZE/2)+","+c));
+  }
+  return groups;
+}
+function flyCollectedObjectives(keys, rows, cols, powerup) {
+  if(mode!=="journey" && mode!=="relax")return;
+  if(document.body.classList.contains('on-map'))return;
+  const fx=document.getElementById('fx-layer'); if(!fx)return;
+  const groups=collectionSources(keys,rows,cols,powerup);
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const paths={
+    gems:'<path d="M5 3h14l4 8-11 12L1 11z"/><path d="M1 11h22M5 3l7 20 7-20" fill="none"/>',
+    ice:'<path d="M3 2h18v20H3z"/><path d="m14 2-5 8 7 4-6 8" fill="none"/>',
+    crates:'<rect x="2" y="2" width="20" height="20" rx="3"/><path d="m4 4 16 16M20 4 4 20" fill="none"/>',
+    targets:'<rect x="3" y="3" width="18" height="18" rx="4"/><rect x="7" y="7" width="10" height="10" rx="2" fill="none"/>',
+    lines:'<rect x="1" y="8" width="6" height="8" rx="1"/><rect x="9" y="8" width="6" height="8" rx="1"/><rect x="17" y="8" width="6" height="8" rx="1"/>'
+  };
+  const panel=objRows.getBoundingClientRect();
+  let count=0;
+  for(const [kind,sources] of Object.entries(groups)) {
+    const obj=mode==='journey'?objectives.find(o=>o.kind===kind):kind==='targets'?{target:OBJ_TILES,progress:objCleared}:null;
+    if(!obj || obj.progress>=obj.target || !sources.length)continue;
+    const chip=objRows.querySelector('[data-objective="'+kind+'"]'); if(!chip)continue;
+    const dest=chip.getBoundingClientRect();
+    // Offscreen chips land at their edge of the horizontally scrollable objective strip.
+    const tx=Math.max(panel.left+9,Math.min(panel.right-9,dest.left+dest.width/2));
+    const ty=dest.top+dest.height/2;
+    let pulsed=false;
+    const pulse=()=>{if(pulsed)return;pulsed=true;const live=objRows.querySelector('[data-objective="'+kind+'"]');if(live){live.classList.remove('collect-hit');void live.offsetWidth;live.classList.add('collect-hit');setTimeout(()=>live.classList.remove('collect-hit'),250);}};
+    if(reduced){pulse();continue;}
+    sources.slice(0,Math.min(2,obj.target-obj.progress)).forEach(key=>{
+      if(count>=10)return;
+      const [r,c]=key.split(',').map(Number),cell=cellAt(r,c);if(!cell)return;
+      const rect=cell.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+      const dot=document.createElement('span');dot.className='objective-flight';dot.setAttribute('aria-hidden','true');
+      dot.style.setProperty('--collect-color',kind==='gems'?(gemCells[key]||OBJ_META.gems.color):kind==='targets'?'#fff0d4':OBJ_META[kind].color);
+      dot.innerHTML='<svg viewBox="0 0 24 24">'+paths[kind]+'</svg>';fx.appendChild(dot);
+      const animation=dot.animate([
+        {transform:'translate('+(x-9)+'px,'+(y-9)+'px) scale(1)',opacity:1},
+        {transform:'translate('+(x-9+(tx-x)*.18)+'px,'+(y-45)+'px) scale(1.3)',opacity:1,offset:.25},
+        {transform:'translate('+(tx-9)+'px,'+(ty-9)+'px) scale(.45)',opacity:.25}
+      ],{duration:760,delay:count++*18,easing:'cubic-bezier(.3,.05,.35,1)',fill:'both'});
+      animation.onfinish=()=>{dot.remove();if(!document.body.classList.contains('on-map'))pulse();};
+      animation.oncancel=()=>dot.remove();setTimeout(()=>dot.remove(),1100);
+    });
+  }
+}
+
 /* animate + remove cleared lines, then score */
 function clearLines(rows, cols, originCells, surgedClear) {
   busy = true;
@@ -3222,6 +3701,8 @@ function clearLines(rows, cols, originCells, surgedClear) {
   // count how many objective tiles are in this clear
   let objHits = 0;
   toClear.forEach(key => { if (targets.includes(key)) objHits++; });
+
+  flyCollectedObjectives(toClear, rows, cols, false);
 
   // ALL clear visuals route through one entry point — see CLEAR EFFECTS
   triggerClearEffects(rows.length + cols.length, toClear, originCells, rows, cols);
@@ -3295,14 +3776,7 @@ function clearLines(rows, cols, originCells, surgedClear) {
       const bonus = Math.round(COIN_ALLCLEAR * mult);
       awardCoins(bonus);
       if (mode !== "relax") levelScore += 500;
-      toast("\u2728 ALL CLEAR! +" + bonus);
-      const wrap = boardEl.parentElement;
-      if (wrap) {
-        wrap.classList.remove("allclear"); void wrap.offsetWidth;
-        wrap.classList.add("allclear");
-        setTimeout(() => wrap.classList.remove("allclear"), 900);
-      }
-      screenFlash();
+      celebratePerfectClear(bonus);
     }
 
     if (mode === "journey") {
@@ -3377,7 +3851,7 @@ function afterTurn() {
         levelFail("Out of moves");
         return;
       }
-      if (!trayHasMove()) {
+      if (!trayHasMove() && !hasPlayableRecovery()) {
         render();
         levelFail("No room left on the board");
         return;
@@ -3391,7 +3865,7 @@ function afterTurn() {
       spawnPressureStone();
     }
     updateHUD();
-    if (!busy && !trayHasMove()) {
+    if (!busy && !trayHasMove() && !hasPlayableRecovery()) {
       render();
       gauntletOver();
       return;
@@ -3443,6 +3917,7 @@ function cellAt(r, c) {
   return boardEl.children[r * GRID_SIZE + c];
 }
 
+let settleCleanupTimer = null;
 function render() {
   // grid
   for (let r = 0; r < GRID_SIZE; r++) {
@@ -3481,8 +3956,9 @@ function render() {
       }
     }
   }
-  // clean up settle class after it plays
-  setTimeout(() => {
+  // One cleanup timer, even when several updates render in the same turn.
+  clearTimeout(settleCleanupTimer);
+  settleCleanupTimer = setTimeout(() => {
     boardEl.querySelectorAll(".settle").forEach(e => e.classList.remove("settle"));
   }, 280);
 
@@ -3517,6 +3993,7 @@ function render() {
       slot.innerHTML = "";
       if (piece) slot.appendChild(buildPieceEl(piece));
     }
+    if (piece) updatePieceColor(slot.firstChild, piece);
   }
 
   // hold slot — same stable-rebuild approach: only rebuild when the held
@@ -3527,7 +4004,15 @@ function render() {
     holdWell.innerHTML = "";
     if (held) holdWell.appendChild(buildPieceEl(held));
   }
+  if (held) updatePieceColor(holdWell.firstChild, held);
   holdEl.classList.toggle("empty", held === null);
+}
+
+// Recolour stable tray/hold nodes without replacing drag targets.
+function updatePieceColor(el, piece) {
+  if (!el || el.dataset.color === piece.color) return;
+  el.querySelectorAll(".piece-cell.on").forEach(cell => cell.style.background = piece.color);
+  el.dataset.color = piece.color;
 }
 
 /* build the small grabbable piece element shown in the tray */
@@ -3540,6 +4025,7 @@ function buildPieceEl(piece) {
   el.style.gridTemplateColumns = `repeat(${maxC + 1}, var(--preview-cell, 21px))`;
   el.style.gridTemplateRows = `repeat(${maxR + 1}, var(--preview-cell, 21px))`;
   el.dataset.pieceId = piece.id;
+  el.dataset.color = piece.color;
 
   const filledSet = new Set(cells.map(([r, c]) => r + "," + c));
   for (let r = 0; r <= maxR; r++) {
@@ -3656,9 +4142,10 @@ function startDrag(e, piece, pieceEl) {
   // during a drag, so grab-time values stay correct.
   const boardRect = boardEl.getBoundingClientRect();
   const holdRect  = holdEl.getBoundingClientRect();
+  const trayRects = Array.from(trayEl.children, slot => slot.getBoundingClientRect());
 
   drag = { piece, pieceEl, grabDR, grabDC, floatEl, cs, gap, liftPx, isTouch,
-           maxR, maxC, source, boardRect, holdRect, trayScale,
+           maxR, maxC, source, boardRect, holdRect, trayRects, trayScale,
            startX: e.clientX, startY: e.clientY,   // amplification anchor
            lastR: null, lastC: null, lastOverHold: false };
 
@@ -3676,11 +4163,28 @@ function startDrag(e, piece, pieceEl) {
   window.addEventListener("touchmove", blockTouchScroll, { passive: false });
 
   drag.pointerId = e.pointerId;
-  onDragMove(e); // position immediately
+  updateDragPosition(e); // position immediately
 }
 function blockTouchScroll(e) { e.preventDefault(); }
 
+// A small dead band stops subpixel hand jitter from flipping the target cell.
+function snapDragCell(value, previous) {
+  return Number.isInteger(previous) && Math.abs(value - previous) <= 0.58
+    ? previous : Math.round(value);
+}
 function onDragMove(e) {
+  if (!drag || (drag.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
+  drag.pendingMove = { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId };
+  if (drag.moveFrame != null) return;
+  drag.moveFrame = requestAnimationFrame(() => {
+    if (!drag) return;
+    drag.moveFrame = null;
+    const latest = drag.pendingMove;
+    drag.pendingMove = null;
+    updateDragPosition(latest);
+  });
+}
+function updateDragPosition(e) {
   if (!drag || (drag.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
   const { piece, grabDR, grabDC, floatEl, cs, gap, liftPx, isTouch } = drag;
   const br = drag.boardRect;   // cached at grab — no layout work per frame
@@ -3694,19 +4198,11 @@ function onDragMove(e) {
   const ampX = isTouch ? TOUCH_MULT_X : 1;
   const ampY = isTouch ? TOUCH_MULT_Y : 1;
   const { startX, startY } = drag;
-  const mapX = x => startX + (x - startX) * ampX + offX;
-  const mapY = y => startY + (y - startY) * ampY;
+  const mapX = x => startX + (x - startX) * ampX + offX + (drag.edgeCorrectionX || 0);
+  const mapY = y => startY + (y - startY) * ampY + (drag.edgeCorrectionY || 0);
 
-  // LATENCY COMPENSATION: the OS supplies a ~1-frame-ahead position
-  // estimate via getPredictedEvents(). The VISUAL clone uses the
-  // predicted point so it feels glued to the finger; LOGIC (ghost +
-  // drop) below uses the real point, so the committed placement can
-  // never disagree with the last ghost the player saw.
-  let pX = e.clientX, pY = e.clientY;
-  if (e.getPredictedEvents) {
-    const pred = e.getPredictedEvents();
-    if (pred.length) { pX = pred[pred.length - 1].clientX; pY = pred[pred.length - 1].clientY; }
-  }
+  // Use the actual pointer for both the floating piece and its target.
+  const pX = e.clientX, pY = e.clientY;
 
   // position the floating clone so the grabbed sub-cell sits under the
   // AMPLIFIED pointer position, then apply the vertical lift
@@ -3714,39 +4210,33 @@ function onDragMove(e) {
   let left = mapX(pX) - (grabDC * cellStride + cs / 2);
   let top  = mapY(pY) - (grabDR * cellStride + cs / 2) - liftPx;
 
-  // Clamp the floating piece so it stays within the viewport — otherwise
-  // long horizontal pieces dragged near a screen edge run off-screen,
-  // and you lose sight of half the piece you're placing.
-  // IMPORTANT: we clamp the VISUAL position only. The ghost preview (which
-  // tells the game where you actually mean to place) is computed below
-  // from the raw pointer + the SAME lift/offset, so
-  // ghost and piece always agree. The piece just visually slides in from
-  // the edge to stay seen.
+  // Consume touch overshoot at the edge, so reversing direction moves
+  // immediately instead of first unwinding an invisible offscreen distance.
   const { maxR, maxC } = drag;
   const pieceW = (maxC + 1) * cellStride - gap;
   const pieceH = (maxR + 1) * cellStride - gap;
   const margin = 4;
-  left = Math.max(margin, Math.min(left, window.innerWidth  - pieceW - margin));
-  top  = Math.max(margin, Math.min(top,  window.innerHeight - pieceH - margin));
+  const clampedLeft = Math.max(margin, Math.min(left, window.innerWidth - pieceW - margin));
+  const clampedTop = Math.max(margin, Math.min(top, window.innerHeight - pieceH - margin));
+  if (isTouch) {
+    drag.edgeCorrectionX = (drag.edgeCorrectionX || 0) + clampedLeft - left;
+    drag.edgeCorrectionY = (drag.edgeCorrectionY || 0) + clampedTop - top;
+  }
+  left = clampedLeft;
+  top = clampedTop;
 
   // transform, not left/top: left/top dirties layout on every frame,
   // translate3d stays on the compositor — the single biggest smoothness
   // win on iPhone. (.floating sits at left:0/top:0, so translate == position.)
   floatEl.style.transform = `translate3d(${left}px, ${top}px, 0)`;
 
-  // SNAP MAPPING: round the piece's (unclamped) top-left corner to the
-  // nearest cell. `round` — not `floor` of the grabbed sub-cell — makes
-  // the ghost flip exactly when the piece is visually closer to the next
-  // cell, symmetrically in both directions, regardless of which sub-cell
-  // was grabbed. That half-cell magnetism is the Block Blast snap feel.
-  // Computed from the REAL pointer (not the predicted one) so the drop
-  // always matches the last painted ghost — but through the SAME
-  // amplified mapping as the visual clone, so ghost and piece agree.
+  // Snap the real pointer to the nearest cell, retaining the previous cell
+  // within a small dead band at the boundary to avoid flickering targets.
   const lx = mapX(e.clientX), ly = mapY(e.clientY);
   const rawLeft = lx - (grabDC * cellStride + cs / 2);
   const rawTop  = ly - (grabDR * cellStride + cs / 2) - liftPx;
-  const originC = Math.round((rawLeft - br.left) / cellStride);
-  const originR = Math.round((rawTop  - br.top)  / cellStride);
+  const originC = snapDragCell((rawLeft - br.left) / cellStride, drag.originC);
+  const originR = snapDragCell((rawTop - br.top) / cellStride, drag.originR);
 
   drag.originR = originR;
   drag.originC = originC;
@@ -3780,16 +4270,23 @@ function onDragMove(e) {
     x >= hb.left - padX && x <= hb.right  + padX &&
     y >= hb.top  - padY && y <= hb.bottom + padY;
   const boardValid = canPlace(piece.shape, originR, originC);
-  const holdBounds = holdEl.getBoundingClientRect();
+  const holdBounds = drag.holdRect;
   const inside = rect => e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
   const overHold = inside(holdBounds) || (!boardValid &&
     (nearHold(e.clientX, e.clientY) || nearHold(lx, ly - liftPx)));
   drag.overHold = overHold;
-  drag.trayTarget = -1;
+  drag.trayTarget = drag.source === "hold"
+    ? drag.trayRects.findIndex((rect, i) => !tray[i] && inside(rect)) : -1;
+  if (e.type !== "pointerup") updatePlacementHaptic(drag, boardValid && !overHold && drag.trayTarget < 0, originR, originC);
+
+  // Move the floating piece every frame; update drop feedback only when
+  // its destination changes. Include the tray so returning from it repaints.
+  if (originR === drag.lastR && originC === drag.lastC &&
+      overHold === drag.lastOverHold && drag.trayTarget === drag.lastTrayTarget) return;
+  drag.lastR = originR; drag.lastC = originC;
+  drag.lastOverHold = overHold; drag.lastTrayTarget = drag.trayTarget;
   Array.from(trayEl.children).forEach((slot, i) => {
-    const eligible = drag.source === "hold" && !tray[i] && inside(slot.getBoundingClientRect());
-    slot.classList.toggle("drop-ok", eligible);
-    if (eligible) drag.trayTarget = i;
+    slot.classList.toggle("drop-ok", i === drag.trayTarget);
   });
   if (drag.trayTarget >= 0) {
     holdEl.classList.remove("drop-ok", "drop-bad");
@@ -3797,17 +4294,8 @@ function onDragMove(e) {
       el.classList.remove("ghost", "ghost-bad", "will-clear");
       el.style.removeProperty("--ghost-color");
     });
-    drag.lastR = undefined;
     return;
   }
-
-  // DIRTY CHECK: ghost + hold highlight only need repainting when the
-  // SNAPPED state changes (origin cell or hold hover), not on every raw
-  // pointermove (up to 120Hz). The two querySelectorAll sweeps in
-  // paintGhost were the main per-move DOM cost — moves that stay inside
-  // one cell are now free.
-  if (originR === drag.lastR && originC === drag.lastC && overHold === drag.lastOverHold) return;
-  drag.lastR = originR; drag.lastC = originC; drag.lastOverHold = overHold;
 
   holdEl.classList.remove("drop-ok", "drop-bad");
   if (overHold) {
@@ -3874,7 +4362,9 @@ function paintGhost(shape, originR, originC, color) {
 
 function onDragEnd(e) {
   if (!drag || (e && drag.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
-  if (e && e.type === "pointerup") onDragMove(e);
+  if (drag.moveFrame != null) cancelAnimationFrame(drag.moveFrame);
+  // Flush the actual release point before committing; never use a queued frame.
+  if (e && e.type === "pointerup") updateDragPosition(e);
   const { piece, pieceEl, floatEl, originR, originC, source, overHold, canHold, trayScale, trayTarget } = drag;
 
   boardEl.querySelectorAll(".ghost,.ghost-bad,.will-clear").forEach(el => {
@@ -4024,6 +4514,7 @@ function applyBlockSkin() {
   });
   if (held) held.color = COLORS[(Math.random() * COLORS.length) | 0];
   render();
+  if (P.session) saveSnapshot();
 }
 
 function buySkin(id) {
@@ -4063,23 +4554,24 @@ function equipSkin(id) {
    each item's real colours. The shell is built once so the sliding tab
    indicators and the carousel scroll position survive buy/equip renders.
    ===================================================================== */
-let shopCat = "power";     // "power" | "cosmetic"
+let shopCat = "cosmetic";  // Cosmetics first; boosts are no longer sold here.
 let shopSub = "blocks";    // "blocks" | "bg" | "orbs"
 let shopBuilt = false;
+let shopDragController = null;
 let shopViewKey = null;
 
 function shopItems() { return shopCat === "power" ? POWERUPS : shopCat === "store" ? IAP_PRODUCTS : SKINS[shopSub]; }
 function shopSubLabel() {
   return shopSub === "blocks" ? "Recolours your pieces"
        : shopSub === "bg"     ? "Recolours the board & backdrop"
-       :                        "Recolours the ambient glow";
+       :                        (P.settings.minimalist ? "Ambient colours · visible with minimalist style off" : "A soft background glow. No gameplay effect.");
 }
 
 /* card artwork — real in-game colours for cosmetics, emoji for power-ups */
 function shopPreview(it) {
   if (shopSub === "blocks" || shopSub === "orbs") {
     return '<div class="shx-icon shx-prev-' + shopSub + '">' +
-      it.colors.map(c => '<span style="background:' + c +
+      (shopSub === "blocks" ? Array.from({length:4}, (_,i)=>it.colors[i % it.colors.length]) : it.colors).map(c => '<span style="background:' + c +
         (shopSub === "orbs" ? ";box-shadow:0 0 12px 2px " + c : "") + '"></span>').join("") + '</div>';
   }
   if (it.split)
@@ -4095,21 +4587,17 @@ function shopCard(it) {
   card.className = "shx-card";
 
   if (shopCat === "store") {
-    const owned = it.id === "no_ads" && P.noAds;
-    card.innerHTML =
-      '<div class="shx-icon">' + it.icon + '</div>' +
-      '<h3 class="shx-name">' + it.name + '</h3>' +
-      '<p class="shx-desc">' + it.desc + '</p>' +
-      '<div class="shx-grow"></div>';
-    const btn = document.createElement("button");
-    if (owned) {
-      btn.className = "shx-btn equipped"; btn.textContent = "\u2713 Owned"; btn.disabled = true;
-    } else {
-      btn.className = "shx-btn price";
-      btn.textContent = iapPending ? "\u2026" : (iapPrices[it.id] || "Buy");
-      btn.disabled = iapPending;
-      btn.addEventListener("click", () => iapOrder(it.id));
-    }
+    const owned = it.id === "no_ads" && (P.noAds || !!iapProducts[it.id]?.owned);
+    card.innerHTML = '<button class="store-details-open" type="button" aria-label="View ' + it.name + ' details">' +
+      '<span class="shx-icon shx-store-icon">' + it.icon + '</span>' +
+      '<span class="shx-name">' + it.name + '</span>' +
+      '<span class="shx-desc">' + it.desc + '</span>' +
+      '<span class="store-details-hint">What’s included</span></button><div class="shx-grow"></div>';
+    card.querySelector('.store-details-open').addEventListener('click', () => showProductDetails(it.id));
+    const btn = document.createElement('button');
+    btn.className = 'shx-btn ' + (owned ? 'equipped' : 'price');
+    btn.textContent = owned ? 'Owned · View details' : iapPrices[it.id] ? 'View · ' + iapPrices[it.id] : 'View details';
+    btn.addEventListener('click', () => showProductDetails(it.id));
     card.appendChild(btn);
     return card;
   }
@@ -4156,8 +4644,39 @@ function shopCard(it) {
     btn.disabled = coins < it.cost;
     btn.addEventListener("click", () => buySkin(it.id));
   }
+  const previewBtn=document.createElement('button'); previewBtn.className='skin-preview-action'; previewBtn.textContent='Preview in game'; previewBtn.addEventListener('click',()=>showCosmeticPreview(it.id)); card.insertBefore(previewBtn,card.querySelector('.shx-grow'));
   card.appendChild(btn);
   return card;
+}
+
+
+function cosmeticSceneMarkup(id, colourStyle) {
+  const selected=findSkin(id); if(!selected)return '';
+  const block=SKINS.blocks.includes(selected)?selected:findSkin(equipped.blocks);
+  const bg=SKINS.bg.includes(selected)?selected:findSkin(equipped.bg);
+  const ambience=SKINS.orbs.includes(selected)?selected:findSkin(equipped.orbs);
+  const mono=P.settings.minimalist&&!colourStyle, dark=P.settings.minimalistTone==='dark';
+  const well=mono?(dark?'#333':'#ddd'):bg.well;
+  const page=mono?(dark?'#101010':'#f5f5f5'):bg.split?'linear-gradient(180deg,'+bg.split[0]+' 47%,'+bg.split[1]+' 53%)':bg.page;
+  const palette=mono?[dark?'#fff':'#111']:block.colors;
+  const pattern=[0,0,0,-1,-1,1,-1,-1,0,-1,-1,-1,-1,1,-1,-1,0,2,2,-1,-1,1,1,-1,-1,2,2,-1,3,3,3,-1,-1,-1,-1,-1,3,-1,-1,-1,4,4,-1,-1,-1,5,5,-1,4,4,-1,0,0,5,5,-1,-1,-1,-1,0,0,-1,-1,-1];
+  let html='<div class="cosmetic-scene'+(mono?' scene-mono':'')+'" style="background:'+page+';--scene-well:'+well+'">';
+  if(!mono)ambience.colors.forEach((c,i)=>{html+='<i class="scene-glow" style="background:'+c+';left:'+(i*35-15)+'%;top:'+(i%2?50:-20)+'%"></i>';});
+  html+='<div class="scene-board" aria-hidden="true">'+pattern.map(n=>'<span class="scene-cell'+(n>=0?' occupied':'')+'" style="--scene-tile:'+palette[Math.max(0,n)%palette.length]+'"></span>').join('')+'</div><div class="scene-tray" aria-hidden="true">';
+  for(let i=0;i<3;i++)html+='<div class="scene-piece" style="--scene-tile:'+palette[i%palette.length]+'"><span></span><span></span><span></span></div>';
+  return html+'</div></div>';
+}
+function showCosmeticPreview(id) {
+  const skin=findSkin(id);if(!skin)return;
+  let dialog=document.getElementById('product-dialog');
+  if(!dialog){dialog=document.createElement('dialog');dialog.id='product-dialog';dialog.className='modal product-dialog';document.body.appendChild(dialog);}
+  dialog.setAttribute('aria-labelledby','cosmetic-preview-title');
+  dialog.innerHTML='<div class="modal-head"><h2 id="cosmetic-preview-title">'+skin.name+'</h2><button class="close" aria-label="Close preview" autofocus>×</button></div><p class="modal-sub">Try the look before you choose it.</p>'+
+    (P.settings.minimalist?'<div class="preview-mode"><button class="modal-btn secondary" data-colour="false" aria-pressed="true">Current style</button><button class="modal-btn secondary" data-colour="true" aria-pressed="false">Colour style</button></div>':'')+
+    '<div id="cosmetic-scene-host"></div><p class="modal-sub" id="cosmetic-preview-note"></p><button class="shx-btn equip" id="cosmetic-preview-back">Back to cosmetics</button>';
+  const draw=colour=>{dialog.querySelector('#cosmetic-scene-host').innerHTML=cosmeticSceneMarkup(id,colour);dialog.querySelector('#cosmetic-preview-note').textContent=P.settings.minimalist&&!colour?'Minimalist mode keeps tiles monochrome and hides ambience. Choose Colour style to preview the cosmetic colours.':'Sample board using this cosmetic with your other selected skins. Your game is unchanged.';dialog.querySelectorAll('[data-colour]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.colour==='true')===colour)));};
+  dialog.querySelectorAll('[data-colour]').forEach(b=>b.onclick=()=>draw(b.dataset.colour==='true'));
+  dialog.querySelector('.close').onclick=dialog.querySelector('#cosmetic-preview-back').onclick=()=>dialog.close();draw(false);if(!dialog.open)dialog.showModal();
 }
 
 /* carousel scroll helpers */
@@ -4183,10 +4702,11 @@ function updateShopDots() {
 
 /* build the static shell once (keeps indicators + scroll across renders) */
 function buildShopShell() {
+  if(shopDragController)shopDragController.abort();
+  shopDragController=new AbortController();
   shopBody.innerHTML =
     '<div class="shx-tabs">' +
       '<span class="shx-tab-ind" id="shx-tab-ind"></span>' +
-      '<button class="shx-tab" data-cat="power">' + icon("bolt") + ' Power-ups</button>' +
       '<button class="shx-tab" data-cat="cosmetic">' + icon("sparkle") + ' Cosmetics</button>' +
       (iapAvailable() ? '<button class="shx-tab" data-cat="store">' + icon("gem") + ' Store</button>' : '') +
     '</div>' +
@@ -4218,11 +4738,11 @@ function buildShopShell() {
     if (e.key === "ArrowLeft")  { e.preventDefault(); shopScrollTo(Math.max(0, shopIndex() - 1)); }
   });
   // mouse drag-to-scroll (touch uses native snap)
-  let d = null;
+  let d = null, suppressClickUntil = 0;
   car.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; d = { x: e.clientX, l: car.scrollLeft, moved: false }; car.classList.add("shx-drag"); });
-  window.addEventListener("pointermove", e => { if (!d) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 3) d.moved = true; car.scrollLeft = d.l - dx; });
-  window.addEventListener("pointerup", () => { if (!d) return; car.classList.remove("shx-drag"); shopSnap(); d = null; });
-  car.addEventListener("click", e => { if (d && d.moved) { e.stopPropagation(); e.preventDefault(); } }, true);
+  window.addEventListener("pointermove", e => { if (!d) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 3) d.moved = true; car.scrollLeft = d.l - dx; }, {signal:shopDragController.signal});
+  window.addEventListener("pointerup", () => { if (!d) return; car.classList.remove("shx-drag"); if(d.moved)suppressClickUntil=performance.now()+250; shopSnap(); d = null; }, {signal:shopDragController.signal});
+  car.addEventListener("click", e => { if (e.detail>0 && performance.now()<suppressClickUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
 
   shopBuilt = true;
 }
@@ -4257,7 +4777,8 @@ function renderShop() {
   if (coinEl) coinEl.textContent = coins;
 
   shopBody.querySelectorAll(".shx-tab").forEach(t => t.classList.toggle("active", t.dataset.cat === shopCat));
-  const shopCats = iapAvailable() ? ["power", "cosmetic", "store"] : ["power", "cosmetic"];
+  const shopCats = Array.from(shopBody.querySelectorAll(".shx-tab"), t => t.dataset.cat);
+  shopBody.style.setProperty("--shop-tab-count", shopCats.length);
   const tabInd = document.getElementById("shx-tab-ind");
   tabInd.style.width = (100 / shopCats.length) + "%";
   tabInd.style.transform = "translateX(" + (Math.max(0, shopCats.indexOf(shopCat)) * 100) + "%)";
@@ -4386,6 +4907,7 @@ function updateHUD() {
 
 function updateObjectiveHUD() {
   objRows.innerHTML = "";
+  objRows.classList.toggle("compact", mode === "journey" && objectives.length > 2);
   if (mode === "journey") {
     // chips, not rows: constant panel height for any objective count (the
     // full labels live in the level-intro modal; pips are color-keyed)
@@ -4393,9 +4915,13 @@ function updateObjectiveHUD() {
     for (const o of objectives) {
       const meta = OBJ_META[o.kind];
       const done = o.progress >= o.target;
-      const chip = document.createElement("div");
+      const chip = document.createElement("button");
+      chip.type = "button";
       chip.className = "obj-chip" + (done ? " done" : "");
+      chip.dataset.objective = o.kind;
       chip.title = meta.label;
+      chip.setAttribute("aria-label", meta.label + ": " + o.progress + " of " + o.target);
+      chip.onclick = () => toast(meta.label + " · " + o.progress + "/" + o.target);
       chip.innerHTML =
         `<span class="pip" style="background:${meta.color};box-shadow:0 0 8px ${meta.color};"></span>` +
         `<span class="chip-name">${meta.short}</span>` +
@@ -4406,6 +4932,7 @@ function updateObjectiveHUD() {
     objRows.classList.remove("chips");
     const row = document.createElement("div");
     row.className = "obj-row";
+    row.dataset.objective = "targets";
     row.innerHTML =
       `<div class="pip"></div>` +
       `<div class="label">Objective: <b>clear the glowing tiles</b></div>` +
@@ -4508,8 +5035,22 @@ function journeySpec(n, difficulty = P.journeyDifficulty) {
   spec.difficulty = difficulty === "hard" ? "hard" : "easy";
   spec.baseReward = spec.rewards.coins;
   spec.rewards = { coins: Math.round(spec.baseReward * (spec.difficulty === "hard" ? 1.5 : 1)) };
-  if (spec.moveLimit !== null) spec.moveLimit = Math.max(10, Math.ceil(spec.moveLimit * (spec.difficulty === "easy" ? 1.25 : 1)));
-  if (spec.difficulty === "easy") spec.stoneCount = Math.floor(spec.stoneCount * 0.65);
+  if (spec.moveLimit !== null) spec.moveLimit = Math.max(10, Math.ceil(spec.moveLimit * (spec.difficulty === "easy" ? 1.4 : 1.1)));
+  spec.stoneCount = Math.floor(spec.stoneCount * (spec.difficulty === "easy" ? 0.4 : 0.85));
+  if (spec.difficulty === "easy") {
+    if (spec.type === "boss") spec.tip = "A bigger puzzle, without falling stones. Hold and Rotate are always free.";
+    spec.patternCells = Math.max(spec.gemCount, Math.floor(spec.patternCells * 0.8));
+    for (const kind of ["ice", "crates"]) {
+      const key = kind === "ice" ? "iceCount" : "crateCount";
+      if (spec[key] > 0) spec[key] = Math.max(1, Math.ceil(spec[key] * 0.8));
+      const objective = spec.objectives.find(o => o.kind === kind);
+      if (objective) objective.target = spec[key];
+    }
+    for (const objective of spec.objectives) {
+      if (objective.kind === "targets" || objective.kind === "lines")
+        objective.target = Math.max(1, Math.ceil(objective.target * 0.85));
+    }
+  }
   return spec;
 }
 function journeyReward(spec, firstClear) {
@@ -4523,6 +5064,7 @@ function startLevel(n, difficulty = P.journeyDifficulty) {
 
 /* start ANY spec — used by the journey map AND the daily challenge */
 function startLevelSpec(spec) {
+  returnToResults = false;
   openingTraysLeft = 3;
   mode = "journey";
   bossTick = 0;
@@ -4655,6 +5197,7 @@ function spawnPressureStone() {
 }
 
 function bossTickFn() {
+  if (level && level.difficulty === "easy") return;
   if (++bossTick % 3 !== 0) return;
   if (spawnPressureStone()) toast("The boss drops a stone!");
 }
@@ -4868,7 +5411,7 @@ function showLevelIntro(n) {
   const back = document.createElement("button");
   back.className = "modal-btn secondary";
   back.textContent = "Back";
-  back.onclick = () => scrim.classList.remove("open");
+  back.onclick = closeLevelIntro;
   btns.appendChild(back);
   if (paused) {
     const restart = document.createElement("button");
@@ -4967,7 +5510,7 @@ function levelFail(reason) {
   let done = 0, total = 0;
   for (const o of objectives) { done += Math.min(o.progress, o.target); total += o.target; }
   const ratio = total > 0 ? done / total : 0;
-  if (!rescueOffered && ratio >= 0.8 && coins >= RESCUE_COST) {
+  if (!rescueOffered && ratio >= 0.8) {
     rescueOffered = true;
     showRescueOffer(reason, ratio);
     return;
@@ -4975,7 +5518,20 @@ function levelFail(reason) {
   showLevelEnd(false, { reason, ratio });
 }
 
+let returnToResults = false;
+function closeLevelIntro() {
+  document.getElementById("intro-scrim").classList.remove("open");
+  if (returnToResults) {
+    returnToResults = false;
+    document.getElementById("end-scrim").classList.add("open");
+  }
+}
 function showLevelEnd(won, info) {
+  returnToResults = false;
+  const completedLevelId = level.id;
+  const doubleRewardKey = idemKey();
+  let doubleClaimed = false;
+  let doublePending = false;
   adsMaybeInterstitial();
   const title = document.getElementById("end-title");
   const body  = document.getElementById("end-body");
@@ -5014,12 +5570,18 @@ function showLevelEnd(won, info) {
       dbl.className = "modal-btn primary";
       dbl.textContent = "2\u00d7 coins \u00b7 ad";
       dbl.onclick = () => {
+        if (doubleClaimed || doublePending) return;
+        doublePending = true;
         dbl.disabled = true;
-        adsShowRewarded("double").then(got => {
+        adsShowRewarded("double", completedLevelId).then(got => {
+          doublePending = false;
           if (!got) { dbl.disabled = false; return; }
+          if (doubleClaimed) return;
+          doubleClaimed = true;
           adsCount("double");
           dbl.remove();
-          netEconomy("ad-reward", { placement: "double", level: level.id, idemKey: idemKey() });
+          if (!window.BPAdsBridge?.requiresServerVerification?.())
+            netEconomy("ad-reward", { placement: "double", level: completedLevelId, idemKey: doubleRewardKey });
           awardCoins(info.reward);          // optimistic; server truth adopted on reply
           const num = document.getElementById("end-reward-num");
           if (num) tickUp(num, info.reward * 2, 500);
@@ -5035,17 +5597,16 @@ function showLevelEnd(won, info) {
       const next = document.createElement("button");
       next.className = "modal-btn primary";
       next.textContent = "Next level";
-      next.onclick = () => { scrim.classList.remove("open"); showLevelIntro(level.id + 1); };
+      next.onclick = () => { returnToResults = true; scrim.classList.remove("open"); showLevelIntro(completedLevelId + 1); };
       btns.append(mapBtn, next);
     }
   } else {
     const ratio = info.ratio || 0;
-    const cost = continueCost();
-    const canContinue = coins >= cost;
+    const canContinue = continuesUsed === 0;
     title.textContent = ratio >= 0.8 ? "So close!" : "Level failed";
     body.innerHTML = '<p class="end-sub" style="font-size:14px;">' + info.reason +
       (canContinue
-        ? ". Spend " + cost + " coins to keep going, or retry free."
+        ? ". Take a free second chance, or retry."
         : ". No coins lost — try again!") + "</p>";
     const retry = document.createElement("button");
     retry.className = canContinue ? "modal-btn secondary" : "modal-btn primary";
@@ -5059,14 +5620,12 @@ function showLevelEnd(won, info) {
     if (canContinue) {
       const cont = document.createElement("button");
       cont.className = "modal-btn primary";
-      cont.textContent = "Continue \u00b7 " + cost + " coins";
+      cont.textContent = "Free second chance · +5 moves";
       cont.onclick = () => { scrim.classList.remove("open"); acceptRescue(); };
       btns.append(mapBtn, retry, cont);
     } else {
       btns.append(mapBtn, retry);
     }
-    const adCont = adsContinueButton(scrim);          // ADS: free rewarded continue
-    if (adCont) btns.append(adCont);
   }
   scrim.classList.add("open");
 }
@@ -5078,6 +5637,12 @@ function showLevelEnd(won, info) {
 const NODE_SPACING = 96;
 
 function openMap() {
+  const paused = P.session && P.session.mode === "journey" && P.session.level && !P.session.level.isDaily;
+  const nextLevel = paused ? P.session.level.id : P.currentLevel;
+  document.getElementById("journey-next").textContent = "Level " + nextLevel;
+  const play = document.getElementById("journey-play");
+  play.textContent = paused ? "Resume" : "Play";
+  play.onclick = () => showLevelIntro(nextLevel);
   disarmPowerup();
   renderMap();
   document.getElementById("map-coin-count").textContent = coins;
@@ -5352,8 +5917,7 @@ function applyRotateChoice() {
   const { piece, shape } = rotateChoice;
   // net-zero rotation: treat as cancel, never burn the item
   if (sameCells(shape.cells, piece.shape.cells)) { closeRotateChooser(); return; }
-  P.items.rotate--;
-  persist();
+  // Rotation is free. Preserve any legacy inventory without consuming it.
   disarmPowerup();
   piece.shape = shape;
   // render() only rebuilds a slot when the piece ID changes.
@@ -5365,10 +5929,19 @@ function applyRotateChoice() {
 }
 
 function applyMinimalistStyle() {
+  const focus = P.settings.focusUI !== false;
+  document.body.classList.toggle('focus-ui',focus);
+  const meter=document.getElementById('surge-bar'), board=document.querySelector('.board-wrap');
+  if(focus)board.after(meter);else board.before(meter);
+
   document.body.classList.toggle("minimalist", !!P.settings.minimalist);
   document.body.classList.toggle("minimalist-dark", !!P.settings.minimalist && P.settings.minimalistTone === "dark");
 }
 function renderSettings() {
+  const f=document.getElementById('set-focus');f.classList.toggle('on',P.settings.focusUI!==false);f.setAttribute('aria-checked',String(P.settings.focusUI!==false));
+  document.getElementById('focus-balance').textContent=document.getElementById('coin-count').textContent+' coins';
+  document.getElementById('focus-resume').textContent=document.body.classList.contains('on-map')?'Close settings':'Back to game';
+
   document.getElementById("minimalist-tones").hidden = !P.settings.minimalist;
   for (const tone of ["light", "dark"]) {
     const selected = (P.settings.minimalistTone || "light") === tone;
@@ -5392,17 +5965,79 @@ function renderSettings() {
    bpIapDeliver, which re-verifies with the server and re-grants — the
    server returns "duplicate" for already-owned, which we treat as success.
    Falls back to re-init (which also triggers the plugin's redelivery). */
-function iapRestore() {
-  const b = iapBridge();
-  if (!b) { toast("Restore is only available in the app"); return; }
-  if (!NET.online) { toast("Connect to the internet to restore"); return; }
-  toast("Restoring\u2026");
-  try {
-    if (typeof b.restore === "function") b.restore();
-    else if (typeof b.getProducts === "function") iapInit();   // fallback: re-query triggers redelivery
-  } catch (e) {}
-  // bpIapDeliver flips P.noAds + toasts on success; nudge the UI shortly after
-  setTimeout(() => { renderShop(); renderSettings(); }, 2500);
+async function copySupportDetails() {
+  const text = ["GridShift " + BUILD, "Player: " + (NET.playerId || "Offline / not connected"),
+    "Level: " + (level?.id || P.currentLevel), "Mode: " + mode,
+    "Screen: " + innerWidth + " × " + innerHeight, "Online: " + NET.online,
+    "Device: " + navigator.userAgent, "Problem: "].join("\n");
+  const field=document.getElementById("support-details");field.hidden=false;field.value=text;
+  try {await navigator.clipboard.writeText(text);toast("Details copied — add what went wrong when you send your report");}
+  catch(_){field.focus();field.select();toast("Select and copy these details for your report");}
+}
+
+function openDeletionRequest() {
+  if (document.getElementById('deletion-request-dialog')) return;
+  const d = document.createElement('dialog'); d.id='deletion-request-dialog';
+  d.style.cssText='box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;padding:22px;background:var(--panel,var(--bg-2));color:var(--text)';
+  d.setAttribute('aria-labelledby','deletion-request-title');
+  d.innerHTML='<h2 id="deletion-request-title" style="margin-top:0">Request account deletion</h2><p>Deleting your account can remove progress, coins and items. This creates a request for manual review; it does not delete anything immediately.</p><p>Create a verification code, then email it to support so we can verify this game account. Never send your password or save code.</p><div id="deletion-request-result" aria-live="polite"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="modal-btn primary" id="deletion-request-create">Create request</button><button class="modal-btn secondary" id="deletion-request-close">Close</button></div>';
+  document.body.appendChild(d); d.addEventListener('close',()=>d.remove());
+  d.querySelector('#deletion-request-close').onclick=()=>d.close();
+  d.querySelector('#deletion-request-create').onclick=async function(){
+    const result=d.querySelector('#deletion-request-result');
+    if(!NET.access){result.textContent='Connect to your game account first, or use the support page to request help without reinstalling.';return;}
+    this.disabled=true; result.textContent='Creating your request…';
+    try {
+      const res=await netFetch('/privacy/deletion-request',{method:'POST',body:JSON.stringify({confirmAccountDeletion:true})});
+      if(!res.ok)throw new Error(res.status===429?'A request was just created. Wait five minutes before trying again.':'Could not create the request. Try again when connected, or contact support.');
+      const proof=await res.json();
+      const message=['GridShift account and data deletion','Please delete my game account and associated data.','Player: '+NET.playerId,'Request: '+proof.requestId,'Verification code: '+proof.verificationCode].join('\n');
+      result.replaceChildren();
+      const p=document.createElement('p');p.textContent='Request created. Send these details to ysgames44@gmail.com to continue. The verification code expires in 30 days. Keep it private.';result.appendChild(p);
+      const field=document.createElement('textarea');field.readOnly=true;field.value=message;field.setAttribute('aria-label','Deletion request details');field.style.cssText='box-sizing:border-box;width:100%;min-height:150px;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:10px';result.appendChild(field);
+      const email=document.createElement('a');email.className='modal-btn secondary';email.textContent='Open email';email.href='mailto:ysgames44@gmail.com?subject='+encodeURIComponent('GridShift account and data deletion')+'&body='+encodeURIComponent(message);result.appendChild(email);
+      const copy=document.createElement('button');copy.className='modal-btn secondary';copy.textContent='Copy request';copy.onclick=async()=>{try{await navigator.clipboard.writeText(message);copy.textContent='Copied';}catch(_){field.focus();field.select();copy.textContent='Select and copy above';}};result.appendChild(copy);
+      this.hidden=true;
+    }catch(e){result.textContent=e.message;this.disabled=false;}
+  };
+  d.showModal();
+}
+
+async function iapRestore() {
+  const b=iapBridge(); if(!b?.restore){toast("Restore is only available in the updated app");return;}
+  if(!NET.online){toast("Connect to the internet to restore");return;}
+  if(iapPending)return;
+  iapPending=true;toast("Restoring…");
+  try {const result=await b.restore();toast(!result.ok?"Some purchases could not be restored. Check your game account.":result.found?"Purchases restored":"No purchases found for this Play account");}
+  catch(_){toast("Could not restore. Please try again when connected.");}
+  finally{iapPending=false;renderShop();}
+}
+
+function openReviewerAccess() {
+  document.getElementById('review-access-dialog')?.remove();
+  const d=document.createElement('dialog');d.id='review-access-dialog';d.className='modal';
+  d.setAttribute('aria-labelledby','review-access-title');
+  d.innerHTML='<div class="modal-head"><h2 id="review-access-title">Reviewer access</h2><button class="close" aria-label="Close reviewer access">×</button></div><p class="modal-sub">Use the private code supplied in Play Console. This grants cosmetics, ad removal and review coins to this game account. It does not make a purchase.</p><label for="review-access-code">Access code</label><input id="review-access-code" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128" style="display:block;width:100%;min-height:48px;margin:10px 0;padding:10px;font:inherit;background:var(--bg-2);color:var(--text);border:1px solid var(--line);border-radius:8px"><p id="review-access-status" role="status" class="modal-sub"></p><button class="modal-btn primary" id="review-access-submit">Unlock review content</button>';
+  document.body.appendChild(d);
+  const input=d.querySelector('#review-access-code'),status=d.querySelector('#review-access-status'),submit=d.querySelector('#review-access-submit');
+  d.querySelector('.close').onclick=()=>d.close();
+  d.addEventListener('close',()=>{input.value='';d.remove();});
+  submit.onclick=async()=>{
+    if(submit.disabled)return;
+    if(!NET.online||!NET.access){status.textContent='Connect to the internet and try again.';return;}
+    const code=input.value.trim();
+    if(code.length<32){status.textContent='Enter the complete reviewer code.';return;}
+    submit.disabled=true;status.textContent='Checking access…';
+    try{
+      const response=await netFetch('/review-access',{method:'POST',body:JSON.stringify({code})});
+      if(!response.ok){status.textContent=response.status===403?'The code is invalid or reviewer access is unavailable.':response.status===429?'Too many attempts. Please wait a minute and try again.':'Could not confirm access. Please try again.';return;}
+      mergeServerSave(await response.json());renderShop();input.value='';
+      status.textContent='Review content unlocked. Cosmetics and ad removal are available; review coins are granted once per account.';
+      submit.hidden=true;
+    }catch(_){status.textContent='Connection interrupted. Retrying will not duplicate the grant.';}
+    finally{submit.disabled=false;}
+  };
+  d.showModal();
 }
 
 function openSettings() {
@@ -5420,14 +6055,36 @@ function renderPowerupBar() {
   bar.innerHTML = "";
   for (const pu of POWERUPS) {
     const n = P.items[pu.id] || 0;
+    if (pu.id !== "rotate") continue;
     const btn = document.createElement("button");
-    btn.className = "pu-btn" + (n === 0 ? " none" : "") +
+    btn.className = "pu-btn" +
       (armedPowerup === pu.id ? " armed" : "");
     btn.innerHTML = `<span class="ico">${pu.icon}</span><span>${pu.name}</span>` +
-      (n > 0 ? `<span class="cnt">${n}</span>` : "");
-    btn.addEventListener("click", () => armPowerup(pu.id));
+      '<span class="cnt">Free</span>';
+    btn.addEventListener("pointerdown", e => { if(e.isPrimary===false || e.button>0)return; e.preventDefault(); armPowerup(pu.id); });
+    btn.addEventListener("click", e => { if(e.detail===0)armPowerup(pu.id); });
     bar.appendChild(btn);
   }
+  if (POWERUPS.some(p => p.id !== "rotate" && (P.items[p.id] || 0) > 0)) {
+    const legacy = document.createElement("button");
+    legacy.className = "pu-btn";
+    legacy.textContent = "Previously owned boosts";
+    legacy.onclick = openLegacyBoosts;
+    bar.appendChild(legacy);
+  }
+}
+
+function openLegacyBoosts() {
+  let dialog = document.getElementById("legacy-boosts");
+  if (!dialog) { dialog = document.createElement("dialog"); dialog.id="legacy-boosts"; dialog.className="modal"; document.body.appendChild(dialog); }
+  dialog.innerHTML='<div class="modal-head"><h2>Previously owned boosts</h2><button class="close" aria-label="Close">×</button></div><p>These are yours to keep using. New levels are balanced for free Hold and Rotate.</p>';
+  dialog.querySelector('.close').onclick=()=>dialog.close();
+  for (const pu of POWERUPS.filter(p=>p.id!=="rotate" && (P.items[p.id]||0)>0)) {
+    const button=document.createElement('button'); button.className='modal-btn secondary';
+    button.textContent=pu.name+' · '+P.items[pu.id]+' remaining';
+    button.onclick=()=>{dialog.close();armPowerup(pu.id);}; dialog.appendChild(button);
+  }
+  if (!dialog.open) dialog.showModal();
 }
 
 function disarmPowerup() {
@@ -5438,9 +6095,8 @@ function disarmPowerup() {
 
 function armPowerup(id) {
   if (busy) return;
-  if ((P.items[id] || 0) === 0) {          // none left -> straight to the shop
-    renderShop();
-    document.getElementById("shop-scrim").classList.add("open");
+  if (id !== "rotate" && (P.items[id] || 0) === 0) {
+    toast("No previously owned boosts remaining");
     return;
   }
   if (id === "shuffle") {                  // instant, no targeting needed
@@ -5488,6 +6144,7 @@ function applyBomb(r, c) {
 /* Power-up destruction: ice breaks outright, gems are collected, stone and
    normal blocks vanish. No coins, no line/target progress — by design. */
 function destroyCells(cells) {
+  flyCollectedObjectives(new Set(cells.map(([r,c])=>r+","+c)), [], [], true);
   SFX.boom(); haptic(30);
   busy = true;
   let iceBroken = 0, gemsCollected = 0, cratesBroken = 0;
@@ -5525,19 +6182,7 @@ function destroyCells(cells) {
 }
 
 function buyPowerup(id) {
-  const pu = POWERUPS.find(p => p.id === id);
-  if (!pu || coins < pu.price) return;
-  coins -= pu.price;
-  coinCount.textContent = coins;
-  const mapCoins = document.getElementById("map-coin-count");
-  if (mapCoins) mapCoins.textContent = coins;
-  P.items[id] = (P.items[id] || 0) + 1;
-  persist();
-  renderShop();
-  renderPowerupBar();
-  toast(pu.name + " +1");
-  SFX.coin();
-  netEconomy("spend", { kind: "item", id, idemKey: idemKey(), continueIndex: 0 });
+  toast("Boosts are no longer sold. Hold and Rotate are free.");
 }
 
 /* =====================================================================
@@ -5557,10 +6202,9 @@ function showRescueOffer(reason, ratio) {
   giveUp.onclick = () => { scrim.classList.remove("open"); showLevelEnd(false, { reason, ratio }); };
   const cont = document.createElement("button");
   cont.className = "modal-btn primary";
-  cont.textContent = "Continue \u00b7 " + continueCost() + " coins";
+  cont.textContent = "Free second chance · +5 moves";
   cont.onclick = () => { scrim.classList.remove("open"); acceptRescue(); };
-  const adCont = adsContinueButton(scrim);          // ADS: free rewarded continue
-  if (adCont) btns.append(giveUp, adCont, cont); else btns.append(giveUp, cont);
+  btns.append(giveUp, cont);
   scrim.classList.add("open");
 }
 
@@ -5569,11 +6213,8 @@ function showRescueOffer(reason, ratio) {
 function continueCost() { return RESCUE_COST * (continuesUsed + 1); }
 
 function acceptRescue() {
-  const cost = continueCost();
-  if (coins < cost) { toast("Not enough coins"); return; }
-  coins -= cost;
+  if (!levelDone || continuesUsed > 0) return;
   continuesUsed++;
-  netEconomy("spend", { kind: "continue", id: "continue", idemKey: idemKey(), continueIndex: continuesUsed - 1 });
   coinCount.textContent = coins;
   const mapCoins = document.getElementById("map-coin-count");
   if (mapCoins) mapCoins.textContent = coins;
@@ -5610,7 +6251,7 @@ function updateSurgeHUD() {
   bar.classList.toggle("ready", ready);
   document.body.classList.toggle("surge-ready", ready);
   if (label) label.textContent = ready
-    ? "\u26a1 OVERDRIVE READY \u2014 next piece detonates its rows & columns"
+    ? "BLAST READY · Place a piece"
     : "SURGE " + surgeCharge + " / " + SURGE_REQ;
 }
 
@@ -5686,9 +6327,35 @@ const SFX = {
   boom() { tone(95, 0.32, "sine", 0.32, 0, 42); tone(220, 0.18, "sawtooth", 0.1, 0, 70); },
   tick(when) { tone(480 + Math.random() * 160, 0.045, "triangle", 0.09, when); },
 };
-function haptic(pattern) {
-  if (!P.settings || !P.settings.haptics) return;
-  if (navigator.vibrate) { try { navigator.vibrate(pattern); } catch (_) {} }
+// Native Android impacts have distinct strengths; browsers use short pulses.
+function haptic(pattern, style) {
+  if (!P.settings || !P.settings.haptics || document.hidden) return;
+  const fallback = () => { if (!P.settings.haptics || document.hidden) return; try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (_) {} };
+  const native = window.Capacitor?.Plugins?.Haptics;
+  if (!native) { fallback(); return; }
+  try {
+    const duration = Array.isArray(pattern) ? pattern.reduce((n, ms, i) => n + (i % 2 === 0 ? ms : 0), 0) : pattern;
+    const result = style ? native.impact({ style }) : native.vibrate({ duration });
+    Promise.resolve(result).catch(fallback);
+  } catch (_) { fallback(); }
+}
+
+function updatePlacementHaptic(state, valid, row, col) {
+  const key = valid ? row + "," + col : null;
+  if (key === state.hapticCell) return;
+  state.hapticCell = key;
+  if (!valid || !state.isTouch) return;
+  const now = performance.now();
+  // Avoid a buzzing stream while sweeping rapidly across the board.
+  if (now - (state.lastHapticAt ?? -Infinity) < 100) return;
+  state.lastHapticAt = now;
+  haptic(8, "LIGHT");
+}
+
+function clearHaptic(lines) {
+  if (lines < 1) return;
+  haptic(lines === 1 ? 28 : lines === 2 ? [35, 35, 45] : [45, 35, 65],
+    lines === 1 ? "MEDIUM" : "HEAVY");
 }
 
 function clearMotionReduced() {
@@ -5697,7 +6364,7 @@ function clearMotionReduced() {
 
 function triggerClearEffects(lineCount, cellKeys, originCells, rows, cols) {
   SFX.clear(lineCount);
-  haptic(lineCount >= 2 ? [18, 26, 18] : 14);
+  clearHaptic(lineCount);
   const reduced = clearMotionReduced();
   const rowSet = new Set(rows || []), colSet = new Set(cols || []);
   // Read every affected rect before changing classes: avoid per-tile reflow.
@@ -5744,10 +6411,10 @@ function spawnLineScans(cells, rows, cols) {
   rows.forEach(r => addLine(cells.filter(cell => cell.r === r), false));
   cols.forEach(c => addLine(cells.filter(cell => cell.c === c), true));
   const rowSet = new Set(rows);
-  // At most 24 chips even for a board-wide surge. Ice that survives does not scatter.
+  // At most 12 chips even for a board-wide surge. Ice that survives does not scatter.
   const candidates = cells.filter(cell => !(iceHP[cell.key] > 1) && (cell.r + cell.c) % 2 === 0);
-  const stride = Math.max(1, Math.ceil(candidates.length / 12));
-  candidates.filter((_, i) => i % stride === 0).slice(0, 12).forEach(({ key, r, c, rect }) => {
+  const stride = Math.max(1, Math.ceil(candidates.length / 6));
+  candidates.filter((_, i) => i % stride === 0).slice(0, 6).forEach(({ key, r, c, rect }) => {
     const horizontal = rowSet.has(r);
     for (const direction of [-1, 1]) {
       const chip = document.createElement("div");
@@ -6049,10 +6716,10 @@ function adsCount(kind) {
   c[kind] = (c[kind] || 0) + 1;
   try { localStorage.setItem("bp_ad_counts", JSON.stringify(c)); } catch (e) {}
 }
-function adsShowRewarded(placement) {
+function adsShowRewarded(placement, completedLevelId) {
   const b = adsBridge();
   if (!b || typeof b.showRewarded !== "function") return Promise.resolve(false);
-  try { return Promise.resolve(b.showRewarded(placement)).then(v => !!v, () => false); }
+  try { return Promise.resolve(b.showRewarded(placement, completedLevelId)).then(v => !!v, () => false); }
   catch (e) { return Promise.resolve(false); }
 }
 /* interstitial gate — called once per level-end modal. Counts EVERY end
@@ -6098,13 +6765,56 @@ function adsContinueButton(scrim) {
    amounts/recipes are server truth (Catalog + product grants).
    ===================================================================== */
 const IAP_PRODUCTS = [
-  { id: "coins_small",    icon: "\ud83e\ude99", name: "Pouch of Coins",  desc: "A quick coin top-up." },
-  { id: "coins_medium",   icon: "\ud83d\udcb0", name: "Bag of Coins",    desc: "The popular choice." },
-  { id: "coins_large",    icon: "\ud83c\udfc6", name: "Chest of Coins",  desc: "Best value pile." },
-  { id: "no_ads",         icon: "\ud83d\udeab", name: "Remove Ads",      desc: "No interstitials, ever. Rewarded ads stay optional." },
-  { id: "starter_pack",   icon: "\ud83c\udf81", name: "Starter Pack",    desc: "Coins + power-ups to get going." },
-  { id: "premium_bundle", icon: "\ud83d\udc51", name: "Premium Bundle",  desc: "The lot, one go." },
+  { id: "coins_small",    icon: icon("coin"), name: "Pouch of Coins",  desc: "A quick coin top-up." },
+  { id: "coins_medium",   icon: icon("coins"), name: "Bag of Coins",    desc: "Coins for cosmetics." },
+  { id: "coins_large",    icon: icon("chest"), name: "Chest of Coins",  desc: "A larger coin top-up." },
+  { id: "no_ads",         icon: icon("noads"), name: "Remove Ads",      desc: "No interstitials, ever. Rewarded ads stay optional." },
 ];
+
+// Contents mirror the backend product grants in AppDbContext.Seed.
+const PRODUCT_CONTENTS = {
+  coins_small:['500 coins'], coins_medium:['1,500 coins'], coins_large:['4,000 coins'],
+  no_ads:['Removes interstitial ads','Rewarded ads remain optional'],
+  starter_pack:['Repeat purchases add coins and power-ups; cosmetics unlock once','800 coins','Candy block skin','2 Hammers','1 Bomb','2 Shuffles'],
+  premium_bundle:['Repeat purchases add coins and power-ups; cosmetics and no ads unlock once','3,000 coins','Removes interstitial ads (rewarded ads remain optional)','Neon block skin','Night background','5 Hammers','5 Bombs','5 Shuffles','5 Rotates']
+};
+function showProductDetails(id) {
+  const item=IAP_PRODUCTS.find(p=>p.id===id); if(!item)return;
+  let dialog=document.getElementById('product-dialog');
+  if(!dialog){
+    dialog=document.createElement('dialog'); dialog.id='product-dialog'; dialog.className='modal product-dialog';
+    dialog.setAttribute('aria-labelledby','product-title');
+    document.body.appendChild(dialog);
+    dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
+  }
+  dialog.setAttribute('aria-labelledby','product-title');
+  const owned=id==='no_ads'&&(P.noAds||!!iapProducts[id]?.owned);
+  dialog.innerHTML='<div class="modal-head"><h2 id="product-title">'+item.name+'</h2><button class="close" aria-label="Close product details" autofocus>×</button></div>'+
+    '<p class="modal-sub">What’s included</p><ul class="product-includes">'+PRODUCT_CONTENTS[id].map(t=>'<li>'+escapeHtml(t)+'</li>').join('')+'</ul>'+
+    '<p class="modal-sub">'+(id.startsWith('coins_')?'One-time purchase. You can buy this pack again.':'One-time purchase. No subscription.')+'</p><button class="shx-btn price" id="product-buy"></button>';
+  dialog.querySelector('.close').onclick=()=>dialog.close();
+  const buy=dialog.querySelector('#product-buy');
+  buy.textContent=owned?'Already owned':iapPending?'Processing…':iapPrices[id]?'Buy · '+iapPrices[id]:'Currently unavailable';
+  buy.disabled=owned||iapPending||!iapPrices[id]||!iapProducts[id]?.available;
+  buy.onclick=()=>{dialog.close();iapOrder(id);};
+  if(!dialog.open)dialog.showModal();
+}
+
+
+window.bpInterstitialDismissed = function() {
+  if(P.noAds || iapProducts.no_ads?.owned || !iapAvailable() || !iapProducts.no_ads?.available || !iapPrices.no_ads)return;
+  const now=Date.now(); if(now-(P.noAdsOfferAt||0)<3*24*60*60*1000)return;
+  if(document.querySelector('.noads-offer') || document.querySelector('dialog[open]'))return;
+  P.noAdsOfferAt=now; persist();
+  const offer=document.createElement('aside'); offer.className='noads-offer'; offer.setAttribute('aria-label','Remove ads offer');
+  offer.innerHTML='<strong>Prefer fewer interruptions?</strong><p>Remove interstitial ads with a one-time purchase. Rewarded ads stay optional.</p><div class="modal-btn-row"><button class="modal-btn secondary">Not now</button><button class="modal-btn primary">View Remove Ads</button></div>';
+  offer.querySelector('.secondary').onclick=()=>offer.remove();
+  offer.querySelector('.primary').onclick=()=>{offer.remove();showProductDetails('no_ads');};
+  document.body.appendChild(offer);
+};
+
+let iapProducts = {};
+let iapLoading = false;
 let iapPrices = {};        // productId -> localized price string from the store
 let iapPending = false;    // one order at a time; buttons disabled meanwhile
 
@@ -6112,27 +6822,33 @@ function iapBridge() { return (typeof window !== "undefined" && window.BPIapBrid
 function iapAvailable() { return !!iapBridge(); }
 
 /* wrapper calls this once the billing client is ready */
-function iapInit() {
-  const b = iapBridge();
-  if (!b || typeof b.getProducts !== "function") return;
-  Promise.resolve(b.getProducts(IAP_PRODUCTS.map(p => p.id))).then(list => {
-    (list || []).forEach(p => { if (p && p.id && p.price) iapPrices[p.id] = p.price; });
-    shopBuilt = false;     // shell may need the Store tab now
-    if (document.getElementById("shop-scrim").classList.contains("open")) renderShop();
-  }, () => {});
+async function iapInit() {
+  const b=iapBridge(); if (!b || !b.getProducts || iapLoading) return;
+  iapLoading=true;
+  try {
+    const list=await b.getProducts(IAP_PRODUCTS.map(p=>p.id));
+    iapPrices={}; iapProducts={};
+    (list || []).forEach(p=>{if(p?.id){iapProducts[p.id]=p;if(p.price)iapPrices[p.id]=p.price;}});
+  } catch (_) { iapPrices={}; iapProducts={}; }
+  finally {
+    iapLoading=false;
+    if (shopBuilt && !shopBody.querySelector('[data-cat="store"]')) shopBuilt=false;
+    if(document.getElementById("shop-scrim").classList.contains("open"))renderShop();
+  }
 }
+
 if (typeof window !== "undefined") window.bpIapBridgeReady = iapInit;
 
-function iapOrder(id) {
-  const b = iapBridge();
-  if (!b || iapPending) return;
-  if (!NET.online) { toast("Connect to the internet to purchase"); return; }
-  iapPending = true;
-  renderShop();
-  Promise.resolve(b.order(id)).catch(() => null).then(() => {
-    // deliver() usually lands first; this is the cancelled/failed cleanup
-    setTimeout(() => { if (iapPending) { iapPending = false; renderShop(); } }, 1500);
-  });
+async function iapOrder(id) {
+  const b=iapBridge(); if(!b || iapPending)return;
+  if(!NET.online){toast("Connect to the internet to purchase");return;}
+  if(!iapProducts[id]?.available || !iapPrices[id]){toast("This item is not available yet");return;}
+  iapPending=true;renderShop();
+  try {
+    const result=await b.order(id);
+    if(!result?.ok)toast(result?.reason==="cancelled"?"Purchase cancelled":result?.reason==="pending"?"Purchase pending — rewards arrive after confirmation":result?.reason==="finishing"?"Items delivered. Use Restore purchases when connected to finish processing.":result?.reason==="verification"?"Purchase not confirmed yet. Try Restore purchases when connected.":"Purchase unavailable. Please try again.");
+  } catch(_){toast("Purchase unavailable. Please try again.");}
+  finally {iapPending=false;await iapInit();renderShop();}
 }
 
 /* verify with the server; true = granted (bridge may finish/consume) */
@@ -6142,13 +6858,21 @@ function bpIapDeliver(productId, purchaseToken) {
     method: "POST",
     body: JSON.stringify({ store: "google", productId, receipt: purchaseToken }),
   }).then(async res => {
-    if (!res.ok) { iapPending = false; renderShop(); return false; }
+    if (!res.ok) {
+      const error=await res.json().catch(()=>({}));
+      if(error.error==="purchase_account_mismatch") toast("Restore requires your original game account. Contact support with your player ID.");
+      return false;
+    }
     const r = await res.json();
     const okStatus = r.status === "granted" || r.status === "duplicate";
     if (okStatus) {
-      if (typeof r.coins === "number") adoptBalance(r);
-      P.noAds = !!r.noAds;
-      persist();
+      let serverSave = r.save;
+      if (!serverSave) {
+        const saved = await netFetch("/save");
+        if (!saved.ok) return false;
+        serverSave = await saved.json();
+      }
+      mergeServerSave(serverSave);
       if (r.status === "granted") toast("Purchase complete!");
     }
     iapPending = false;
@@ -6166,13 +6890,16 @@ if (typeof window !== "undefined") window.bpIapDeliver = bpIapDeliver;
    the session snapshot makes it resumable.
    ===================================================================== */
 function handleNativeBack() {
+  const adOffer=document.querySelector(".noads-offer"); if(adOffer){adOffer.remove();return true;}
+  const productDialog=document.getElementById("product-dialog");
+  if(productDialog?.open){productDialog.close();return true;}
   const isOpen = id => { const el = document.getElementById(id); return !!el && el.classList.contains("open"); };
   const shut = id => document.getElementById(id).classList.remove("open");
   if (isOpen("rotate-scrim")) { closeRotateChooser(); return true; }
   if (isOpen("settings-scrim")) { shut("settings-scrim"); return true; }
   if (isOpen("shop-scrim")) { shut("shop-scrim"); return true; }
   if (isOpen("summary-scrim")) { shut("summary-scrim"); return true; }
-  if (isOpen("intro-scrim")) { shut("intro-scrim"); return true; }          // reveals the map beneath
+  if (isOpen("intro-scrim")) { closeLevelIntro(); return true; }          // reveals the map beneath
   if (isOpen("end-scrim")) { shut("end-scrim"); openMap(); return true; }   // never strand a finished level
   if (document.body.classList.contains("on-map")) return false;            // map is top level: minimize
   openMap();                                                                // mid-level: same as the HUD map button
@@ -6696,6 +7423,9 @@ function netPushBlob() {
    GO
    ===================================================================== */
 init();
+setTimeout(window.dismissBrandSplash, 650);
 </script>
+<script src="bpads.js"></script>
+<script src="bpiap.js"></script>
 </body>
 </html>
