@@ -137,6 +137,43 @@ play('a real finger can drag a piece onto the board', {}, async d => {
   assert.strictEqual(await page.evaluate('drag'), null);
 });
 
+const oldTouch = { lift: 3, offX: 0.75, multX: 2, multY: 1.5 };
+play('a dragged piece is straight above the finger and moves the same amount both ways', { storage: { blockpuzzle_save: { version: 5, touch: oldTouch } } }, async d => {
+  const page = await d.open();
+  await page.evaluate(`startRelax(); emptyBoard(); give({ name: 'wide', cells: [[0, 0], [0, 1], [0, 2], [0, 3]] }, LINE3, LINE3);
+    var at = (x, y, type) => { const e = { pointerType: 'touch', clientX: x, clientY: y, pointerId: 1, preventDefault() {} }; type ? startDrag(e, tray[0], trayEl.children[0].firstChild) : updateDragPosition(e); return drag.floatEl.style.transform.match(/-?[\\d.]+(?=px)/g).map(Number); }`);
+  const [x0, y0] = await page.evaluate('at(200, 700, true)');
+  const [cell, width] = await page.evaluate('[drag.cs, drag.floatEl.offsetWidth]');
+  assert.ok(Math.abs(x0 + width / 2 - 200) < 1, 'middle above the finger');
+  assert.ok(Math.abs(y0 + cell / 2 + 2.5 * cell - 700) < 1, 'two and a half cells up');
+  const [x1, y1] = await page.evaluate('at(220, 660)');
+  assert.deepStrictEqual([x1 - x0, y1 - y0].map(Math.round), [28, -56]);
+  await page.evaluate('cancelDrag()');
+});
+
+play('touch controls a player set themselves stay as they are', { storage: { blockpuzzle_save: { version: 5, touch: { ...oldTouch, lift: 4 } } } }, async d => {
+  const page = await d.open();
+  assert.deepStrictEqual(await page.evaluate('[TOUCH_LIFT, TOUCH_OFFSET_X, TOUCH_MULT_X, TOUCH_MULT_Y]'), [4, 0.75, 2, 1.5]);
+  await page.evaluate("document.getElementById('settings-reset').click()");
+  assert.deepStrictEqual(await page.evaluate('[TOUCH_LIFT, TOUCH_OFFSET_X, TOUCH_MULT_X, TOUCH_MULT_Y, document.getElementById("xmult-value").textContent]'), [2.5, 0, 1.4, 1.4, '1.4']);
+});
+
+play('the phone gives one pulse on a drop and a fading series on a clear, and none while dragging', { init: 'window.felt = []; window.GridShiftTouch = { vibrate: p => felt.push(JSON.parse(p)) }' }, async d => {
+  const page = await d.open();
+  await page.evaluate(`startRelax(); emptyBoard(); give(LINE3, LINE3, LINE3); felt.length = 0;
+    var ev = (x, y) => ({ pointerType: 'touch', clientX: x, clientY: y, pointerId: 1, preventDefault() {} });
+    startDrag(ev(200, 700), tray[0], trayEl.children[0].firstChild);
+    for (let y = 690; y > 400; y -= 10) updateDragPosition(ev(200, y)); cancelDrag()`);
+  assert.deepStrictEqual(await page.evaluate('felt'), [[[12, 10]]]);
+  await page.evaluate('felt.length = 0; placePiece(tray[0], 0, 0)');
+  assert.deepStrictEqual(await page.evaluate('felt'), [[[24, 60]]]);
+  await page.evaluate('felt.length = 0; emptyBoard(); clearRow(); finishClear()');
+  const strengths = (await page.evaluate('felt.at(-1)')).map(pulse => pulse[1]);
+  assert.ok(strengths.length > 1 && strengths.every((n, i) => !i || n <= strengths[i - 1]), String(strengths));
+  await page.evaluate('P.settings.haptics = false; felt.length = 0; placePiece(tray.find(Boolean), 6, 0)');
+  assert.deepStrictEqual(await page.evaluate('felt'), []);
+});
+
 play('each mode keeps its own paused game', {}, async d => {
   let page = await d.open();
   await page.evaluate(`startGauntlet(); levelScore = 777; saveSnapshot(); openMap();

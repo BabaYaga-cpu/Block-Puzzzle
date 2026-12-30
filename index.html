@@ -2492,24 +2492,24 @@ setTimeout(window.dismissBrandSplash, 2500);
       <div class="debug-slider" id="lift-slider-wrap">
         <label>
           <span>Touch lift <small>(piece height above finger)</small></span>
-          <span><span id="lift-value">3</span> cells</span>
+          <span><span id="lift-value">2.5</span> cells</span>
         </label>
-        <input type="range" id="lift-slider" min="0" max="8" step="0.5" value="3">
+        <input type="range" id="lift-slider" min="0" max="8" step="0.5" value="2.5">
         <label style="margin-top:12px;">
           <span>X offset <small>(sideways shift)</small></span>
-          <span><span id="xoff-value">0.75</span> cells</span>
+          <span><span id="xoff-value">0</span> cells</span>
         </label>
-        <input type="range" id="xoff-slider" min="-2" max="2" step="0.25" value="0.75">
+        <input type="range" id="xoff-slider" min="-2" max="2" step="0.25" value="0">
         <label style="margin-top:12px;">
           <span>X speed <small>(input amplification)</small></span>
-          <span><span id="xmult-value">2</span>x</span>
+          <span><span id="xmult-value">1.4</span>x</span>
         </label>
-        <input type="range" id="xmult-slider" min="1" max="3" step="0.1" value="2">
+        <input type="range" id="xmult-slider" min="1" max="3" step="0.1" value="1.4">
         <label style="margin-top:12px;">
           <span>Y speed <small>(input amplification)</small></span>
-          <span><span id="ymult-value">1.5</span>x</span>
+          <span><span id="ymult-value">1.4</span>x</span>
         </label>
-        <input type="range" id="ymult-slider" min="1" max="3" step="0.1" value="1.5">
+        <input type="range" id="ymult-slider" min="1" max="3" step="0.1" value="1.4">
       </div>
       <div class="modal-btn-row" style="margin-top:16px;">
         <button class="modal-btn secondary" id="settings-reset">Reset touch feel</button>
@@ -2732,15 +2732,15 @@ const STREAK_MAX  = 5;     // cap (x1 .. x5)
 
 /* TOUCH_LIFT — how many cells above the finger the floating piece sits,
    so your thumb doesn't cover the landing spot. Only applies on touch
-   input (mouse drags 1:1). Default 3 cells — finger sits just below the
-   grid, piece floats clearly above. */
-let TOUCH_LIFT = 3;
+   input (mouse drags 1:1). */
+const TOUCH_FEEL = { lift: 2.5, offX: 0, multX: 1.4, multY: 1.4 };   // the defaults, also for "Reset touch feel"
+let TOUCH_LIFT = TOUCH_FEEL.lift;
 
 /* TOUCH_OFFSET_X — constant horizontal offset (in cells) applied to the
    floating piece on touch drags. The sideways analog of TOUCH_LIFT.
    Applied AFTER input amplification (below), so it's a fixed visual
    shift regardless of how far the thumb has moved. */
-let TOUCH_OFFSET_X = 0.75;
+let TOUCH_OFFSET_X = TOUCH_FEEL.offX;
 
 /* TOUCH_MULT_X / TOUCH_MULT_Y — INPUT AMPLIFICATION (Block Blast style).
    The finger→piece mapping is NOT 1:1: motion is amplified relative to
@@ -2750,18 +2750,17 @@ let TOUCH_OFFSET_X = 0.75;
 
    The point is thumb ergonomics — the thumb sweeps a small, comfortable
    arc at the bottom of the screen while the piece glides across the
-   whole 8x8 board above. X is amplified harder than Y because the thumb
-   has less comfortable horizontal range than vertical.
+   whole 8x8 board above. Both directions use the same amount, so the
+   piece always moves the way the finger does.
    Why this works now when the old "velocity gain" felt drifty:
-     - the grab anchor is the piece CENTROID, so the mapping is centered
-       and consistent for every piece;
+     - the piece's middle is straight above the finger, for every piece;
      - hold detection + ghost + drop all read the SAME amplified point,
        so nothing on screen ever disagrees with the piece;
      - round-based snapping keeps the ghost symmetric around the piece.
    At drag start the piece sits exactly at finger + lift/offset, and
    scales away from the anchor as you move. Both tunable live. 1 = 1:1. */
-let TOUCH_MULT_X = 2.0;
-let TOUCH_MULT_Y = 1.5;
+let TOUCH_MULT_X = TOUCH_FEEL.multX;
+let TOUCH_MULT_Y = TOUCH_FEEL.multY;
 
 
 /* SKINS ---------------------------------------------------------------
@@ -2935,7 +2934,7 @@ const SAVE_KEY = "blockpuzzle_save";
     };
   } catch (e) { /* localStorage alone still works */ }
 })();
-const SAVE_VERSION = 5;
+const SAVE_VERSION = 6;
 const DAILY_BONUS = 50;
 
 function defaultSave() {
@@ -2956,7 +2955,7 @@ function defaultSave() {
     classicBest: 0,                      // best Classic score
     dailyRun: { lastWin: null, bestScore: 0 },
     session: null,                       // mid-level snapshot (resume on relaunch)
-    touch: { lift: 3, offX: 0.75, multX: 2, multY: 1.5 },  // drag-feel tuning
+    touch: { ...TOUCH_FEEL },  // drag-feel tuning
     settings: { sound: true, haptics: true, minimalist: false, minimalistTone: "light" },              // Existing players keep their chosen theme.
   };
 }
@@ -2983,6 +2982,12 @@ function migrateSave(s) {
     // v5: sound + haptics settings
     s.settings = s.settings || { sound: true, haptics: true };
     s.version = 5;
+  }
+  if (s.version === 5) {
+    // v6: pieces follow the finger more closely; a feel the player set themselves stays
+    const t = s.touch || {};
+    if ([[t.lift, 3], [t.offX, 0.75], [t.multX, 2], [t.multY, 1.5]].every(([v, old]) => v === undefined || v === old)) s.touch = { ...TOUCH_FEEL };
+    s.version = 6;
   }
   return s;
 }
@@ -3489,7 +3494,7 @@ function bindUI() {
 
   document.getElementById("set-delete-request").addEventListener("click", openDeletionRequest);
   document.getElementById("settings-reset").addEventListener("click", () => {
-    const defs = { "lift-slider": 3, "xoff-slider": 0.75, "xmult-slider": 2, "ymult-slider": 1.5 };
+    const defs = { "lift-slider": TOUCH_FEEL.lift, "xoff-slider": TOUCH_FEEL.offX, "xmult-slider": TOUCH_FEEL.multX, "ymult-slider": TOUCH_FEEL.multY };
     for (const id in defs) {
       const el = document.getElementById(id);
       el.value = defs[id];
@@ -3531,7 +3536,7 @@ function bindUI() {
   });
   document.getElementById("set-haptics").addEventListener("click", () => {
     P.settings.haptics = !P.settings.haptics; persist(); renderSettings();
-    if (P.settings.haptics) haptic(20);
+    if (P.settings.haptics) haptic("drop");
   });
   // Unlock the audio context on the first user gesture (mobile autoplay policy).
   ["pointerdown", "touchstart", "keydown"].forEach(ev =>
@@ -3561,7 +3566,7 @@ function celebratePerfectClear(bonus) {
   effect.setAttribute('role', 'status');
   effect.innerHTML = '<span class="perfect-clear-wave"></span><span class="perfect-clear-label">PERFECT CLEAR<small>' + (mode === 'battle' ? 'Extra stones' : '+' + Math.max(0, Math.round(bonus)) + ' coins') + '</small></span>';
   wrap.appendChild(effect);
-  haptic([45, 35, 65], 'HEAVY');
+  haptic("line3");
   [0, 4, 7, 12].forEach((note, i) => tone(523.25 * Math.pow(2, note / 12), .18, 'triangle', .14, i * .065));
   setTimeout(() => effect.remove(), 850);
 }
@@ -3956,7 +3961,7 @@ function holesCreatedBy(placedCells) {
 /* commit a piece to the grid model + handle clears, coins, objective */
 function placePiece(piece, originR, originC) {
   if (mode === "battle") Battle.placed(piece, originR, originC);
-  SFX.place();
+  SFX.place(); haptic("drop");   // a clear replaces this with its own series
   window.Missions?.add("pieces");
   const placed = [];
   for (const [dr, dc] of piece.shape.cells) {
@@ -4012,7 +4017,7 @@ function placePiece(piece, originR, originC) {
     updateSurgeHUD();
     screenFlash();
     toast("\u26a1 OVERDRIVE!");
-    SFX.surge(); haptic(40);
+    SFX.surge(); haptic("crash");
   }
 
   // --- PLACEMENT COINS -------------------------------------------------
@@ -4523,7 +4528,7 @@ function buildPieceEl(piece) {
 /* =====================================================================
    DRAG & DROP  — pointer events cover mouse + touch in one path
    ===================================================================== */
-let drag = null;  // { piece, grabDR, grabDC, floatEl, liftPx }
+let drag = null;  // { piece, holdX, holdY, floatEl, liftPx }
 
 function startDrag(e, piece, pieceEl) {
   if ((busy && !pendingClear) || e.isPrimary === false || (e.button !== undefined && e.button !== 0)) return;
@@ -4582,6 +4587,7 @@ function startDrag(e, piece, pieceEl) {
     }
   }
   dragLayer.appendChild(floatEl);
+  haptic("pick");
 
   // PICKUP POP — the clone scales up from tray size to full grid size in
   // ~120ms with a slight overshoot. Position tracking is live from frame
@@ -4620,7 +4626,13 @@ function startDrag(e, piece, pieceEl) {
   const holdRect  = holdEl.getBoundingClientRect();
   const trayRects = Array.from(trayEl.children, slot => slot.getBoundingClientRect());
 
-  drag = { piece, pieceEl, grabDR, grabDC, floatEl, cs, gap, liftPx, isTouch,
+  // The point of the piece that follows the pointer, from its top left corner:
+  // a finger carries it by the middle, a mouse by the cell it holds.
+  const stride = cs + gap;
+  const holdX = isTouch ? ((maxC + 1) * stride - gap) / 2 : grabDC * stride + cs / 2;
+  const holdY = isTouch ? ((maxR + 1) * stride - gap) / 2 : grabDR * stride + cs / 2;
+
+  drag = { piece, pieceEl, holdX, holdY, floatEl, cs, gap, liftPx, isTouch,
            maxR, maxC, source, boardRect, holdRect, trayRects, trayScale,
            startX: e.clientX, startY: e.clientY,   // amplification anchor
            lastR: null, lastC: null, lastOverHold: false };
@@ -4665,7 +4677,7 @@ function onDragMove(e) {
 }
 function updateDragPosition(e) {
   if (!drag || (drag.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
-  const { piece, grabDR, grabDC, floatEl, cs, gap, liftPx, isTouch } = drag;
+  const { piece, holdX, holdY, floatEl, cs, gap, liftPx, isTouch } = drag;
   drag.lastPoint = { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId };
   const br = drag.boardRect;   // cached at grab — no layout work per frame
 
@@ -4684,11 +4696,11 @@ function updateDragPosition(e) {
   // Use the actual pointer for both the floating piece and its target.
   const pX = e.clientX, pY = e.clientY;
 
-  // position the floating clone so the grabbed sub-cell sits under the
+  // position the floating clone so its hold point sits under the
   // AMPLIFIED pointer position, then apply the vertical lift
   const cellStride = cs + gap;
-  let left = mapX(pX) - (grabDC * cellStride + cs / 2);
-  let top  = mapY(pY) - (grabDR * cellStride + cs / 2) - liftPx;
+  let left = mapX(pX) - holdX;
+  let top  = mapY(pY) - holdY - liftPx;
 
   // Consume touch overshoot at the edge, so reversing direction moves
   // immediately instead of first unwinding an invisible offscreen distance.
@@ -4713,8 +4725,8 @@ function updateDragPosition(e) {
   // Snap the real pointer to the nearest cell, retaining the previous cell
   // within a small dead band at the boundary to avoid flickering targets.
   const lx = mapX(e.clientX), ly = mapY(e.clientY);
-  const rawLeft = lx - (grabDC * cellStride + cs / 2);
-  const rawTop  = ly - (grabDR * cellStride + cs / 2) - liftPx;
+  const rawLeft = lx - holdX;
+  const rawTop  = ly - holdY - liftPx;
   const originC = snapDragCell((rawLeft - br.left) / cellStride, drag.originC);
   const originR = snapDragCell((rawTop - br.top) / cellStride, drag.originR);
 
@@ -4757,7 +4769,6 @@ function updateDragPosition(e) {
   drag.overHold = overHold;
   drag.trayTarget = drag.source === "hold"
     ? drag.trayRects.findIndex((rect, i) => !tray[i] && inside(rect)) : -1;
-  if (e.type !== "pointerup") updatePlacementHaptic(drag, boardValid && !overHold && drag.trayTarget < 0, originR, originC);
 
   // Move the floating piece every frame; update drop feedback only when
   // its destination changes. Include the tray so returning from it repaints.
@@ -4915,7 +4926,7 @@ function onDragEnd(e) {
       const prevHeld = held;                 // may be null (store) or a piece (swap)
       held = piece;
       if (slotIndex !== -1) tray[slotIndex] = prevHeld;   // swap drops prevHeld back; store drops null
-      if (typeof SFX !== "undefined") SFX.place();
+      SFX.place(); haptic("drop");
       render();
       if (prevHeld) toast("Swapped with hold");
       // store of the last tray piece -> tray all-null -> afterTurn redeals;
@@ -5838,7 +5849,7 @@ function classicOver() {
   if (record) netClassic(score);
   netFlushEarnings();
   if (record && best > 0) SFX.win(); else SFX.fail();
-  haptic(50);
+  haptic("over");
   boardEl.classList.add("no-room");
   setTimeout(() => {
     boardEl.classList.remove("no-room");
@@ -6048,7 +6059,7 @@ function showLevelIntro(n) {
 /* ---- level end ------------------------------------------------------- */
 function levelWin() {
   levelDone = true;
-  SFX.win(); haptic([28, 44, 28, 44, 60]);
+  SFX.win(); haptic("win");
   P.session = null;        // attempt finished — nothing to resume
   busy = true;                                     // freeze input under the modal
   if (movesLeft !== null) levelScore += movesLeft * 40;   // efficiency bonus
@@ -6105,7 +6116,7 @@ function levelWin() {
 
 function levelFail(reason) {
   levelDone = true;
-  SFX.fail(); haptic(50);
+  SFX.fail(); haptic("over");
   busy = true;
   P.session = null;        // attempt over (acceptRescue re-snapshots if taken)
   netReportEarnings();     // coins earned in a lost level are kept
@@ -6828,7 +6839,7 @@ function applyBomb(r, c) {
    normal blocks vanish. No coins, no line/target progress — by design. */
 function destroyCells(cells) {
   flyCollectedObjectives(new Set(cells.map(([r,c])=>r+","+c)), [], [], true);
-  SFX.boom(); haptic(30);
+  SFX.boom(); haptic("crash");
   busy = true;
   let iceBroken = 0, gemsCollected = 0, cratesBroken = 0;
   for (const [r, c] of cells) {
@@ -7009,35 +7020,27 @@ const SFX = {
   boom() { tone(95, 0.32, "sine", 0.32, 0, 42); tone(220, 0.18, "sawtooth", 0.1, 0, 70); },
   tick(when) { tone(480 + Math.random() * 160, 0.045, "triangle", 0.09, when); },
 };
-// Native Android impacts have distinct strengths; browsers use short pulses.
-function haptic(pattern, style) {
+/* VIBRATIONS: short and crisp, and none while a piece moves. Each pulse is
+   [length in ms, strength in %, pause after it in ms]. */
+const HAPTICS = {
+  pick:   [[12, 10]],
+  drop:   [[24, 60]],
+  line1:  [[24, 60, 70], [45, 30]],
+  line2:  [[24, 60, 60], [90, 50, 120], [80, 25]],
+  line3:  [[24, 60, 60], [100, 50, 120], [100, 50, 120], [100, 25, 120], [100, 25, 120], [50, 20]],
+  win:    [[28, 55, 60], [28, 55, 60], [60, 45, 90], [60, 20]],
+  over:   [[60, 45, 90], [70, 22]],
+  crash:  [[30, 80, 60], [50, 35]],
+  send:   [[14, 40]],
+};
+function haptic(name) {
   if (!P.settings || !P.settings.haptics || document.hidden) return;
-  const fallback = () => { if (!P.settings.haptics || document.hidden) return; try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (_) {} };
-  const native = window.Capacitor?.Plugins?.Haptics;
-  if (!native) { fallback(); return; }
+  const pulses = HAPTICS[name];
   try {
-    const duration = Array.isArray(pattern) ? pattern.reduce((n, ms, i) => n + (i % 2 === 0 ? ms : 0), 0) : pattern;
-    const result = style ? native.impact({ style }) : native.vibrate({ duration });
-    Promise.resolve(result).catch(fallback);
-  } catch (_) { fallback(); }
-}
-
-function updatePlacementHaptic(state, valid, row, col) {
-  const key = valid ? row + "," + col : null;
-  if (key === state.hapticCell) return;
-  state.hapticCell = key;
-  if (!valid || !state.isTouch) return;
-  const now = performance.now();
-  // Avoid a buzzing stream while sweeping rapidly across the board.
-  if (now - (state.lastHapticAt ?? -Infinity) < 100) return;
-  state.lastHapticAt = now;
-  haptic(8, "LIGHT");
-}
-
-function clearHaptic(lines) {
-  if (lines < 1) return;
-  haptic(lines === 1 ? 28 : lines === 2 ? [35, 35, 45] : [45, 35, 65],
-    lines === 1 ? "MEDIUM" : "HEAVY");
+    // the app can vibrate softly; a browser only knows on and off, so there the faint ones are left out
+    if (window.GridShiftTouch) window.GridShiftTouch.vibrate(JSON.stringify(pulses));
+    else if (navigator.vibrate && pulses[0][1] >= 20) navigator.vibrate(pulses.flatMap(([ms, strength, pause]) => [Math.round(ms * (.4 + strength / 100)), pause || 0]));
+  } catch (_) {}
 }
 
 function clearMotionReduced() {
@@ -7046,7 +7049,7 @@ function clearMotionReduced() {
 
 function triggerClearEffects(lineCount, cellKeys, originCells, rows, cols) {
   SFX.clear(lineCount);
-  clearHaptic(lineCount);
+  haptic("line" + Math.min(3, lineCount));
   const reduced = clearMotionReduced();
   const rowSet = new Set(rows || []), colSet = new Set(cols || []);
   // Read every affected rect before changing classes: avoid per-tile reflow.

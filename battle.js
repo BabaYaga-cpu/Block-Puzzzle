@@ -429,7 +429,7 @@ const Battle = {
     render();
     cells.forEach(([r, c]) => cellAt(r, c).classList.add("settle"));
     SFX.boom();
-    haptic(35, "HEAVY");
+    haptic("crash");
   },
 
   /* ----- the computer's side ----- */
@@ -454,7 +454,7 @@ const Battle = {
       if (sent) {
         m.incoming.push({ n: sent, at: m.clock });
         this.shot(document.getElementById("bt-foe"), boardEl, sent);
-        haptic(12, "LIGHT");
+        haptic("send");
       }
     } else {
       if (foe.combo && --foe.chances <= 0) foe.combo = 0;
@@ -482,7 +482,7 @@ const Battle = {
     boardEl.parentElement.classList.remove("bt-danger");
     if (won) { SFX.win(); this.call("Round won!", 1700); }
     else { SFX.fail(); boardEl.classList.add("no-room"); this.call(why || "No room left", 1700); }
-    haptic(50);
+    haptic("over");
     this.hud();
   },
   result() {

@@ -43,6 +43,7 @@ public class MainActivity extends BridgeActivity {
         SplashScreen.installSplashScreen(this).setOnExitAnimationListener(splash -> splash.remove());
         registerPlugin(GameStorePlugin.class);
         registerPlugin(GoogleSignInPlugin.class);
+        registerPlugin(TouchPlugin.class);
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
