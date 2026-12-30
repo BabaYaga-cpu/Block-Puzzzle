@@ -36,6 +36,24 @@ Without that file the bundle is unsigned.
 **Never commit the key or its passwords.** Git ignores `*.jks`, `*.keystore` and
 `keystore.properties`. Keep a copy of the key somewhere other than your computer.
 
+## Turn on Google sign-in
+
+The button stays hidden until these steps are done.
+
+1. In [Google Cloud](https://console.cloud.google.com/auth/clients), make a project called GridShift
+   and fill in the app name and support email it asks for.
+2. Create a client of type **Web application**. No addresses are needed. Copy its client ID.
+3. Create a client of type **Android** for each signing key. The package name is
+   `com.ysgames.gridshift`. The SHA-1 values are in Play Console, on the app signing page: use the
+   "App signing key" and the "Upload key". For the test app, use package
+   `com.ysgames.gridshift.test` and the SHA-1 of the key that signed it.
+4. Put the **Web** client ID in `GOOGLE_CLIENT_ID` in `build-config.js`, and in the server's
+   `Auth__Google__ClientId` setting on Render. The Android client IDs are not pasted anywhere.
+5. While the Google project is in testing, only listed test users may sign in. Publish it before the
+   public launch.
+
+Client IDs are public. The web client's **secret** is not used: never put it in the game.
+
 ## Upload key
 
 Build 33 was signed with an upload key whose SHA-1 starts `4B:CB:25:11` and ends `03:C0:A8`.

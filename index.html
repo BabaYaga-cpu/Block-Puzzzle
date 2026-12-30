@@ -2,7 +2,7 @@
 <!--
   GRIDSHIFT — block puzzle game (web page inside the Android app).
   Version, test/release switch and ad unit IDs: build-config.js
-  Battles: battle.js · Ads: bpads.js · Purchases: bpiap.js
+  Battles: battle.js · Ads: bpads.js · Purchases: bpiap.js · Google sign-in: bpaccount.js
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -2143,7 +2143,38 @@ header .title+div{flex:none}
 @media(max-width:400px){body:not(.focus-ui) header{gap:6px}body:not(.focus-ui) header .title+div{gap:6px!important}body:not(.focus-ui) .combo-dots{display:none}}
 body:not(.focus-ui) .tray-slot .piece{--preview-cell:min(14px,calc((100cqw - 20px)/5))}
 @media(max-width:340px){body:not(.focus-ui) header .title{font-size:10px;letter-spacing:0}}
+body:not(.minimalist){--text-dim:#a9b5cf}
+body:not(.minimalist) .board{background:rgba(6,10,26,.38);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+body:not(.minimalist) .cell:not(.filled){box-shadow:inset 0 1px 2px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.05)}
+body:not(.minimalist) .map-screen{--map-bg:#141b33;--map-surface:#243056;--map-text:#fff;--map-muted:#aebbe0;--map-border:#43528a;--map-route:#5a6bab;--map-accent:#ffd166}
+body:not(.minimalist) .map-screen .map-path{background:none!important}
+body:not(.minimalist) .map-screen .map-node.done{background:#1f8f80;border-color:#35d5bf}
+body #account-dialog .modal-btn-row{margin-top:12px}
 @keyframes coach{0%{transform:scale(1.25);opacity:0}18%{transform:none;opacity:1}70%{transform:translateY(var(--dy));opacity:1}90%,100%{transform:translateY(var(--dy)) scale(1.25);opacity:0}}
+/* COLOURFUL LOOK — the default. Blocks carry the colour; the page stays calm. */
+body:not(.minimalist) :is(.cell.filled,.piece-cell.on,.floating .fc.on){box-shadow:inset 0 .16em 0 rgba(255,255,255,.42),inset .12em 0 0 rgba(255,255,255,.16),inset -.12em 0 0 rgba(0,0,0,.1),inset 0 -.2em 0 rgba(0,0,0,.22);border-radius:22%}
+body:not(.minimalist) .cell.filled{font-size:calc(var(--cell-size)*.5)}
+body:not(.minimalist) .floating .fc.on{font-size:calc(var(--cell-size)*.5)}
+body:not(.minimalist) .piece-cell.on{font-size:9px}
+body:not(.minimalist) .cell:not(.filled){border-radius:18%;box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+body:not(.minimalist) .cell.ghost-bad::after{background:repeating-linear-gradient(45deg,#ff6b6b 0 3px,transparent 3px 7px);outline:2px dashed #ff6b6b;outline-offset:-2px;opacity:.7}
+body:not(.minimalist) .map-screen{background:radial-gradient(90% 50% at 15% 0,#3b2f7a 0,transparent 70%),radial-gradient(90% 55% at 100% 35%,#14506b 0,transparent 70%),radial-gradient(100% 50% at 30% 100%,#5a2a5e 0,transparent 70%),#141b33}
+body:not(.minimalist) .map-screen :is(.map-top,.map-bottom){background:none}
+body:not(.minimalist) .map-eyebrow{color:#ffd166}
+body:not(.minimalist).focus-ui .journey-action button{font-weight:700}
+body:not(.minimalist) .play-buttons #journey-play{background:#35d5bf;border-color:#35d5bf;color:#062a27;box-shadow:0 5px 0 #1f9c8b}
+body:not(.minimalist) .play-buttons #map-classic{background:#ffd166;border-color:#ffd166;color:#3b2a00;box-shadow:0 5px 0 #c99a2e}
+body:not(.minimalist) .play-buttons #map-battle{background:#ff7d74;border-color:#ff7d74;color:#3d0b07;box-shadow:0 5px 0 #c44f47}
+body:not(.minimalist) .play-buttons button:active{transform:translateY(4px);box-shadow:none!important}
+body:not(.minimalist) .map-screen .map-bottom .iconbtn{color:#fff;font-weight:600}
+body:not(.minimalist).focus-ui .map-screen .map-bottom{opacity:1}
+body:not(.minimalist).focus-ui .map-bottom #map-daily{background:#8a6414!important;border-color:#e0ac3c!important}
+body:not(.minimalist).focus-ui .map-bottom #map-gauntlet{background:#8c3a3a!important;border-color:#e6746c!important}
+body:not(.minimalist).focus-ui .map-bottom #map-relax{background:#4f3f93!important;border-color:#a28cf0!important}
+.home-blocks{display:none}
+body.focus-ui:not(.minimalist):not(.map-expanded) .home-blocks{display:grid;grid-template-columns:repeat(4,clamp(20px,3.6dvh,30px));grid-auto-rows:clamp(20px,3.6dvh,30px);gap:4px;font-size:15px}
+.home-blocks i{border-radius:22%;background:var(--c);box-shadow:inset 0 .16em 0 rgba(255,255,255,.42),inset 0 -.2em 0 rgba(0,0,0,.22)}
+@media(max-height:600px){body .home-blocks{display:none!important}}
 </style></head>
 <body>
 <div id="brand-splash" role="status" aria-label="Loading GridShift">
@@ -2231,7 +2262,7 @@ setTimeout(window.dismissBrandSplash, 2500);
       </div>
       <div class="coins"><span class="dot"></span><span id="map-coin-count">0</span></div>
     </div>
-    <section class="journey-action" aria-label="Continue your journey"><div><small>Your next chapter</small><strong id="journey-next">Level 1</strong></div><div class="play-buttons"><button class="modal-btn primary" id="journey-play">Play</button><button class="modal-btn secondary" id="map-classic">Classic</button><button class="modal-btn secondary" id="map-battle">Battle</button></div></section>
+    <section class="journey-action" aria-label="Continue your journey"><div class="home-blocks" aria-hidden="true"><i style="--c:#ff756f;grid-area:1/1"></i><i style="--c:#ff756f;grid-area:1/2"></i><i style="--c:#ffd166;grid-area:1/4"></i><i style="--c:#ff756f;grid-area:2/1"></i><i style="--c:#5ca9ff;grid-area:2/2"></i><i style="--c:#5ca9ff;grid-area:2/3"></i><i style="--c:#ffd166;grid-area:2/4"></i><i style="--c:#35d5bf;grid-area:3/1"></i><i style="--c:#35d5bf;grid-area:3/2"></i><i style="--c:#35d5bf;grid-area:3/3"></i><i style="--c:#b18aff;grid-area:3/4"></i></div><div><small>Your next chapter</small><strong id="journey-next">Level 1</strong></div><div class="play-buttons"><button class="modal-btn primary" id="journey-play">Play</button><button class="modal-btn secondary" id="map-classic">Classic</button><button class="modal-btn secondary" id="map-battle">Battle</button></div></section>
     <button class="focus-map-toggle" id="focus-map-toggle">Explore the map</button><div class="map-scroll" id="map-scroll"><div class="map-path" id="map-path"></div></div>
     <button class="invite-banner" id="open-invite"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="9.5" rx="2"/><path d="M3 7.5h18v3.5H3z"/><path d="M12 7.5V20.5"/></svg> Invite friends — you both earn coins</button>
     <div class="map-bottom">
@@ -2311,7 +2342,7 @@ setTimeout(window.dismissBrandSplash, 2500);
         <button class="toggle" id="set-haptics" role="switch" aria-checked="true"><span class="knob"></span></button>
       </div>
       <div class="set-row">
-        <div><div class="set-name" id="minimalist-label">Paper & Ink</div><div class="set-sub">Flat surfaces, focused play</div></div>
+        <div><div class="set-name" id="minimalist-label">Paper & Ink</div><div class="set-sub">Black and white blocks on a plain page</div></div>
         <button class="toggle" id="set-minimalist" role="switch" aria-labelledby="minimalist-label" aria-checked="false"><span class="knob"></span></button>
       </div>
       <div class="set-row" id="minimalist-tones" hidden>
@@ -2396,7 +2427,8 @@ setTimeout(window.dismissBrandSplash, 2500);
         <button class="modal-btn primary" id="rk-name-save" style="flex:0 0 auto;">Save</button>
       </div>
       <div class="rk-tabs">
-        <button class="rk-tab on" data-board="daily">Daily</button>
+        <button class="rk-tab on" data-board="classic">Classic</button>
+        <button class="rk-tab" data-board="daily">Daily</button>
         <button class="rk-tab" data-board="gauntlet">Gauntlet</button>
         <button class="rk-tab" data-board="friends">Friends</button>
       </div>
@@ -2758,7 +2790,7 @@ function defaultSave() {
     totals: { linesCleared: 0, levelsWon: 0, coinsEarned: 0 },
     chests: {},                          // zone index -> chest claimed
     gauntletBest: 0,                     // best endless-run score
-    classicBest: 0,                      // best Classic score (kept on this phone)
+    classicBest: 0,                      // best Classic score
     dailyRun: { lastWin: null, bestScore: 0 },
     session: null,                       // mid-level snapshot (resume on relaunch)
     touch: { lift: 3, offX: 0.75, multX: 2, multY: 1.5 },  // drag-feel tuning
@@ -2838,7 +2870,7 @@ function validSession(v) {
 }
 const P = loadSave();
 // One-time introduction of the new design; subsequent choices remain saved.
-if (!P.settings.designVersion) { P.settings.minimalist = true; P.settings.designVersion = 1; }
+if ((P.settings.designVersion || 0) < 2) { P.settings.minimalist = false; P.settings.designVersion = 2; }   // colourful blocks; Paper & Ink stays in Settings
 idbRestoreIfNeeded();   // async: restores from the IDB backup if primary is gone
 
 /* IndexedDB BACKUP MIRROR — localStorage stays the primary (synchronous,
@@ -3526,6 +3558,15 @@ function fairTray() {
   return best && best.hand;
 }
 function dealTray() {
+  pickTray();
+  const used = new Set();
+  for (const piece of tray) {
+    const free = COLORS.filter(color => !used.has(color));
+    if (piece && used.has(piece.color) && free.length) piece.color = free[(Math.random() * free.length) | 0];
+    if (piece) used.add(piece.color);
+  }
+}
+function pickTray() {
   if (mode === "battle") { tray = Battle.deal(); return; }
   const opening = plannedOpeningTray();
   if (opening && handIsPlayable(opening)) { tray = opening; return; }
@@ -5632,6 +5673,7 @@ function classicOver() {
   const best = P.classicBest || 0, score = levelScore, record = score > best;
   P.classicBest = Math.max(best, score);
   persist();
+  if (record) netClassic(score);
   netFlushEarnings();
   if (record && best > 0) SFX.win(); else SFX.fail();
   haptic(50);
@@ -5689,7 +5731,7 @@ function restartGame() {
   if (levelDone) return;                   // that last clear ended it
   if (mode === "battle") { Battle.restart(); return; }
   if (mode === "journey") { startLevelSpec(level); return; }
-  if (mode === "classic") P.classicBest = Math.max(P.classicBest || 0, levelScore);
+  if (mode === "classic" && levelScore > (P.classicBest || 0)) { P.classicBest = levelScore; netClassic(levelScore); }
   if (mode === "gauntlet" && levelScore > (P.gauntletBest || 0)) { P.gauntletBest = levelScore; netGauntlet(levelScore); }
   netFlushEarnings();
   dropSession(mode);
@@ -6443,6 +6485,7 @@ function openSettings() {
   if (stamp) stamp.textContent = "build " + BUILD;
   const restoreRow = document.getElementById("set-restore-row");
   if (restoreRow) restoreRow.style.display = iapAvailable() ? "" : "none";
+  if (window.bpAccountRefresh) window.bpAccountRefresh();
   renderSettings();
   document.getElementById("settings-scrim").classList.add("open");
 }
@@ -7015,7 +7058,7 @@ function maybeOfferResume() {
       P.gauntletBest = snap.levelScore;
       netGauntlet(snap.levelScore);
     }
-    if (snap.mode === "classic") P.classicBest = Math.max(P.classicBest || 0, snap.levelScore || 0);
+    if (snap.mode === "classic" && snap.levelScore > (P.classicBest || 0)) { P.classicBest = snap.levelScore; netClassic(snap.levelScore); }
     P.session = null;
     persist();
     scrim.classList.remove("open");
@@ -7455,6 +7498,7 @@ async function netBoot() {
     NET.online = true;
     const server = await netSync(true);
     if (server && (P.gauntletBest || 0) > (server.gauntletBest || 0)) netGauntlet(P.gauntletBest);   // an offline best
+    if (server && (P.classicBest || 0) > (server.classicBest || 0)) netClassic(P.classicBest);
     netEquip();
     netReferralSync();
     if (typeof window.bpIapRetry === "function") window.bpIapRetry();   // purchases the store reported before we were online
@@ -7541,6 +7585,7 @@ async function netMigrateIfNeeded(server) {
         items: P.items || {},
         chests: P.chests || {},
         gauntletBest: P.gauntletBest || 0,
+        classicBest: P.classicBest || 0,
       }),
     });
     if (res.ok) {
@@ -7558,7 +7603,7 @@ async function netMigrateIfNeeded(server) {
    (fair by construction); Gauntlet = lifetime bests; Friends = the
    referral graph. All server truth; display names are server-validated.
    ===================================================================== */
-const RANKS = { board: "daily" };
+const RANKS = { board: "classic" };
 
 async function openRanks() {
   document.getElementById("ranks-scrim").classList.add("open");
@@ -7585,6 +7630,7 @@ async function renderRanksBoard() {
   try {
     const res = await netFetch("/leaderboards/" + requestedBoard);
     if (request !== ranksRequest) return;
+    if (res.status === 404) { sub.textContent = "This leaderboard opens soon."; return; }
     if (!res.ok) { sub.textContent = "Couldn't load \u2014 try again."; return; }
     const data = await res.json();
     if (request !== ranksRequest) return;
@@ -7610,18 +7656,20 @@ async function renderRanksBoard() {
       row.innerHTML =
         `<span class="rk-rank r${r.rank}">${r.rank}</span>` +
         `<span class="rk-name">${escapeHtml(r.name)}</span>` +
-        `<span class="rk-score">${r.score}</span>`;
+        `<span class="rk-score">${Number(r.score).toLocaleString()}</span>`;
       list.appendChild(row);
     }
     if (!data.top.length) {
       sub.textContent = RANKS.board === "daily"
         ? "Nobody has played today's challenge yet \u2014 be first!"
+        : RANKS.board === "classic" ? "No scores yet \u2014 play a Classic game!"
         : "No runs yet \u2014 survive a Gauntlet!";
     } else if (data.myRank != null && data.myRank > data.top.length) {
       sub.textContent = "You: #" + data.myRank + " \u00b7 " + data.myScore;
     } else if (data.myRank == null) {
       sub.textContent = RANKS.board === "daily"
         ? "Play today's Daily Challenge to get ranked."
+        : RANKS.board === "classic" ? "Finish a Classic game to get ranked."
         : "Finish a Gauntlet run to get ranked.";
     } else {
       sub.textContent = "";
@@ -7802,6 +7850,7 @@ function mergeServerSave(server) {
   if (server.chests) P.chests = server.chests;
   if (server.name) P.name = server.name;
   if (typeof server.gauntletBest === "number") P.gauntletBest = Math.max(P.gauntletBest || 0, server.gauntletBest);
+  if (typeof server.classicBest === "number") P.classicBest = Math.max(P.classicBest || 0, server.classicBest);
   P.noAds = !!server.noAds;
   persist();
   // repaint everything the merge may have changed
@@ -7925,6 +7974,10 @@ function netGauntlet(score) {
   if (!NET.online) return;
   netFetch("/economy/gauntlet-score", { method: "POST", body: JSON.stringify({ score }) }).catch(() => {});
 }
+function netClassic(score) {
+  if (!NET.online || !(score > 0)) return;
+  netFetch("/economy/classic-score", { method: "POST", body: JSON.stringify({ score }) }).catch(() => {});
+}
 function netPushBlob() {
   if (!NET.online) return;
   clearTimeout(NET.blobTimer);
@@ -7945,5 +7998,6 @@ setTimeout(window.dismissBrandSplash, 650);
 <script src="battle.js"></script>
 <script src="bpads.js"></script>
 <script src="bpiap.js"></script>
+<script src="bpaccount.js"></script>
 </body>
 </html>
