@@ -123,6 +123,7 @@ async function phone(browser, { server = new Server(), storage = {}, init, viewp
       if (server.delay) await new Promise(r => setTimeout(r, server.delay));
       return route.fulfill({ status, headers: cors, contentType: 'application/json', body: text }).catch(() => {});
     }
+    if (process.env.API_BASE && url.origin === new URL(process.env.API_BASE).origin) return route.continue();   // online.test.js
     if (url.origin !== ORIGIN) return route.abort();
     const file = path.join(ROOT, url.pathname === '/' ? 'index.html' : url.pathname);
     if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: '' });

@@ -1,5 +1,6 @@
 /* =====================================================================
-   BATTLE — two boards at once, you against the computer.
+   BATTLE — two boards at once, you against the computer or, through
+   battle-online.js, against another person.
    ---------------------------------------------------------------------
    Clearing lines throws stones at the other board. Stones wait in a queue
    first, and your own clears cancel them before anything is sent back.
@@ -176,20 +177,35 @@ const Battle = {
     const old = document.getElementById("difficulty-picker");
     if (old) old.innerHTML = "";
     document.getElementById("intro-title").textContent = "Battle";
-    document.getElementById("intro-moves").textContent = "Beat the computer. First to win " + BATTLE_WINS + " rounds.";
+    document.getElementById("intro-moves").textContent = "First to win " + BATTLE_WINS + " rounds.";
     document.getElementById("intro-tip-wrap").innerHTML = "";
     const list = document.getElementById("intro-objs");
     list.innerHTML = "";
     for (const line of [
-      "Clear lines to throw stones onto the other board. More lines and longer combos throw more.",
-      "When stones are coming at you, clear a line to block them.",
-      "If none of your pieces fit, you lose the round."]) {
+      "Clear lines to throw stones at the other board. Combos throw more.",
+      "Stones coming? Clear a line to block them.",
+      "No piece fits? You lose the round."]) {
       const row = document.createElement("div");
       row.className = "intro-obj";
       row.innerHTML = '<div class="pip bt-stone"></div><span></span>';
       row.lastChild.textContent = line;
       list.append(row);
     }
+    const online = record.online === true;
+    const against = document.createElement("div");
+    against.className = "difficulty-options bt-against";
+    against.setAttribute("role", "group");
+    against.setAttribute("aria-label", "Play against");
+    for (const [text, value] of [["Computer", false], ["Online", true]]) {
+      this.button(against, text, value === online ? "primary" : "secondary", () => { record.online = value; persist(); this.open(); });
+      against.lastChild.setAttribute("aria-pressed", String(value === online));
+    }
+    list.prepend(against);
+    const scrim = document.getElementById("intro-scrim"), buttons = document.getElementById("intro-buttons");
+    buttons.innerHTML = "";
+    this.button(buttons, "Back", "secondary", closeLevelIntro);
+    scrim.classList.add("open");
+    if (online) { BattleNet.menu(list, buttons); return; }
     const levels = document.createElement("div");
     levels.className = "difficulty-options";
     levels.setAttribute("role", "group");
@@ -206,11 +222,7 @@ const Battle = {
       levels.append(button);
     }
     list.append(levels);
-    const scrim = document.getElementById("intro-scrim"), buttons = document.getElementById("intro-buttons");
-    buttons.innerHTML = "";
-    this.button(buttons, "Back", "secondary", closeLevelIntro);
     this.button(buttons, "Start", "primary", () => { scrim.classList.remove("open"); this.start(chosen); });
-    scrim.classList.add("open");
   },
   button(parent, text, look, action) {
     const el = document.createElement("button");
@@ -222,13 +234,30 @@ const Battle = {
   /* kept on this phone */
   record() {
     const saved = P.battle && typeof P.battle === "object" ? P.battle : {};
-    P.battle = { level: saved.level || "easy", wins: saved.wins && typeof saved.wins === "object" ? saved.wins : {} };
+    P.battle = { level: saved.level || "easy", online: saved.online === true, wins: saved.wins && typeof saved.wins === "object" ? saved.wins : {} };
     return P.battle;
   },
 
   /* ----- a match ----- */
   start(levelId) {
-    this.stop();
+    this.enter({ level: BATTLE_LEVELS[levelId], levelId, name: "Computer" });
+    this.nextRound();
+    this.ready();
+  },
+  startOnline(name) {
+    this.enter({ online: true, name, phase: "count", left: 3000, clock: 0, incoming: [], foe: { grid: [], hand: [], incoming: [] } });
+    streak = 0; combo = comboChances = 0;
+    levelDone = false;
+    busy = true;
+    grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+    tray = [null, null, null];             // the server deals
+    updateStreakBadge();
+    updateHUD();
+    render();
+    this.ready();
+  },
+  enter(match) {
+    if (this.match && !match.online) this.stop(); else this.clean();
     hideToast();
     finishClear();
     mode = "battle";
@@ -236,9 +265,10 @@ const Battle = {
     disarmPowerup();
     iceHP = {}; gemCells = {}; crateCells = {}; targets = []; objectives = [];
     levelScore = 0; surgeCharge = 0; openingTraysLeft = 0;
-    this.match = { level: BATTLE_LEVELS[levelId], levelId, wins: [0, 0], sent: 0, blocked: 0, bestCombo: 0 };
+    this.match = { wins: [0, 0], sent: 0, blocked: 0, bestCombo: 0, ...match };
     objRows.innerHTML = "";
-    this.nextRound();
+  },
+  ready() {
     updateSurgeHUD();
     document.getElementById("map-screen").classList.remove("open");
     document.body.classList.remove("on-map");
@@ -247,8 +277,14 @@ const Battle = {
     this.last = performance.now();
     this.ticker = setInterval(() => this.tick(), 100);
   },
-  restart() { this.start(this.match.levelId); },
+  restart() {
+    if (this.match.online) toast("An online battle can't be started over"); else this.start(this.match.levelId);
+  },
   stop() {
+    if (this.match && this.match.online) BattleNet.quit();
+    this.clean();
+  },
+  clean() {
     clearInterval(this.ticker);
     this.ticker = null;
     this.match = null;
@@ -276,6 +312,13 @@ const Battle = {
     render();
   },
 
+  /* The phone's Back button must not give an online battle away: it opens the pause menu. */
+  holdBack() {
+    if (!this.match || !this.match.online || this.match.phase === "done" || document.body.classList.contains("on-map")) return false;
+    openSettings();
+    return true;
+  },
+
   /* A battle stands still while a menu is open or the app is in the background. */
   paused() {
     return document.hidden || document.body.classList.contains("on-map") ||
@@ -284,12 +327,13 @@ const Battle = {
   tick() {
     const now = performance.now(), ms = Math.min(250, now - this.last), m = this.match;
     this.last = now;
-    if (!m || this.paused()) return;
-    if (m.phase === "play") { this.play(m, ms); return; }
+    if (!m || (!m.online && this.paused())) return;     // a real opponent does not wait
+    if (m.phase === "play") { if (!m.online) this.play(m, ms); return; }
     m.left -= ms;
     if (m.phase === "count") {
       const n = Math.ceil(m.left / 1000);
       if (m.left <= 0) {
+        if (m.online) return;               // the server says when
         m.phase = "play"; busy = false;
         this.call("Go!", 700);
         SFX.coin();
@@ -298,7 +342,7 @@ const Battle = {
         this.call(n === 3 ? "Round " + (m.wins[0] + m.wins[1] + 1) : String(n), 950);
         SFX.tick(0);
       }
-    } else if (m.phase === "over" && m.left <= 0) {
+    } else if (m.phase === "over" && !m.online && m.left <= 0) {
       if (Math.max(...m.wins) >= BATTLE_WINS) this.result(); else this.nextRound();
     }
   },
@@ -322,12 +366,18 @@ const Battle = {
   /* ----- your side: called by index.html ----- */
   deal() {
     const m = this.match;
+    if (m.online) return [null, null, null];
     return battleHand(boardRows(), m.seed, m.turn++).map(shape => this.piece(shape));
   },
   piece(shape) { return { id: ++pieceId, shape, color: COLORS[Math.floor(Math.random() * COLORS.length)] }; },
+  /* as soon as a piece is placed */
+  placed(piece, r, c) {
+    if (this.match && this.match.online) BattleNet.place(tray.indexOf(piece), r, c, piece.color);
+  },
   /* after every piece you place, once its clears are done and a new hand is dealt */
   afterTurn() {
     const m = this.match;
+    if (m && m.online) { BattleNet.settle(); render(); busy = m.phase !== "play"; return; }
     if (!m || m.phase !== "play") { render(); return; }
     const lines = stats.linesCleared - m.lines;
     m.lines = stats.linesCleared;
@@ -401,29 +451,60 @@ const Battle = {
     if (m.phase !== "play") return;       // that last clear ended it
     m.phase = "over"; m.left = 1900;
     m.wins[won ? 0 : 1]++;
+    m.lost = won ? 1 : 0;
     busy = true; levelDone = true;
+    this.showRound(won);
+  },
+  showRound(won, why) {
     boardEl.parentElement.classList.remove("bt-danger");
     if (won) { SFX.win(); this.call("Round won!", 1700); }
-    else { SFX.fail(); boardEl.classList.add("no-room"); this.call("No room left", 1700); }
+    else { SFX.fail(); boardEl.classList.add("no-room"); this.call(why || "No room left", 1700); }
     haptic(50);
     this.hud();
   },
   result() {
-    const m = this.match, won = m.wins[0] > m.wins[1], record = this.record();
+    const m = this.match, won = m.wins[0] > m.wins[1];
+    this.ended(won ? "You won the battle!" : "The computer won", "", won, true);
+  },
+  /* `rematch`: the other player is still there. */
+  ended(title, note, won, rematch) {
+    const m = this.match, record = this.record(), kind = m.online ? "online" : m.levelId;
     clearInterval(this.ticker);
-    if (won) { window.Missions?.add("battle"); record.wins[m.levelId] = (record.wins[m.levelId] || 0) + 1; persist(); }
+    m.phase = "done";
+    busy = true; levelDone = true;
+    if (won) { window.Missions?.add("battle"); record.wins[kind] = (record.wins[kind] || 0) + 1; persist(); }
+    document.querySelectorAll(".bt-call").forEach(el => el.remove());
     const scrim = document.getElementById("end-scrim"), buttons = document.getElementById("end-buttons");
-    document.getElementById("end-title").textContent = won ? "You won the battle!" : "The computer won";
+    document.getElementById("end-title").textContent = title;
     document.getElementById("end-body").innerHTML =
-      '<div class="classic-result">' + m.wins[0] + " \u2013 " + m.wins[1] + '</div><p class="end-sub">Stones thrown ' + m.sent +
+      '<div class="classic-result">' + m.wins[0] + " \u2013 " + m.wins[1] + '</div><p class="end-sub" id="bt-note"></p><p class="end-sub">Stones thrown ' + m.sent +
       " \u00b7 Blocked " + m.blocked + " \u00b7 Best combo " + m.bestCombo + "</p>";
+    document.getElementById("bt-note").textContent = note;
     buttons.innerHTML = "";
     const leave = action => () => { scrim.classList.remove("open"); action(); };
     this.button(buttons, "Map", "secondary", leave(openMap));
-    this.button(buttons, "Change level", "secondary", leave(() => { openMap(); this.open(); }));
-    this.button(buttons, "Play again", "primary", leave(() => this.start(m.levelId)));
+    this.button(buttons, m.online ? "New opponent" : "Change level", "secondary", leave(() => {
+      openMap();
+      this.open();
+      if (m.online) BattleNet.ask({ t: "find" });
+    }));
+    if (!m.online) this.button(buttons, "Play again", "primary", leave(() => this.start(m.levelId)));
+    else if (rematch) this.button(buttons, "Play again", "primary", e => {
+      e.currentTarget.disabled = true;
+      e.currentTarget.textContent = "Waiting for " + m.name + "\u2026";
+      BattleNet.again();
+    });
+    if (buttons.children[2]) buttons.children[2].id = "bt-again";
+    document.querySelectorAll("#settings-scrim").forEach(el => el.classList.remove("open"));
     scrim.classList.add("open");
     if (won) confettiBurst(scrim.querySelector(".modal"));
+  },
+  /* online: the other player wants a rematch, or has gone */
+  askedAgain(yes) {
+    const button = document.getElementById("bt-again"), note = document.getElementById("bt-note");
+    if (!this.match || !this.match.online || this.match.phase !== "done" || !button) return;
+    note.textContent = this.match.name + (yes ? " wants to play again." : " has gone.");
+    if (!yes) button.remove();
   },
 
   /* ----- drawing ----- */
@@ -432,11 +513,12 @@ const Battle = {
     if (!m) return;
     if (!document.getElementById("bt-foe")) {
       objRows.classList.remove("chips", "compact");
-      objRows.innerHTML = '<div class="bt-hud"><div class="bt-side"><div class="bt-name">You <span class="bt-wins" id="bt-my-wins"></span></div>' +
+      objRows.innerHTML = '<div class="bt-hud"><div class="bt-side"><div class="bt-name"><span class="bt-who">You</span><span class="bt-wins" id="bt-my-wins"></span></div>' +
         '<div class="bt-coming" id="bt-coming"><b></b><span></span></div></div>' +
-        '<div class="bt-side bt-right"><div class="bt-name">Computer <span class="bt-wins" id="bt-foe-wins"></span></div>' +
+        '<div class="bt-side bt-right"><div class="bt-name"><span class="bt-who" id="bt-foe-name"></span><span class="bt-wins" id="bt-foe-wins"></span></div>' +
         '<div class="bt-coming" id="bt-foe-coming"><b></b><span></span></div></div>' +
-        '<div class="bt-foe" id="bt-foe" role="img" aria-label="The computer\'s board">' + "<i></i>".repeat(64) + "</div></div>";
+        '<div class="bt-foe" id="bt-foe" role="img" aria-label="The other board">' + "<i></i>".repeat(64) + "</div></div>";
+      document.getElementById("bt-foe-name").textContent = m.name;
     }
     const wins = (id, n) => {
       const el = document.getElementById(id), text = "\u25cf".repeat(n) + "\u25cb".repeat(BATTLE_WINS - n);
@@ -450,11 +532,12 @@ const Battle = {
       el.classList.toggle("armed", armed);
       el.firstChild.textContent = n || "";
       el.lastChild.textContent = !n ? "" : mine ? (armed ? "Clear to block!" : "coming") : "coming";
+      if (!mine && m.foe.away) { el.classList.add("on"); el.firstChild.textContent = ""; el.lastChild.textContent = "reconnecting"; }
       if (mine) boardEl.parentElement.classList.toggle("bt-danger", armed && m.phase === "play");
     };
     coming("bt-coming", m.incoming, true); coming("bt-foe-coming", m.foe.incoming);
     const board = document.getElementById("bt-foe");
-    board.classList.toggle("lost", m.phase === "over" && !battleFits(this.foeRows(), m.foe.hand.filter(Boolean)));
+    board.classList.toggle("lost", (m.phase === "over" || m.phase === "done") && m.lost === 1);
     m.foe.grid.flat().forEach((color, i) => {
       const cell = board.children[i];
       if (cell.dataset.color === (color || "")) return;
@@ -495,10 +578,11 @@ battleStyle.textContent = `
 .bt-side{flex:1 1 0;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
 .bt-side.bt-right{text-align:right}
 .bt-name{font-size:14px;font-weight:600;line-height:1.35}
+.bt-who{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-wins{display:block;font-size:15px;letter-spacing:3px;color:var(--gold)}
 .bt-coming{height:40px;font-size:12px;line-height:1.2;white-space:nowrap;color:var(--text-dim);visibility:hidden}
 .bt-coming.on{visibility:visible}
-.bt-coming b::before{content:"";display:inline-block;width:14px;height:14px;margin-right:6px;border-radius:4px;background:var(--stone-mark,${STONE_COLOR})}
+.bt-coming b:not(:empty)::before{content:"";display:inline-block;width:14px;height:14px;margin-right:6px;border-radius:4px;background:var(--stone-mark,${STONE_COLOR})}
 .bt-coming b{display:block;font-size:22px;line-height:1;margin-bottom:2px;color:var(--text);font-variant-numeric:tabular-nums}
 #bt-coming.armed,#bt-coming.armed b{color:var(--invalid)}
 .bt-foe{--c:clamp(8px,1.45dvh,12px);flex:none;display:grid;grid-template-columns:repeat(8,var(--c));grid-auto-rows:var(--c);gap:1px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg-2)}
@@ -515,8 +599,20 @@ body.minimalist .bt-foe i.stone{background:var(--stone-mark)!important}
 @keyframes bt-call{from{opacity:0;transform:translate(-50%,-50%) scale(.7)}}
 .bt-shot{position:fixed;z-index:80;left:0;top:0;width:46px;height:46px;display:grid;place-items:center;border-radius:10px;color:#fff;font-size:20px;font-weight:700;pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 #intro-objs .difficulty-options button small{display:block;font-size:12px;font-weight:400;opacity:.8}
+.bt-against{margin:0}
+@media(max-height:620px){#intro-objs{gap:7px;margin:10px 0}#intro-objs .intro-obj{padding:7px 10px}}
+.bt-join{margin:0}
+.bt-join input{min-width:0;text-transform:uppercase}
+.bt-join input::placeholder{text-transform:none;letter-spacing:0}
+.bt-join .modal-btn{flex:0 0 auto}
+.bt-wide{width:100%}
+.bt-search{display:flex;justify-content:center;gap:8px;padding:26px 0}
+.bt-search i{width:22px;height:22px;border-radius:6px;background:var(--gold);animation:bt-search 1.2s ease-in-out infinite}
+.bt-search i:nth-child(2){animation-delay:.15s}.bt-search i:nth-child(3){animation-delay:.3s}
+@keyframes bt-search{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-10px);opacity:1}}
+#bt-note:empty{display:none}
 body .play-buttons #map-battle{background:var(--panel);color:var(--text);border:1px solid var(--line)}
-@media(prefers-reduced-motion:reduce){.bt-call{animation:none}}
+@media(prefers-reduced-motion:reduce){.bt-call,.bt-search i{animation:none}}
 `;
 document.head.append(battleStyle);
 document.getElementById("map-battle").addEventListener("click", () => Battle.open());
