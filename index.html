@@ -2111,6 +2111,42 @@ body.classic :is(#hold,#pu-bar,#surge-bar){display:none!important}
 body .play-buttons #map-classic{background:var(--panel);color:var(--text);border:1px solid var(--line)}
 body:not(.focus-ui) .play-buttons,body.map-expanded .play-buttons{flex-direction:row;gap:8px}
 body:not(.focus-ui) .play-buttons button,body.map-expanded .play-buttons button{padding:10px 14px;min-width:0!important}
+/* POLISH: colours that match the goal chips, readable toasts, tidy rows */
+body.minimalist{--tile-mark:#d9b36c;--ice-mark:#a3cbe2;--crate-mark:#c4976a;--stone-mark:#8d918c}
+body.minimalist-dark{--tile-mark:#e6c78d;--ice-mark:#86b9d6;--crate-mark:#b88a5d;--stone-mark:#7d817b}
+body.minimalist .cell.filled.ice{background:var(--ice-mark)!important}
+body.minimalist .cell.filled.crate{background:var(--crate-mark)!important}
+body.minimalist .cell.filled.stone{background:var(--stone-mark)!important}
+body.minimalist .cell.ice.cracked::after{background:linear-gradient(23deg,transparent 46%,#fff 48%,transparent 52%),linear-gradient(-64deg,transparent 55%,#fff 57%,transparent 61%),linear-gradient(78deg,transparent 30%,#fff 32%,transparent 35%)}
+body .toast{bottom:auto;top:max(12px,env(safe-area-inset-top));max-width:calc(100vw - 132px);border:1px solid var(--line)}
+body .map-screen .map-bottom{grid-template-columns:repeat(12,minmax(0,1fr))}
+body .map-screen .map-bottom .iconbtn{grid-column:span 3!important}
+body .map-screen .map-bottom :is(#map-daily,#map-gauntlet,#map-relax){grid-column:span 4!important}
+body :is(.focus-map-toggle,.pu-btn,.modal-btn,.iconbtn){font-family:inherit}
+body.focus-ui .pu-btn{flex-direction:column;align-items:center;justify-content:center}
+#end-buttons{flex-wrap:wrap}
+#end-buttons .modal-btn:nth-child(3):last-child{order:-1;flex:1 0 100%}
+.focus-nav #focus-restart{grid-column:1/-1}
+.focus-nav #focus-restart[hidden]{display:none}
+body #legacy-boosts{width:calc(100% - 32px);max-width:400px;margin:auto}
+body #legacy-boosts .modal-btn{width:100%;margin-top:8px}
+body.minimalist :is(.rk-tab,.rk-row,.rk-name-row input,.ref-row input){background:var(--bg-2)}
+body.minimalist .rk-tab.on{background:var(--panel-hi)}
+body .rk-tab{min-height:42px}
+body.minimalist:not(.minimalist-dark) .shx-dot:not(.active){background:var(--line)}
+body.focus-ui #obj-rows:not(.compact) .obj-chip .chip-name{display:inline;font-size:14px;font-weight:500}
+body.focus-ui .tray-slot .piece{--preview-cell:min(20px,calc((100cqw - 18px)/5),calc((clamp(80px,13dvh,112px) - 26px)/5))}
+.toggle{position:relative}
+.toggle::before{content:"";position:absolute;inset:-9px}
+.coach{position:fixed;z-index:90;width:46px;height:46px;margin:-23px;border-radius:50%;pointer-events:none;border:3px solid var(--gold);background:color-mix(in srgb,var(--gold) 30%,transparent);animation:coach 2.2s ease-in-out infinite}
+body.minimalist .obj-row .pip{background:var(--tile-mark)}
+@media(max-width:340px){body.focus-ui .map-top .title{font-size:29px}}
+header .title{min-width:0;overflow-wrap:anywhere}
+header .title+div{flex:none}
+@media(max-width:400px){body:not(.focus-ui) header{gap:6px}body:not(.focus-ui) header .title+div{gap:6px!important}body:not(.focus-ui) .combo-dots{display:none}}
+body:not(.focus-ui) .tray-slot .piece{--preview-cell:min(14px,calc((100cqw - 20px)/5))}
+@media(max-width:340px){body:not(.focus-ui) header .title{font-size:10px;letter-spacing:0}}
+@keyframes coach{0%{transform:scale(1.25);opacity:0}18%{transform:none;opacity:1}70%{transform:translateY(var(--dy));opacity:1}90%,100%{transform:translateY(var(--dy)) scale(1.25);opacity:0}}
 </style></head>
 <body>
 <div id="brand-splash" role="status" aria-label="Loading GridShift">
@@ -2149,7 +2185,7 @@ setTimeout(window.dismissBrandSplash, 2500);
   <div class="game-toolbar" style="width:100%;max-width:460px;display:flex;gap:8px;">
     <button class="iconbtn" id="open-map" style="flex:1;">Map</button>
     <button class="iconbtn" id="open-shop" style="flex:1;">Shop</button>
-    <button class="iconbtn" id="open-summary" style="flex:1;">Session Stats</button>
+    <button class="iconbtn" id="open-summary" style="flex:1;">Stats</button>
     <button class="iconbtn" id="open-settings" style="flex:0 0 auto;padding:10px 14px;" title="Settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></svg></button>
   </div>
 
@@ -2253,10 +2289,9 @@ setTimeout(window.dismissBrandSplash, 2500);
   <div class="scrim" id="summary-scrim">
     <div class="modal" id="summary-modal">
       <div class="modal-head">
-        <h2>This Session</h2>
+        <h2>Your stats</h2>
         <button class="close" aria-label="Close" data-close="summary-scrim">&times;</button>
       </div>
-      <p class="modal-sub">Your numbers since you opened the game.</p>
       <div id="summary-body"></div>
     </div>
   </div>
@@ -2268,7 +2303,7 @@ setTimeout(window.dismissBrandSplash, 2500);
         <h2>Settings &amp; pause</h2>
         <button class="close" aria-label="Close" data-close="settings-scrim">&times;</button>
       </div>
-      <div class="focus-nav"><div class="focus-balance" id="focus-balance"></div><button class="modal-btn primary" id="focus-resume">Back to game</button><button class="modal-btn secondary" id="focus-home">Home</button><button class="modal-btn secondary" id="focus-shop">Shop</button><button class="modal-btn secondary" id="focus-stats">Session stats</button></div>
+      <div class="focus-nav"><div class="focus-balance" id="focus-balance"></div><button class="modal-btn primary" id="focus-resume">Back to game</button><button class="modal-btn secondary" id="focus-home">Home</button><button class="modal-btn secondary" id="focus-shop">Shop</button><button class="modal-btn secondary" id="focus-stats">Stats</button><button class="modal-btn secondary" id="focus-restart">Start over</button></div>
       <div class="set-row"><div><div class="set-name">Focus layout</div><div class="set-sub">One clean screen with a bigger board</div></div><button class="toggle" id="set-focus" role="switch" aria-label="Focus layout"><span class="knob"></span></button></div>
       <div class="set-row">
         <div><div class="set-name">Sound effects</div><div class="set-sub">Placements, clears, wins</div></div>
@@ -3094,7 +3129,6 @@ let stats = {
   linesCleared: 0,
   objectivesDone: 0,
   bestStreak: 0,
-  bestCombo: 0,
   holesSealed: 0,         // placements that sealed a 1-cell hole (paid nothing)
 };
 
@@ -3145,7 +3179,7 @@ function init() {
   applyBackgroundSkin();
   applyOrbTheme(findSkin(equipped.orbs));
   bindUI();
-  coinCount.textContent = coins;
+  coinCount.textContent = coins.toLocaleString();
   renderPowerupBar();
   updateSurgeHUD();
   render();
@@ -3230,6 +3264,10 @@ function bindUI() {
   document.getElementById('focus-pause').onclick=openSettings;
   const closeFocus=()=>document.getElementById('settings-scrim').classList.remove('open');
   document.getElementById('focus-resume').onclick=closeFocus;
+  document.getElementById('focus-restart').onclick=e=>{
+    if(!e.currentTarget.dataset.sure){e.currentTarget.dataset.sure='1';e.currentTarget.textContent='Tap again to lose this game and start over';return;}
+    closeFocus();restartGame();
+  };
   document.getElementById('focus-home').onclick=()=>{closeFocus();openMap();};
   document.getElementById('focus-shop').onclick=()=>{closeFocus();document.getElementById('open-shop').click();};
   document.getElementById('focus-stats').onclick=()=>{closeFocus();document.getElementById('open-summary').click();};
@@ -3765,7 +3803,7 @@ function placePiece(piece, originR, originC) {
     streak = Math.min(streak + 1, STREAK_MAX);
     combo++;
     comboChances = COMBO_CHANCES;
-    stats.bestCombo = Math.max(stats.bestCombo, combo);
+    P.totals.bestCombo = Math.max(P.totals.bestCombo || 0, combo);
     clearLines(fullRows, fullCols, placed, surged);
   } else {
     // placement cleared nothing -> the coin streak ends, the combo loses a chance
@@ -3909,8 +3947,13 @@ function clearLines(rows, cols, originCells, surgedClear) {
   // SURGE CHARGE — only genuine clears feed the meter (a hot streak
   // feeds it double); surge detonations never recharge themselves
   if (!surgedClear && mode !== "classic") {
+    const charging = surgeCharge < SURGE_REQ;
     const gain = streakMult() >= 2 ? lines * 2 : lines;
     surgeCharge = Math.min(SURGE_REQ, surgeCharge + gain);
+    if (charging && surgeCharge >= SURGE_REQ && (P.settings.surgeTips || 0) < 2) {
+      P.settings.surgeTips = (P.settings.surgeTips || 0) + 1;
+      toast("Blast ready: your next piece clears every row and column it touches");
+    }
     updateSurgeHUD();
   }
 
@@ -4087,12 +4130,12 @@ function awardCoins(n, reported) {
   const gained = Math.round(n * MODE_MULT);
   coins += gained;
   stats.coinsEarned += gained;
-  coinCount.textContent = coins;
+  coinCount.textContent = coins.toLocaleString();
   coinsEl.classList.remove("bump");
   void coinsEl.offsetWidth;       // restart animation
   coinsEl.classList.add("bump");
   const mapCoins = document.getElementById("map-coin-count");
-  if (mapCoins) mapCoins.textContent = coins;
+  if (mapCoins) mapCoins.textContent = coins.toLocaleString();
   P.totals.coinsEarned += gained;
   // NET: journey earnings are granted server-side at level end; relax /
   // gauntlet earnings batch-flush as capped run-earnings events
@@ -4106,8 +4149,9 @@ function toast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1600);
+  toastTimer = setTimeout(hideToast, Math.max(1600, String(msg).length * 60));
 }
+function hideToast() { clearTimeout(toastTimer); toastEl.classList.remove("show"); }
 
 /* =====================================================================
    RENDER  — paint grid + tray from the model
@@ -4730,9 +4774,9 @@ function buySkin(id) {
   if (s.unlockLevel && P.currentLevel < s.unlockLevel) return;  // level-gated
   netReportEarnings();      // the server must know these coins before it can charge them
   coins -= s.cost;
-  coinCount.textContent = coins;
+  coinCount.textContent = coins.toLocaleString();
   const mapCoins = document.getElementById("map-coin-count");
-  if (mapCoins) mapCoins.textContent = coins;
+  if (mapCoins) mapCoins.textContent = coins.toLocaleString();
   ownedSkins.add(id);
   persist();
   netEconomy("spend", { kind: "skin", id, idemKey: idemKey(), continueIndex: 0 });
@@ -4983,7 +5027,7 @@ function renderShopCards() {
 function renderShop() {
   if (!shopBuilt) buildShopShell();
   const coinEl = document.getElementById("shop-coin");
-  if (coinEl) coinEl.textContent = coins;
+  if (coinEl) coinEl.textContent = coins.toLocaleString();
 
   shopBody.querySelectorAll(".shx-tab").forEach(t => t.classList.toggle("active", t.dataset.cat === shopCat));
   const shopCats = Array.from(shopBody.querySelectorAll(".shx-tab"), t => t.dataset.cat);
@@ -5008,31 +5052,18 @@ function renderShop() {
    sessions, read coins/min, then anchor the SKINS costs to it.
    ===================================================================== */
 function renderSummary() {
-  const mins = (Date.now() - stats.startTime) / 60000;
-  const coinsPerMin = mins > 0 ? stats.coinsEarned / mins : 0;
-  // how long to afford the first paid skin at this rate?
-  const firstPaid = Math.min(
-    ...[...SKINS.blocks, ...SKINS.bg].filter(s => s.cost > 0).map(s => s.cost)
-  );
-  const minsToFirst = coinsPerMin > 0 ? firstPaid / coinsPerMin : Infinity;
-
+  const total = P.totals || {}, results = Object.values(P.levelResults || {});
   const rows = [
-    ["Time played",        mins < 1 ? "<1 min" : mins.toFixed(1) + " min"],
-    ["Coins earned",       stats.coinsEarned, true],
-    ["Coins / minute",     coinsPerMin.toFixed(0), true],
-    ["Pieces placed",      stats.piecesPlaced],
-    ["Tidy placements",    stats.piecesPlaced > 0
-        ? Math.round((stats.piecesPlaced - stats.holesSealed) / stats.piecesPlaced * 100) + "%"
-        : "—"],
-    ["Lines cleared",      stats.linesCleared],
-    ["Objectives done",    stats.objectivesDone],
-    ["Best combo",         stats.bestCombo],
-    ["Cheapest skin",      firstPaid + " coins", true],
-    ["Est. time to afford it",
-      minsToFirst === Infinity ? "—"
-        : minsToFirst < 1 ? "<1 min"
-        : minsToFirst.toFixed(1) + " min"],
-  ];
+    ["Journey level",      P.currentLevel],
+    ["Stars",              results.reduce((sum, r) => sum + (Number(r && r.stars) || 0), 0)],
+    ["Levels won",         Math.max(total.levelsWon || 0, results.length)],
+    ["Lines cleared",      total.linesCleared || 0],
+    ["Coins earned",       total.coinsEarned || 0, true],
+    ["Best combo",         total.bestCombo || 0],
+    ["Best Classic score", P.classicBest || 0],
+    ["Best Gauntlet score", P.gauntletBest || 0],
+    ["Best Daily score",   (P.dailyRun && P.dailyRun.bestScore) || 0],
+  ].map(([name, value, gold]) => [name, Number(value).toLocaleString(), gold]);
 
   summaryBody.innerHTML = "";
   for (const [k, v, gold] of rows) {
@@ -5042,17 +5073,6 @@ function renderSummary() {
                     `<span class="v${gold ? " gold" : ""}">${v}</span>`;
     summaryBody.appendChild(row);
   }
-
-  // a plain-language read on whether the price feels right
-  const note = document.createElement("p");
-  note.style.cssText = "font-size:12px;color:var(--text-dim);margin:14px 0 0;line-height:1.5;";
-  if (minsToFirst === Infinity) {
-    note.textContent = "Play a bit, then reopen this — it'll estimate how long the first skin takes to earn.";
-  } else {
-    note.textContent = "At this pace, the cheapest new look takes about " +
-      (minsToFirst < 1 ? "a minute" : Math.ceil(minsToFirst) + " minutes") + " of play.";
-  }
-  summaryBody.appendChild(note);
 
   // SAVE TRANSFER — copy/paste codes so testers keep progress across builds
   const ioRow = document.createElement("div");
@@ -5089,7 +5109,7 @@ function renderSummary() {
    HUD — mode title, moves pill, objective rows
    ===================================================================== */
 const OBJ_META = {
-  targets: { label: "Clear glowing tiles", short: "Tiles",  color: "var(--mint)" },
+  targets: { label: "Clear glowing tiles", short: "Tiles",  color: "var(--tile-mark, var(--mint))" },
   gems:    { label: "Collect gems",        short: "Gems",   color: "#5db8ff" },
   ice:     { label: "Break the ice",       short: "Ice",    color: "#9fd0f0" },
   crates:  { label: "Break the crates",    short: "Crates", color: "#c98e55" },
@@ -5276,6 +5296,7 @@ function startLevel(n, difficulty = P.journeyDifficulty) {
 
 /* start ANY spec — used by the journey map AND the daily challenge */
 function startLevelSpec(spec) {
+  hideToast();
   finishClear();
   returnToResults = false;
   openingTraysLeft = 3;
@@ -5323,6 +5344,7 @@ function startLevelSpec(spec) {
   surgeCharge = 0;
   updateSurgeHUD();
   saveSnapshot();
+  coachFirstDrag();
 }
 
 /* =====================================================================
@@ -5519,6 +5541,7 @@ function gauntletOver() {
 }
 
 function startRelax() {
+  hideToast();
   const paused = findSession("relax");
   if (paused) { restoreSnapshot(paused); return; }   // paused board -> pick it back up
   finishClear();
@@ -5555,6 +5578,7 @@ function startRelax() {
    none of the pieces fits.
    ===================================================================== */
 function startClassic() {
+  hideToast();
   const paused = findSession("classic");
   if (paused) { restoreSnapshot(paused); return; }
   finishClear();
@@ -5581,6 +5605,7 @@ function startClassic() {
   requestAnimationFrame(sizeBoard);
   document.body.classList.remove("on-map");
   saveSnapshot();
+  coachFirstDrag();
 }
 
 function addClassicScore(points) {
@@ -5628,6 +5653,42 @@ function classicOver() {
     scrim.classList.add("open");
     if (record && best > 0) confettiBurst(scrim.querySelector(".modal"));
   }, 900);
+}
+
+/* A brand-new player sees one drag shown on the board, until they touch a piece. */
+function coachFirstDrag() {
+  if (P.totals.linesCleared > 0 || stats.piecesPlaced > 0) return;
+  toast("Drag a piece onto the board");
+  if (clearMotionReduced()) return;
+  setTimeout(() => {
+    const old = document.querySelector(".coach");
+    if (old) old.remove();
+    if (stats.piecesPlaced > 0 || drag || document.body.classList.contains("on-map")) return;
+    const from = trayEl.children[1].getBoundingClientRect(), to = boardEl.getBoundingClientRect();
+    const hand = document.createElement("div");
+    hand.className = "coach";
+    hand.setAttribute("aria-hidden", "true");
+    hand.style.left = from.left + from.width / 2 + "px";
+    hand.style.top = from.top + from.height / 2 + "px";
+    hand.style.setProperty("--dy", (to.top + to.height * .7 - from.top - from.height / 2) + "px");
+    document.body.appendChild(hand);
+    const done = () => hand.remove();
+    window.addEventListener("pointerdown", done, { once: true, capture: true });
+    setTimeout(done, 9000);
+  }, 700);
+}
+
+/* "Start over" in the pause menu: the same game again, from the beginning. */
+function restartGame() {
+  if (busy && !pendingClear) return;
+  finishClear();
+  if (levelDone) return;                   // that last clear ended it
+  if (mode === "journey") { startLevelSpec(level); return; }
+  if (mode === "classic") P.classicBest = Math.max(P.classicBest || 0, levelScore);
+  if (mode === "gauntlet" && levelScore > (P.gauntletBest || 0)) { P.gauntletBest = levelScore; netGauntlet(levelScore); }
+  netFlushEarnings();
+  dropSession(mode);
+  ({ classic: startClassic, gauntlet: startGauntlet, relax: startRelax })[mode]();
 }
 
 /* ---- level intro (pre-play modal: objectives, moves, tutorial tip) --- */
@@ -5703,7 +5764,7 @@ function showLevelIntro(n) {
     el.className = "intro-obj";
     el.style.opacity = ".7";
     el.innerHTML =
-      `<div class="pip" style="background:${STONE_COLOR};"></div>` +
+      `<div class="pip" style="background:var(--stone-mark, ${STONE_COLOR});"></div>` +
       `<span>Stone blocks on the board</span><span class="count">${spec.stoneCount}</span>`;
     list.appendChild(el);
   }
@@ -5808,7 +5869,6 @@ function levelWin() {
   netEconomy("level-complete", { level: level.id, stars, score: levelScore, runCoins, difficulty: level.difficulty || "legacy", idemKey: idemKey() });
   awardCoins(reward, true);                        // optimistic; server balance adopted on reply
   celebrateBoard();                                // gold wave across the board...
-  setTimeout(maybePromptName, 900);                // after ~2 wins, invite a name
   const won = level;
   setTimeout(() => level === won && levelDone &&   // ...then the results modal
     showLevelEnd(true, { stars, reward, firstClear, best: P.levelResults[level.id].highScore }), 750);
@@ -5844,6 +5904,7 @@ function closeLevelIntro() {
   }
 }
 function showLevelEnd(won, info) {
+  document.querySelectorAll(".confetti").forEach(el => el.remove());
   returnToResults = false;
   const completedLevelId = level.id;
   const doubleRewardKey = idemKey();
@@ -5954,6 +6015,7 @@ function showLevelEnd(won, info) {
 const NODE_SPACING = 96;
 
 function openMap() {
+  document.querySelectorAll(".coach").forEach(el => el.remove());
   cancelDrag();
   finishClear();
   const paused = findSession("journey");
@@ -5964,7 +6026,7 @@ function openMap() {
   play.onclick = () => showLevelIntro(nextLevel);
   disarmPowerup();
   renderMap();
-  document.getElementById("map-coin-count").textContent = coins;
+  document.getElementById("map-coin-count").textContent = coins.toLocaleString();
   document.getElementById("map-sub").textContent =
     "Level " + P.currentLevel + " · " + zoneFor(P.currentLevel).name +
     (P.gauntletBest ? " · best run " + P.gauntletBest : "");
@@ -5974,6 +6036,7 @@ function openMap() {
     Number(P.dailyRun.lastWin) >= dailySeed() ? "Daily \u2713" : "Daily";
   document.getElementById("map-screen").classList.add("open");
   document.body.classList.add("on-map");
+  setTimeout(maybePromptName, 600);                // after ~2 wins, invite a name
   const cur = document.querySelector(".map-node.current");
   if (cur) cur.scrollIntoView({ block: "center" });
 }
@@ -6096,7 +6159,7 @@ function renderMap() {
       const gift = 150 + z * 50;
       const sent = netEconomy("chest", { zone: z });   // server re-verifies stars + grants
       awardCoins(gift, true);
-      document.getElementById("map-coin-count").textContent = coins;
+      document.getElementById("map-coin-count").textContent = coins.toLocaleString();
       renderMap();
       const show = result => {               // the server picks the power-up; offline, we do
         const picked = result && String(result.note || "").replace("powerup:", "");
@@ -6269,6 +6332,8 @@ function renderSettings() {
   document.getElementById('focus-balance').textContent=document.getElementById('coin-count').textContent+' coins';
   document.getElementById('focus-resume').textContent=document.body.classList.contains('on-map')?'Close settings':'Back to game';
 
+  const again=document.getElementById('focus-restart');
+  again.hidden=document.body.classList.contains('on-map');again.textContent='Start over';delete again.dataset.sure;
   document.getElementById("minimalist-tones").hidden = !P.settings.minimalist;
   for (const tone of ["light", "dark"]) {
     const selected = (P.settings.minimalistTone || "light") === tone;
@@ -6395,7 +6460,7 @@ function renderPowerupBar() {
   if (POWERUPS.some(p => p.id !== "rotate" && (P.items[p.id] || 0) > 0)) {
     const legacy = document.createElement("button");
     legacy.className = "pu-btn";
-    legacy.textContent = "Previously owned boosts";
+    legacy.innerHTML = `<span class="ico">${POWERUPS.find(p => p.id !== "rotate").icon}</span><span>My boosts</span>`;
     legacy.onclick = openLegacyBoosts;
     bar.appendChild(legacy);
   }
@@ -6404,7 +6469,7 @@ function renderPowerupBar() {
 function openLegacyBoosts() {
   let dialog = document.getElementById("legacy-boosts");
   if (!dialog) { dialog = document.createElement("dialog"); dialog.id="legacy-boosts"; dialog.className="modal"; document.body.appendChild(dialog); }
-  dialog.innerHTML='<div class="modal-head"><h2>Previously owned boosts</h2><button class="close" aria-label="Close">×</button></div><p>These are yours to keep using. New levels are balanced for free Hold and Rotate.</p>';
+  dialog.innerHTML='<div class="modal-head"><h2>My boosts</h2><button class="close" aria-label="Close">×</button></div><p>These are yours to keep using. New levels are balanced for free Hold and Rotate.</p>';
   dialog.querySelector('.close').onclick=()=>dialog.close();
   for (const pu of POWERUPS.filter(p=>p.id!=="rotate" && (P.items[p.id]||0)>0)) {
     const button=document.createElement('button'); button.className='modal-btn secondary';
@@ -6546,9 +6611,9 @@ function continueCost() { return RESCUE_COST * (continuesUsed + 1); }
 function acceptRescue() {
   if (!levelDone || continuesUsed > 0) return;
   continuesUsed++;
-  coinCount.textContent = coins;
+  coinCount.textContent = coins.toLocaleString();
   const mapCoins = document.getElementById("map-coin-count");
-  if (mapCoins) mapCoins.textContent = coins;
+  if (mapCoins) mapCoins.textContent = coins.toLocaleString();
   persist();
   resumeAttempt();
 }
@@ -7568,7 +7633,7 @@ function escapeHtml(x) {
    guest; this just attaches an identity for the social features. */
 function maybePromptName() {
   if (P.name) return;
-  if (!NET.online) return;
+  if (!NET.online || !document.body.classList.contains("on-map") || document.querySelector(".scrim.open, dialog[open]")) return;
   if ((P.totals && P.totals.levelsWon || 0) < 2) return;   // let them play first
   try { if (localStorage.getItem("bp_name_prompted")) return; } catch (e) {}
   document.getElementById("name-scrim").classList.add("open");
@@ -7734,9 +7799,9 @@ function mergeServerSave(server) {
   P.noAds = !!server.noAds;
   persist();
   // repaint everything the merge may have changed
-  coinCount.textContent = coins;
+  coinCount.textContent = coins.toLocaleString();
   const mapCoins = document.getElementById("map-coin-count");
-  if (mapCoins) mapCoins.textContent = coins;
+  if (mapCoins) mapCoins.textContent = coins.toLocaleString();
   const bs = findSkin(equipped.blocks);
   if (bs && bs.colors) COLORS = bs.colors.slice();
   applyBackgroundSkin();
@@ -7753,9 +7818,9 @@ function adoptBalance(result) {
   if (!result || typeof result.coins !== "number") return;
   coins = result.coins + unsentCoins();
   P.coins = coins;
-  coinCount.textContent = coins;
+  coinCount.textContent = coins.toLocaleString();
   const mapCoins = document.getElementById("map-coin-count");
-  if (mapCoins) mapCoins.textContent = coins;
+  if (mapCoins) mapCoins.textContent = coins.toLocaleString();
   persist();
 }
 

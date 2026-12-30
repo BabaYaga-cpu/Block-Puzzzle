@@ -407,6 +407,42 @@ play('every shape is dealt in all of its orientations', {}, async d => {
     return missing; })()`), []);
 });
 
+// ---------- menus -----------------------------------------------------------
+play('Start over asks twice, and a Classic score still counts', {}, async d => {
+  const page = await d.open();
+  await page.evaluate('startClassic(); levelScore = 500; saveSnapshot(); openSettings()');
+  await page.click('#focus-restart');
+  assert.strictEqual(await page.evaluate('levelScore'), 500);
+  await page.click('#focus-restart');
+  assert.deepStrictEqual(await page.evaluate('[mode, levelScore, P.classicBest, P.session.levelScore]'), ['classic', 0, 500, 0]);
+  await page.evaluate('startLevel(24); busy = false; movesLeft = 5; restartGame()');
+  assert.deepStrictEqual(await page.evaluate('[level.id, movesLeft === level.moveLimit]'), [24, true]);
+  await page.evaluate('openMap(); openSettings()');
+  assert.strictEqual(await page.isVisible('#focus-restart'), false);
+});
+
+play('the name question waits for the map instead of covering the results', { server: player({ currentLevel: 3 }) }, async d => {
+  const page = await d.open();
+  await page.evaluate('P.name = ""; P.totals.levelsWon = 5; startLevel(3); busy = false; winLevel()');
+  await page.waitForSelector('#end-scrim.open');
+  await page.waitForTimeout(700);
+  assert.strictEqual(await page.locator('.scrim.open').count(), 1);
+  await page.evaluate('document.getElementById("end-scrim").classList.remove("open"); openMap()');
+  await page.waitForSelector('#name-scrim.open');
+});
+
+play('a new player is shown one drag, until they touch the screen', {}, async d => {
+  const page = await d.open();
+  await page.waitForSelector('#brand-splash', { state: 'detached' });
+  await page.evaluate('startLevel(1)');
+  await page.waitForSelector('.coach');
+  await page.touchscreen.tap(200, 300);
+  assert.strictEqual(await page.locator('.coach').count(), 0);
+  await page.evaluate('P.totals.linesCleared = 3; startLevel(1)');
+  await page.waitForTimeout(900);
+  assert.strictEqual(await page.locator('.coach').count(), 0);
+});
+
 // ---------- long play ----------------------------------------------------------
 for (const [name, start, over] of [
   ['easy levels', 'startLevel(n, "easy")'], ['hard levels', 'startLevel(n, "hard")'],
