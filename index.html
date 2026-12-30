@@ -243,6 +243,7 @@
   #boss-tag > div + div { min-width: 0; flex: 0 1 84px; }
   #boss-tag b { display: block; font-size: 14px; line-height: 1.2; white-space: nowrap; }
   @media (max-width: 374px) { #boss-tag { gap: 6px; } #boss-face { width: 38px; height: 38px; } #boss-tag b { font-size: 12px; } #boss-tag.show ~ div { gap: 7px !important; } }
+  @media (max-width: 339px) { #boss-tag #boss-face { width: 32px; height: 32px; } #boss-tag.show ~ div { gap: 5px !important; } body #boss-tag.show ~ div .moves { padding-left: 6px; padding-right: 6px; } }
   .boss-life { width: 100%; height: 7px; margin: 4px 0; border-radius: 4px; background: rgba(255,255,255,.18); overflow: hidden; }
   .boss-life i { display: block; height: 100%; border-radius: 4px; background: #ff5470; transform-origin: 0 50%; transition: transform .35s ease-out; }
   .boss-moves { display: flex; gap: 4px; }
@@ -3088,6 +3089,9 @@ const LevelManager = {
      A new block takes the place of the crates, or else of the ice, so the board has room. */
   NEW: { vine: 27, lock: 33, fuse: 42 },
   FIRST_NEW_BOSS: 40,
+  /* Boards that came out much harder than the levels around them get another layout. An
+     automatic player found them (Levels 26 to 200): it won about half or less of them, and nearly all others. */
+  OTHER_LAYOUT: { "43hard": 2043, "52hard": 1052, "87hard": 1087, "120hard": 1120, "122easy": 1122, "160hard": 2160, "169hard": 1169, "171hard": 1171, "180hard": 1180, "194hard": 3194, "200easy": 2200 },
   addTricks(spec) {
     const n = spec.id, work = () => 8 + spec.objectives.reduce((sum, o) => sum + o.target * ({ targets: 2, ice: 1.6, gems: 1.8, crates: 1.2, lines: 1.4, vines: 1.8, locks: 3, fuses: 2 })[o.kind], 0);
     const before = work(), drop = (kind, key) => { spec[key] = 0; spec.objectives = spec.objectives.filter(o => o.kind !== kind); };
@@ -5642,6 +5646,7 @@ function spawnTargets() {
 function journeySpec(n, difficulty = P.journeyDifficulty) {
   const spec = LevelManager.addTricks(LevelManager.getLevel(n));
   spec.difficulty = difficulty === "hard" ? "hard" : "easy";
+  spec.seed = LevelManager.OTHER_LAYOUT[n + spec.difficulty] || spec.seed;
   spec.baseReward = spec.rewards.coins;
   spec.rewards = { coins: Math.round(spec.baseReward * (spec.difficulty === "hard" ? 1.5 : 1)) };
   if (spec.moveLimit !== null) spec.moveLimit = Math.max(10, Math.ceil(spec.moveLimit * (spec.difficulty === "easy" ? 1.4 : 1.1)));

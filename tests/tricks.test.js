@@ -149,6 +149,35 @@ play('the blocks and the boss never take the last move', async page => {
     [Object.keys(specials), trayHasMove()]`), [[], true]);
 });
 
+for (const [n, name] of [[40, 'Old Frost'], [60, 'Locksmith'], [80, 'Bramble'], [100, 'Slider'], [120, 'Boulder']]) play('beating ' + name + ', from the intro to the next level', async (page, device) => {
+  await page.waitForFunction('NET.online && !NET.booting && !NET.draining && !NET.queue.length');
+  await page.evaluate(`P.currentLevel = ${n}; P.levelResults = {}; P.settings.finishAsked = true; showLevelIntro(${n})`);
+  assert.ok((await page.textContent('#intro-tip-wrap')).startsWith(name + ': '));
+  await page.click('#intro-play');
+  // a dozen real moves on an open board, so the boss strikes or misses at least once
+  const played = await page.evaluate(`(() => { busy = false; blank(); render(); let moves = 0, strikes = 0, real = toast; toast = m => { if (m === Tricks.BOSSES[level.boss].strikes || m.endsWith(' missed!')) strikes++; real(m); };
+    while (moves < 12 && !levelDone) { let best = null;
+      for (const piece of [...tray, held].filter(p => p && p.id !== chained)) for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (canPlace(piece.shape, r, c)) {
+        const score = Math.max(...piece.shape.cells.map(([y, x]) => Math.max(grid[r + y].filter(Boolean).length, grid.filter(row => row[c + x]).length))); if (!best || score > best.score) best = { score, piece, r, c }; }
+      if (!best) { const k = tray.findIndex(p => p && p.id !== chained); if (held || k < 0) break; held = tray[k]; tray[k] = null; afterTurn(false); continue; }
+      if (best.piece === held) held = null;
+      placePiece(best.piece, best.r, best.c); finishClear(); moves++; }
+    toast = real; return [levelDone, strikes]; })()`);
+  assert.ok(!played[0] && played[1] > 0, 'ended ' + played[0] + ', strikes ' + played[1]);
+  // the line that finishes the last goal, dropped like any other
+  await page.evaluate(`document.getElementById('end-scrim').classList.remove('open'); 
+    grid = grid.map(() => Array(8).fill(null)); iceHP = {}; gemCells = {}; crateCells = {}; specials = {}; targets = []; objectives.forEach(o => o.progress = o.target); objectives.find(o => o.kind === 'lines').progress--;
+    row(7); give(); placePiece(tray[0], 7, 7)`);
+  await page.waitForFunction(`document.getElementById('end-scrim').classList.contains('open')`);
+  assert.strictEqual(await page.textContent('#end-title'), name + ' is beaten!');
+  assert.deepStrictEqual(await page.evaluate(`[P.currentLevel, P.levelResults[${n}].stars > 0, aimLayer.children.length, P.session]`), [n + 1, true, 0, null]);
+  await page.waitForFunction('!NET.queue.length');
+  assert.ok(device.server.log.some(r => r.path === '/economy/level-complete' && r.body.level === n));
+  await page.click('#end-buttons >> text=Next level');
+  await page.evaluate(`startLevel(${n + 1})`);
+  assert.strictEqual(await page.evaluate(`document.getElementById('boss-tag').classList.contains('show')`), false);
+});
+
 play('closing the app keeps the vines, the boss and the chain', async (page, device) => {
   await page.evaluate(`begin(60); put('5,3', 'fuse', 7); boss.left = 1; drop(0, 0)`);
   const state = `JSON.stringify([specials, boss, chained, vineRest])`, before = await page.evaluate(state);
@@ -166,10 +195,10 @@ play('the new blocks have their own pictures in both looks, and the header fits 
     assert.ok(seen.every(x => /^url\("(data:image\/svg|blob:)/.test(x)));
     assert.strictEqual(new Set(seen).size, 5);
   }
-  for (const width of [340, 360, 412]) {
+  for (const width of [320, 340, 360, 412]) for (const n of [40, 60, 80, 100, 120]) {
     await page.setViewportSize({ width, height: 780 });
-    const r = await page.evaluate(`startLevel(60); combo = 12; comboChances = 3; updateStreakBadge(); movesLeft = 166; updateHUD(); (() => { const b = q => document.querySelector(q).getBoundingClientRect(); return [Math.max(b('#boss-tag').right, ...[...document.querySelectorAll('#boss-tag *')].map(e => e.getBoundingClientRect().right), (() => { const q = document.createRange(); q.selectNodeContents(document.getElementById('boss-name')); return q.getBoundingClientRect().right; })()), b('#moves-pill').left, b('#focus-pause').right, innerWidth]; })()`);
-    assert.ok(r[0] <= r[1] && r[2] <= r[3], width + ': ' + r);
+    const r = await page.evaluate(`startLevel(${n}); combo = 12; comboChances = 3; updateStreakBadge(); movesLeft = 166; updateHUD(); (() => { const b = q => document.querySelector(q).getBoundingClientRect(); return [Math.max(b('#boss-tag').right, ...[...document.querySelectorAll('#boss-tag *')].map(e => e.getBoundingClientRect().right), (() => { const q = document.createRange(); q.selectNodeContents(document.getElementById('boss-name')); return q.getBoundingClientRect().right; })()), b('#moves-pill').left, b('#focus-pause').right, innerWidth]; })()`);
+    assert.ok(r[0] + 3 <= r[1] && r[2] <= r[3], n + ' at ' + width + ': ' + r);
   }
 });
 

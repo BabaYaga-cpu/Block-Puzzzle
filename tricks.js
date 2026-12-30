@@ -72,8 +72,8 @@
   const plain = b => cells((r, c, key) => b.grid[r][c] && !b.ice[key] && !b.crates[key] && !b.gems[key] && !b.specials[key]);
   const slide = (row, by) => row.map((_, c) => row[(c - by + SIZE) % SIZE]);
   const BOSSES = {
-    boulder: { name: "Boulder", color: "#8f97b8", says: "Drops stones on the board", hint: "Fill the marked cell and the stone misses", strikes: "Boulder dropped a stone!",
-      aim(b, hard) { const free = empties(b), marks = []; if (free.length < ROOM) return null; while (marks.length < (hard ? 2 : 1)) marks.push(free.splice(Math.random() * free.length | 0, 1)[0]); return { cells: marks, art: "aim-stone" }; },
+    boulder: { name: "Boulder", color: "#8f97b8", says: "Drops a stone on the board", hint: "Fill the marked cell and the stone misses", strikes: "Boulder dropped a stone!",
+      aim(b) { const free = empties(b); return free.length < ROOM ? null : { cells: [pick(free)], art: "aim-stone" }; },
       strike(b, aim, colors) { const free = empties(b), hit = aim.cells.filter(key => free.includes(key)); for (const key of hit) { const [r, c] = at(key); b.grid[r][c] = colors.stone; } return hit; } },
     frost: { name: "Old Frost", color: "#5db8f5", says: "Freezes the blocks it marks", hint: "Clear the marked blocks before he strikes", strikes: "Old Frost froze your blocks!",
       aim(b, hard) { const list = plain(b), marks = []; if (Object.keys(b.ice).length < 14) while (list.length && marks.length < (hard ? 2 : 1)) marks.push(list.splice(Math.random() * list.length | 0, 1)[0]); return marks.length ? { cells: marks, art: "aim-ice" } : null; },
