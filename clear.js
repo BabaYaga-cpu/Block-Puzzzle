@@ -81,7 +81,7 @@ const CLEAR_SOUNDS = (() => {
       puff(ctx, bus, { at: .05, dur: .95, vol: .5, from: 900, to: 90, kind: "lowpass", attack: .02 });
       swell(ctx, bus, [98, 146.83, 196], { at: .06, dur: .8, vol: .1, from: 200, peak: 1500 });
     } },
-    power: { gain: .8, name: "Power chord", about: "A big warm synth hit that opens up", play(ctx, out) {
+    power: { gain: .66, name: "Power chord", about: "A big warm synth hit that opens up", play(ctx, out) {
       const bus = room(ctx, out, .4);
       voice(ctx, out, 160, { to: 40, glide: .16, dur: .5, vol: .6 });
       swell(ctx, bus, [98, 146.83, 196, 246.94, 293.66], { dur: 1.05, vol: .16, from: 260, peak: 4200 });

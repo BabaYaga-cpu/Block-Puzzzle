@@ -778,6 +778,22 @@ play('winning a level plays the win sound, then a note for each star', { server:
   assert.deepStrictEqual(await page.evaluate('heard'), ['fail']);
 });
 
+play('overdrive with a clear leaves room for music at full volume', {}, async d => {
+  const page = await d.open();
+  const peak = await page.evaluate(async () => {
+    let top = 0;
+    for (const id of Object.keys(CLEAR_SOUNDS)) {
+      const ctx = new OfflineAudioContext(1, 48000, 48000), out = ctx.createGain();
+      out.gain.value = .5; out.connect(ctx.destination);            // the game's own effects level
+      playClearSound(ctx, out, OVERDRIVE_SOUND);
+      playClearSound(ctx, out, id, 5, 1);
+      top = Math.max(top, ...(await ctx.startRendering()).getChannelData(0).map(Math.abs));
+    }
+    return top;
+  });
+  assert.ok(peak < .58, 'peak ' + peak);                              // music reaches .34
+});
+
 play('changing the song moves nothing in Settings', { init: fakeAudio }, async d => {
   const page = await d.open();
   await page.click('#map-settings');
