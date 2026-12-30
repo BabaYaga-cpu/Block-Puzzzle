@@ -813,12 +813,12 @@
   
 
   /* big-clear screen flash + all-clear board glow */
-  .board-wrap.allclear .board { animation: allclearglow .8s ease; }
-  @keyframes allclearglow {
-    0%   { box-shadow: 0 0 0 0 rgba(255,255,255,0); }
-    25%  { box-shadow: 0 0 42px 8px rgba(255,228,150,.55); }
-    100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); }
+  /* the glow itself never changes, it only fades: an animated shadow is redrawn in every frame */
+  .board-wrap.allclear .board::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow: 0 0 42px 8px rgba(255,228,150,.55); opacity: 0; animation: allclearglow .8s ease;
   }
+  @keyframes allclearglow { 25% { opacity: 1; } }
   /* ---- ICON SET --------------------------------------------------------
      Monochrome inline SVG, stroke-based, rounded like the game's blocks.
      currentColor = inherits text color everywhere (off-white on dark).
@@ -1867,7 +1867,7 @@ body #shop-modal{padding:0 16px 20px!important}body #shop-modal .modal-head{marg
 .map-path{position:relative;overflow:hidden;contain:paint}body.focus-ui.map-expanded .map-path{max-width:none}
 .stair-zone{position:absolute;inset-inline:0;background:var(--sky);pointer-events:none}
 .stair-scene{position:absolute;left:0;bottom:0;width:100%;height:300px;opacity:.5}
-.stair-sign{position:absolute;left:max(16px,calc(50% - 176px));max-width:128px;color:#fff;pointer-events:none;line-height:1.25}
+.stair-sign{position:absolute;z-index:200;text-shadow:0 1px 4px #0006;left:max(16px,calc(50% - 176px));max-width:128px;color:#fff;pointer-events:none;line-height:1.25}
 .stair-sign.right{left:auto;right:max(16px,calc(50% - 176px));text-align:right}
 .stair-sign strong{display:block;font-size:18px;font-weight:800;letter-spacing:-.01em}.stair-sign span{font-size:13px;opacity:.85}
 .map-node{position:absolute;left:calc(50% - 44px + var(--at)*46px);width:88px;height:68px;padding:0;border:0;background:none;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;--top:color-mix(in srgb,var(--cube) 58%,#fff);--left:color-mix(in srgb,var(--cube) 88%,#1a1040);--right:color-mix(in srgb,var(--cube) 62%,#1a1040);--ink:#1a1030}

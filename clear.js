@@ -226,11 +226,11 @@ function playStarSound(ctx, out, id, i) {
    block its own animated layer made phones drop frames.
    tiles: {x, y, size, color, delay ms}; lines: {x, y, w, h}; both in the layer's
    own pixels. power 1 to 5 is how big the clear is. */
-const burst = { canvas: null, g: null, live: [], running: false };
+const burst = { canvas: null, g: null, live: [], running: false, due: false };
+if (window.addEventListener) window.addEventListener("resize", () => { burst.screen = null; });
 function prepareBurst(layer) {
-  // Measuring takes a layout, so only when the screen changed.
-  const screen = innerWidth + "x" + innerHeight + "x" + devicePixelRatio;
-  if (burst.screen === screen && burst.w && burst.canvas.parentElement === layer) return true;
+  // Measuring takes a layout, and so does asking for innerWidth, so only when the screen changed.
+  if (burst.screen === window.devicePixelRatio && burst.w && burst.canvas.parentElement === layer) return true;
   const w = layer.clientWidth, h = layer.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   if (!burst.canvas) {
     const canvas = document.createElement("canvas");
@@ -246,7 +246,7 @@ function prepareBurst(layer) {
     c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
     c.style.width = w + "px"; c.style.height = h + "px";
   }
-  burst.scale = dpr; burst.w = w; burst.h = h; burst.screen = screen;
+  burst.scale = dpr; burst.w = w; burst.h = h; burst.screen = window.devicePixelRatio;
   return true;
 }
 // What the special blocks break into: colours, and a shape for the pieces.
@@ -317,9 +317,15 @@ function drawFlights(g, b, t) {
     g.drawImage(picture, x - size / 2, y - size / 2, size, size);
   }
 }
-/* paints now, and then every frame until nothing is left */
+/* Paints before the coming frame shows, once for everything that starts together, and then
+   in every frame until nothing is left. */
 function startBursts() {
-  if (burst.running) paintBursts(performance.now()); else { burst.running = true; drawBursts(performance.now()); }
+  if (burst.due) return;
+  burst.due = true;
+  queueMicrotask(() => {
+    burst.due = false;
+    if (burst.running) paintBursts(performance.now()); else { burst.running = true; drawBursts(performance.now()); }
+  });
 }
 function drawBursts(now) {
   paintBursts(now);
@@ -351,19 +357,19 @@ function drawWaiting(g, b, ms) {
 function drawBurst(g, b, t) {
   const out = k => 1 - Math.pow(1 - k, 3);
   const tile = (x, y, s, r, color) => { g.fillStyle = color; g.beginPath(); if (g.roundRect) g.roundRect(x, y, s, s, r); else g.rect(x, y, s, s); g.fill(); };
+  // cheaper than save, translate, rotate and restore for each piece
+  const place = (x, y, turn) => { const d = burst.scale, c = Math.cos(turn) * d, s = Math.sin(turn) * d; g.setTransform(c, s, -s, c, x * d, y * d); };
   // blocks: swell and turn white, then spin away to nothing
   for (const c of b.tiles) {
     const k = (t - c.delay / 1000) / .28;
     if (k < 0 || k >= 1) continue;
     const size = b.size * (k < .3 ? 1 + k / .3 * .2 : k < .55 ? 1.2 - (k - .3) / .25 * .1 : 1.1 * (1 - out((k - .55) / .45)));
-    g.save();
-    g.translate(c.x + b.size / 2, c.y + b.size / 2);
-    if (k > .55) g.rotate((k - .55) * 2);
+    place(c.x + b.size / 2, c.y + b.size / 2, k > .55 ? (k - .55) * 2 : 0);
     g.globalAlpha = 1;
     tile(-size / 2, -size / 2, size, size * .2, c.color);
     if (!b.ink) { g.globalAlpha = Math.min(.9, k / .35); tile(-size / 2, -size / 2, size, size * .2, "#fff"); }
-    g.restore();
   }
+  place(0, 0, 0);
   // ice that holds: a quick white flash
   for (const c of b.hits) {
     const k = (t - c.delay / 1000) / .3;
@@ -400,10 +406,8 @@ function drawBurst(g, b, t) {
     const a = t - p.born;
     if (a < 0 || a > p.life) continue;
     const q = a / p.life, slow = 1 - q * .35, s = p.s * (1 - q * q);
-    g.save();
     g.globalAlpha = 1 - q * q * q;
-    g.translate(p.x + p.vx * a * slow, p.y + p.vy * a * slow + 420 * a * a);
-    g.rotate(p.turn + p.spin * a);
+    place(p.x + p.vx * a * slow, p.y + p.vy * a * slow + 420 * a * a, p.turn + p.spin * a);
     g.fillStyle = p.color;
     if (p.kind === "crate") g.fillRect(-s * 1.1, -s * .3, s * 2.2, s * .6);            // splinters
     else if (p.kind === "ice") { g.beginPath(); g.moveTo(-s * .7, s * .5); g.lineTo(s * .8, s * .2); g.lineTo(-s * .1, -s * .8); g.fill(); }
@@ -411,6 +415,6 @@ function drawBurst(g, b, t) {
       const a = s * .95, b = s * .22;
       g.beginPath(); g.moveTo(0, -a); g.lineTo(b, -b); g.lineTo(a, 0); g.lineTo(b, b); g.lineTo(0, a); g.lineTo(-b, b); g.lineTo(-a, 0); g.lineTo(-b, -b); g.fill();
     } else g.fillRect(-s / 2, -s / 2, s, s);
-    g.restore();
   }
+  place(0, 0, 0);
 }

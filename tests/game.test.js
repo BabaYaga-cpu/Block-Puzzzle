@@ -592,6 +592,24 @@ play('a level finish is never called free unless the server agrees', { server: p
   assert.deepStrictEqual(await page.evaluate("[ownedSkins.has('win_crown'), coins]"), [false, 10]);
 });
 
+play('closing the free choice keeps the first finish free in the shop, without asking again', { server: player({ currentLevel: 3, coins: 50, levelResults: results }) }, async (d, server) => {
+  let page = await d.open();
+  await page.waitForSelector('#finish-scrim.open');
+  await page.click('#finish-scrim .close');
+  page = await d.open();
+  await synced(page);
+  await page.waitForTimeout(900);
+  assert.strictEqual(await page.locator('#finish-scrim.open').count(), 0);
+  await page.evaluate("document.querySelectorAll('.scrim.open').forEach(el => el.classList.remove('open'))");   // the name question
+  await page.click('#map-shop');
+  await page.click('.shx-subtab[data-sub=win]');
+  assert.deepStrictEqual(await page.evaluate("[...new Set([...document.querySelectorAll('#shop-carousel .shx-btn')].slice(1).map(b => b.textContent + b.disabled))]"), ['Freefalse']);
+  await page.click('#shop-carousel .shx-card:last-child .shx-btn');
+  await synced(page);
+  assert.deepStrictEqual([server.save.owned.at(-1), server.save.equipped.win, server.save.coins, await page.evaluate('coins')], ['win_crown', 'win_crown', 50, 50]);
+  assert.strictEqual(await page.textContent('#shop-carousel .shx-card:nth-child(2) .shx-btn'), ' 400');
+});
+
 play('a finish that an older server does not sell yet is kept, and sent again later', { server: player({ currentLevel: 3, coins: 1000, levelResults: results }) }, async (d, server) => {
   server.old = true;
   let page = await d.open();
@@ -619,6 +637,9 @@ play('every level finish plays, then the results show, and the next level starts
     const seen = await page.evaluate(`(() => { const b = burst.live.find(b => b.finish); const data = burst.g.getImageData(0, 0, burst.canvas.width, burst.canvas.height).data;
       return [b.finish, document.querySelectorAll('.cell.filled').length, data.some(v => v), b.board.blocks.length >= ${id === 'win_jump' ? 3 : 30}]; })()`);
     assert.deepStrictEqual(seen, [id, 0, true, true]);
+    // anything but these is redrawn in every frame, which halved the frame rate on a phone
+    const costly = await page.evaluate(`document.getAnimations().flatMap(a => a.effect.getKeyframes().flatMap(k => Object.keys(k)).filter(k => /shadow|filter|width|height|background/i.test(k)))`);
+    assert.deepStrictEqual(costly, []);
     await page.waitForSelector('#end-scrim.open');
     const stays = await page.evaluate(`!!FINISHES['${id}'].stays`);
     assert.strictEqual(await page.locator('.cell.filled').count(), stays ? 3 : 0, id);
@@ -1083,6 +1104,26 @@ play('the staircase: nothing overlaps or leaves the screen, and only levels that
   assert.match(await page.textContent('#intro-title'), /Level 47/);
   await page.click('#intro-play');
   assert.strictEqual(await page.evaluate('level.id'), 47);
+});
+
+play('a chest on the staircase: tapped when ready, only once, and it says how many stars are missing', { server: player({ coins: 10, currentLevel: 13, levelResults: { ...stars, 11: { stars: 2, highScore: 1 } } }) }, async (d, server) => {
+  const page = await d.open();
+  await synced(page);
+  await page.evaluate("P.settings.finishOffered = true; P.name = 'Test'; document.querySelectorAll('.scrim.open').forEach(el => el.classList.remove('open'))");
+  await page.click('#focus-map-toggle');
+  assert.deepStrictEqual(await page.evaluate("[...document.querySelectorAll('.map-chest')].slice(0, 2).map(el => el.textContent)"), ['Open me!', '2 of 15 stars']);
+  await page.locator('.map-chest').nth(1).click();
+  assert.match(await page.textContent('#toast'), /15.*Lantern Vale/);
+  assert.strictEqual(await page.locator('#end-scrim.open').count(), 0);
+  await page.locator('.map-chest').first().click();
+  await page.waitForSelector('#end-scrim.open');
+  await synced(page);
+  assert.strictEqual(server.save.coins, 160);
+  await page.click('#end-buttons .primary');
+  assert.strictEqual(await page.textContent('.map-chest'), 'Opened');
+  await page.locator('.map-chest').first().click();
+  assert.strictEqual(await page.locator('#end-scrim.open').count(), 0);
+  assert.strictEqual(server.count('/economy/chest'), 1);
 });
 
 play('every button on the end screens does its job', { server: player({ currentLevel: 3 }) }, async d => {
