@@ -739,6 +739,65 @@ play('music: another app keeps playing until the player picks a track', { init: 
   assert.strictEqual(await page.evaluate('player.paused'), false);
 });
 
+play('changing the song moves nothing in Settings', { init: fakeAudio }, async d => {
+  const page = await d.open();
+  await page.click('#map-settings');
+  await page.waitForTimeout(600);
+  const places = () => page.evaluate('[...document.querySelectorAll("#settings-scrim :is(.track, .volume, .set-row)")].map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }).join(" ")');
+  const before = await places();
+  for (const id of ['night-bus', 'slow-sunday', 'rainy-window', 'mix']) {
+    await page.click(`[data-track="${id}"]`);
+    await page.waitForTimeout(250);
+    assert.strictEqual(await places(), before, id);
+  }
+});
+
+play('a tap right after a menu is swiped closed still counts', {}, async d => {
+  const page = await d.open();
+  await page.waitForSelector('#brand-splash', { state: 'detached' });
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const middle = s => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, s);
+  for (const wait of [60, 150, 250, 350, 150, 60]) {
+    await page.evaluate('document.getElementById("map-settings").click()');
+    await page.waitForTimeout(600);
+    const [x, y] = await middle('#settings-title');
+    await touch('touchStart', x, y);
+    for (let i = 1; i <= 10; i++) { await touch('touchMove', x, y + i * 30); await page.waitForTimeout(16); }
+    await touch('touchEnd');
+    await page.waitForTimeout(wait);
+    await touch('touchStart', ...await middle('#map-stats')); await page.waitForTimeout(30); await touch('touchEnd');
+    await page.waitForFunction('document.getElementById("summary-scrim").classList.contains("open")', null, { timeout: 2000 });
+    await page.evaluate('document.getElementById("summary-scrim").classList.remove("open")');
+    await page.waitForTimeout(400);
+  }
+});
+
+play('a line clear bursts, cleans up after itself, and stays still with reduced motion', {}, async d => {
+  const page = await d.open();
+  await page.evaluate('startClassic(); emptyBoard(); clearRow()');
+  assert.deepStrictEqual(await page.evaluate('["canvas.clear-burst", ".clear-line", ".cell.clearing"].map(s => document.querySelectorAll(s).length)'), [1, 1, 8]);
+  await page.waitForFunction('!document.querySelector(".clear-burst, .clear-batch, .cell.clearing")', null, { timeout: 4000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate('emptyBoard(); clearRow()');
+  assert.strictEqual(await page.evaluate('document.querySelectorAll(".clear-burst, .clear-batch").length'), 0);
+});
+
+play('every clear sound plays, for any number of lines and combo', {}, async d => {
+  const page = await d.open();
+  const loud = await page.evaluate(async () => {
+    const out = {};
+    for (const id of Object.keys(CLEAR_SOUNDS)) for (const [lines, combo] of [[1, 1], [5, 9]]) {
+      const ctx = new OfflineAudioContext(2, 48000, 48000);
+      playClearSound(ctx, ctx.destination, id, lines, combo);
+      out[id + lines] = Math.max(...(await ctx.startRendering()).getChannelData(0).map(Math.abs));
+    }
+    return out;
+  });
+  for (const [id, peak] of Object.entries(loud)) assert.ok(peak > .1 && peak <= 1, id + ' ' + peak);
+  assert.ok(await page.evaluate('CLEAR_SOUND in CLEAR_SOUNDS'));
+});
+
 test('every music track is there', async () => {
   const list = [...fs.readFileSync(path.join(ROOT, 'music.js'), 'utf8').matchAll(/\["([a-z-]+)", "[A-Z]/g)].map(m => m[1]).filter(id => id !== 'mix');
   assert.strictEqual(list.length, 4);

@@ -142,9 +142,11 @@
   function mountPrivacy() {
     var settings=document.querySelector('#settings-scrim .modal');
     if(settings){
-      var row=document.createElement('section');row.className='set-row';row.style.cssText='display:block';
-      row.innerHTML='<div class="set-name">Advertising privacy</div><p id="ad-privacy-status" class="set-sub"></p><button class="modal-btn secondary" id="ad-privacy-options">Privacy options</button> <button class="modal-btn secondary" id="ad-shared-device">Turn off ads on this device</button>';
-      settings.appendChild(row);
+      var title=document.createElement('h3'),row=document.createElement('section');
+      title.className='set-title';title.textContent='Advertising privacy';row.className='set-group';
+      row.innerHTML='<div class="set-row"><p id="ad-privacy-status" class="set-sub"></p></div><button class="set-link" id="ad-privacy-options">Privacy options</button><button class="set-link" id="ad-shared-device">Turn off ads on this device</button>';
+      var advanced=Array.from(settings.querySelectorAll('.set-title')).pop();
+      settings.insertBefore(title,advanced);settings.insertBefore(row,advanced);
       var status=row.querySelector('#ad-privacy-status');
       var renderStatus=function(){status.textContent=S.status;};renderStatus();window.addEventListener('bpAdsPrivacyChanged',renderStatus);
       row.querySelector('#ad-privacy-options').onclick=async function(){this.disabled=true;status.textContent=await privacyOptions();this.disabled=false;};

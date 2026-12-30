@@ -249,16 +249,16 @@
     background: var(--invalid);
     opacity: .4;
   }
-  /* Cleared tiles fold into their row or column as a fine scan crosses it. */
+  /* Cleared tiles flash white, swell and break apart, starting where the piece landed. */
   .cell.clearing {
-    animation: clearfold .26s cubic-bezier(.2,.7,.3,1) both;
-    z-index: 2;
+    animation: clearpop .28s cubic-bezier(.3,.1,.5,1) both;
+    z-index: 3;
   }
-  @keyframes clearfold {
-    0%   { transform: scale(1); opacity: 1; }
-    24%  { transform: scale(1.035); opacity: 1; }
-    70%  { transform: scale(var(--clear-x, .9), var(--clear-y, .08)); opacity: .85; }
-    100% { transform: scale(var(--clear-x, .9), var(--clear-y, .08)); opacity: 0; }
+  @keyframes clearpop {
+    0%   { transform: scale(1); filter: none; opacity: 1; }
+    30%  { transform: scale(1.2); filter: brightness(1.9) saturate(.5); opacity: 1; }
+    55%  { transform: scale(1.08); filter: brightness(2.4) saturate(.3); opacity: 1; }
+    100% { transform: scale(0) rotate(var(--clear-turn, 40deg)); filter: brightness(1.6); opacity: 0; }
   }
 
   /* ---- TRAY + HOLD ------------------------------------------------ */
@@ -1310,41 +1310,28 @@
   #fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
   .clear-batch { position:absolute; inset:0; pointer-events:none; }
   .clear-line {
-    position:absolute; overflow:hidden; border-radius:3px;
-    color:#f2e6d3; background:rgba(238,223,198,.09);
-    animation:linewash .39s ease-out both;
+    position:absolute; border-radius:12px; color:var(--beam,#fff);
+    background:linear-gradient(90deg,transparent,currentColor 22%,#fff 50%,currentColor 78%,transparent);
+    box-shadow:0 0 26px 2px currentColor;
+    animation:beam-x .46s cubic-bezier(.15,.75,.3,1) both;
   }
-  .clear-line::before {
-    content:""; position:absolute; left:0; right:0; top:calc(50% - 1px); height:2px;
-    background:currentColor; transform-origin:left center;
-    animation:linescan-x .37s cubic-bezier(.16,.7,.25,1) both;
+  .clear-line.vertical {
+    background:linear-gradient(transparent,currentColor 22%,#fff 50%,currentColor 78%,transparent);
+    animation-name:beam-y;
   }
-  .clear-line.vertical::before {
-    left:calc(50% - 1px); right:auto; top:0; bottom:0; width:2px; height:auto;
-    transform-origin:center top; animation-name:linescan-y;
+  @keyframes beam-x {
+    0% { transform:scale(.1,.5); opacity:0; } 25% { transform:scale(1.02,1.1); opacity:.85; }
+    100% { transform:scale(1.18,.04); opacity:0; }
   }
-  .clear-chip {
-    position:absolute; border-radius:1px; background:var(--chip-color,#f2e6d3);
-    animation:clearchip .34s ease-out both;
+  @keyframes beam-y {
+    0% { transform:scale(.5,.1); opacity:0; } 25% { transform:scale(1.1,1.02); opacity:.85; }
+    100% { transform:scale(.04,1.18); opacity:0; }
   }
-  @keyframes linewash {
-    0% { opacity:0; } 18%,46% { opacity:1; } 100% { opacity:0; }
+  .clear-ring {
+    position:absolute; width:120px; height:120px; margin:-60px; border-radius:50%;
+    border:5px solid var(--beam,#fff); animation:clearring .55s ease-out both;
   }
-  @keyframes linescan-x {
-    0% { transform:scaleX(0); opacity:0; }
-    16% { opacity:1; } 58% { transform:scaleX(1); opacity:1; }
-    100% { transform:scaleX(1); opacity:0; }
-  }
-  @keyframes linescan-y {
-    0% { transform:scaleY(0); opacity:0; }
-    16% { opacity:1; } 58% { transform:scaleY(1); opacity:1; }
-    100% { transform:scaleY(1); opacity:0; }
-  }
-  @keyframes clearchip {
-    0% { transform:translate(0,0) scale(1); opacity:0; }
-    18% { opacity:.7; }
-    100% { transform:translate(var(--dx),var(--dy)) scale(.45); opacity:0; }
-  }
+  @keyframes clearring { 0% { transform:scale(.2); opacity:.9; } 100% { transform:scale(var(--ring,2.6)); opacity:0; } }
   /* Power-up and level-win fragments share the geometric language. */
   .shard {
     position:absolute; width:9px; height:3px; border-radius:1px;
@@ -1354,12 +1341,13 @@
     0% { transform:translate(0,0) rotate(0); opacity:.8; }
     100% { transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--rot,45deg)) scale(.35); opacity:0; }
   }
-  body.minimalist .clear-line { color:var(--mono-tile); background:rgba(80,80,80,.06); }
-  body.minimalist-dark .clear-line { background:rgba(255,255,255,.07); }
-  body.minimalist .clear-chip { background:var(--mono-tile); }
+  body.minimalist .clear-line { background:var(--mono-tile); box-shadow:none; }
+  body.minimalist .clear-ring { border-width:2px; }
+  body.minimalist .cell.clearing { animation-name:clearpop-ink; }
+  @keyframes clearpop-ink { 0% { transform:scale(1); } 35% { transform:scale(1.16); } 100% { transform:scale(0) rotate(var(--clear-turn,40deg)); opacity:0; } }
   body.minimalist .clear-splash { color:var(--mono-ink) !important; text-shadow:none; }
   @media(prefers-reduced-motion:reduce) {
-    .clear-batch,.shard,.screen-flash { display:none !important; }
+    .clear-batch,.clear-burst,.shard,.screen-flash { display:none !important; }
     .cell.clearing { animation:none !important; opacity:.5; transform:none; }
     .cell.ice-hit { animation:none !important; }
   }
@@ -1420,14 +1408,15 @@
     text-transform: uppercase;
     letter-spacing: .06em;
     white-space: nowrap;
-    text-shadow: 0 1px 4px rgba(0,0,0,.25);
+    text-shadow: 0 2px 0 rgba(0,0,0,.35), 0 4px 18px rgba(0,0,0,.55);
     animation: splashburst .85s ease-out forwards;
     will-change: transform, opacity;
   }
   @keyframes splashburst {
-    0%   { transform:translate(-50%,-45%) scale(.94); opacity:0; }
-    18%,65% { transform:translate(-50%,-50%) scale(1); opacity:1; }
-    100% { transform:translate(-50%,-65%) scale(1); opacity:0; }
+    0%   { transform:translate(-50%,-50%) scale(.3) rotate(-6deg); opacity:0; }
+    18%  { transform:translate(-50%,-50%) scale(1.22) rotate(2deg); opacity:1; }
+    30%,68% { transform:translate(-50%,-50%) scale(1); opacity:1; }
+    100% { transform:translate(-50%,-90%) scale(.96); opacity:0; }
   }
 
   /* LEVEL BUILD-IN — prefilled blocks "get placed" one by one when a
@@ -2204,13 +2193,13 @@ body .focus-nav #focus-restart[data-sure]{grid-column:1/-1}
 .focus-nav .icon{width:20px;height:20px}
 
 /* music */
-#music-options{padding:2px 14px 14px;border-bottom:1px solid var(--card-line)}
+#music-options{padding:14px;border-bottom:1px solid var(--card-line)}
 #music-options:not([hidden]){animation:risein .3s ease-out}
-.tracks{display:flex;flex-wrap:wrap;gap:8px}
+.tracks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.track:first-child{grid-column:1/-1}
 .track{display:flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border:1.5px solid transparent;border-radius:20px;background:var(--sheet);color:var(--text);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer}
 .track[aria-pressed=true]{border-color:#b18aff;background:color-mix(in srgb,#b18aff 24%,var(--sheet))}
 body.minimalist .track[aria-pressed=true]{border-color:var(--text);background:var(--sheet)}
-.bars{display:none;align-items:flex-end;gap:2px;height:12px}.track[aria-pressed=true] .bars{display:flex}
+.bars{display:flex;opacity:.25;align-items:flex-end;gap:2px;height:12px}.track[aria-pressed=true] .bars{opacity:1}
 .bars i{width:3px;height:4px;border-radius:1px;background:currentColor;transform-origin:bottom}
 .track.live .bars i{height:12px;animation:bars .7s ease-in-out infinite alternate}.track.live .bars i:nth-child(2){animation-delay:-.35s}.track.live .bars i:nth-child(3){animation-delay:-.6s}
 @keyframes bars{from{scale:1 .25}to{scale:1 1}}
@@ -2222,7 +2211,14 @@ body .shx-tabs,body .shx-subtabs{background:var(--card);border-radius:16px;margi
 .shx-tabs:not(:has(.shx-tab:nth-of-type(2))){display:none}
 body .shx-tab{border-radius:12px;transition:background .2s,color .2s}
 body .shx-sub-ind{border-radius:12px;transition:transform .32s var(--spring)}
-body:not(.minimalist) .shx-tab.active,body:not(.minimalist) .shx-sub-ind{background:#4a57a0;border-color:transparent;color:#fff}
+body:not(.minimalist) .shx-tab.active,body:not(.minimalist) .shx-sub-ind,body:not(.minimalist) .rk-tab.on{background:linear-gradient(#7d6bff,#5f4be6);border-color:transparent;color:#fff;box-shadow:0 4px 14px rgba(98,76,235,.5),inset 0 1px 0 rgba(255,255,255,.35)!important}
+body.minimalist :is(.shx-tab.active,.shx-sub-ind){background:var(--text);border-color:transparent}body.minimalist :is(.shx-tab,.shx-subtab).active{color:var(--sheet)}
+body:not(.minimalist) :is(.shx-tabs,.shx-subtabs,.rk-tabs){background:#10162f;border:1px solid var(--card-line)}
+body :is(.shx-subtab,.shx-tab){min-height:52px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:clamp(12px,3.5vw,14.5px);font-weight:700}
+body:not(.minimalist) :is(.shx-subtab,.shx-tab,.rk-tab):not(.active,.on){color:#c3cbea}
+body .shx-subtab{flex-direction:column;gap:5px;min-height:62px;font-size:13px;overflow-wrap:normal}
+body :is(.shx-subtab,.shx-tab) .icon{flex:none;width:22px;height:22px}
+body:not(.minimalist) .shx-subtab:not(.active) .icon{color:#5ca9ff}body:not(.minimalist) .shx-subtab[data-sub=bg]:not(.active) .icon{color:#35d5bf}body:not(.minimalist) .shx-subtab[data-sub=orbs]:not(.active) .icon{color:#ff8a5c}body:not(.minimalist) .shx-tab[data-cat=store]:not(.active) .icon{color:#ffd166}
 body:not(.minimalist) .shx-subtab.active{color:#fff}
 .shx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:4px 0 8px}
 .shx-list{grid-template-columns:1fr}
@@ -2267,7 +2263,7 @@ body .shx-list .shx-btn{width:auto;min-width:92px;padding:8px 12px;font-size:13p
 /* ranks and missions */
 body .rk-tabs{background:var(--card);border-radius:16px;padding:4px;gap:0}
 body .rk-tab{border:0;border-radius:12px;background:none;min-height:42px;transition:background .2s}
-body .rk-tab.on{background:#4a57a0;color:#fff}body.minimalist .rk-tab.on{background:var(--text);color:var(--sheet)}
+body .rk-tab{font-weight:700;min-height:46px}body.minimalist .rk-tab.on{background:var(--text);color:var(--sheet)}
 body .rk-row{min-height:50px;border-radius:14px;border:1px solid var(--card-line);background:var(--card);animation:risein .3s ease-out backwards}
 body .rk-row.me{border-color:#35d5bf}
 #ranks-scrim .rk-list:empty+.rk-sub{padding:26px 0 40px;font-size:14px}
@@ -2312,6 +2308,9 @@ body:not(.minimalist) .play-buttons #map-battle{background:#ff7d74;border-color:
 body:not(.minimalist) .play-buttons button:active{transform:translateY(4px);box-shadow:none!important}
 body:not(.minimalist) .map-screen .map-bottom .iconbtn{color:#fff;font-weight:600}
 body:not(.minimalist).focus-ui .map-screen .map-bottom{opacity:1}
+body:not(.minimalist) .map-screen .map-bottom .iconbtn:has(.icon){--c:#ffd166;min-height:62px;font-size:13px;font-weight:700;border:1px solid color-mix(in srgb,var(--c) 55%,transparent)!important;background:linear-gradient(color-mix(in srgb,var(--c) 26%,#1c2447),#1c2447)!important}
+body:not(.minimalist) .map-screen .map-bottom #map-stats{--c:#5ca9ff}body:not(.minimalist) .map-screen .map-bottom #map-ranks{--c:#ff8a5c}body:not(.minimalist) .map-screen .map-bottom #map-settings{--c:#b18aff}
+.map-bottom .iconbtn:has(.icon) .icon{width:24px;height:24px}body:not(.minimalist) .map-bottom .iconbtn .icon{color:var(--c)}
 body:not(.minimalist).focus-ui .map-bottom #map-daily{background:#8a6414!important;border-color:#e0ac3c!important}
 body:not(.minimalist).focus-ui .map-bottom #map-gauntlet{background:#8c3a3a!important;border-color:#e6746c!important}
 body:not(.minimalist).focus-ui .map-bottom #map-relax{background:#4f3f93!important;border-color:#a28cf0!important}
@@ -3432,6 +3431,8 @@ function bindUI() {
       if (far) close.click();
       sheet.style.translate = "";
     };
+    // Without this, Chrome sees a fling, and the next tap only stops the fling.
+    head.addEventListener("touchmove", e => { if (from !== null && e.cancelable) e.preventDefault(); }, { passive: false });
     head.addEventListener("pointerup", end);
     head.addEventListener("pointercancel", end);
   });
@@ -4247,8 +4248,7 @@ function clearLines(rows, cols, originCells, surgedClear) {
       const [r, c] = key.split(",").map(Number);
       const el = cellAt(r, c);
       el.style.animationDelay = "";
-      el.style.removeProperty("--clear-x");
-      el.style.removeProperty("--clear-y");
+      el.style.removeProperty("--clear-turn");
       if (iceHP[key]) {
         iceHP[key]--;
         if (iceHP[key] <= 0) {
@@ -6939,17 +6939,11 @@ function tone(freq, dur, type, vol, when, glideTo) {
   osc.connect(g); g.connect(masterGain);
   osc.start(t0); osc.stop(t0 + dur + 0.03);
 }
-const PENTA = [0, 3, 5, 7, 10, 12];   // minor-pentatonic offsets (semitones)
+const CLEAR_SOUND = "impact";          // one of CLEAR_SOUNDS in clear.js
 const SFX = {
   place() { tone(170 + Math.random() * 24, 0.055, "triangle", 0.16); },
   clear(lineCount) {
-    const n = Math.max(1, Math.min(lineCount || 1, 5));
-    const steps = [0, 2, 4, 5, 7, 9, 11, 12];       // each clear of a combo climbs one note of the scale
-    const base = 392 * Math.pow(2, steps[Math.min(Math.max(combo - 1, 0), 7)] / 12);
-    for (let i = 0; i < n + 1; i++) {
-      const semi = PENTA[Math.min(i, PENTA.length - 1)];
-      tone(base * Math.pow(2, semi / 12), 0.19, "triangle", 0.2, i * 0.05);
-    }
+    if (audioReady()) playClearSound(audioCtx, masterGain, CLEAR_SOUND, lineCount, combo);
   },
   surge() { tone(196, 0.55, "sawtooth", 0.24, 0, 880); tone(392, 0.5, "square", 0.12, 0.04, 1200); },
   win() { [0, 4, 7, 12].forEach((semi, i) => tone(523.25 * Math.pow(2, semi / 12), 0.3, "triangle", 0.24, i * 0.1)); },
@@ -7006,64 +7000,62 @@ function triggerClearEffects(lineCount, cellKeys, originCells, rows, cols) {
   // Cancel the placement scale before measuring scan endpoints.
   cells.forEach(({ el }) => el.classList.remove("settle"));
   if (!reduced) cells.forEach(cell => { cell.rect = cell.el.getBoundingClientRect(); });
-  cells.forEach(({ key, r, c, el }) => {
-    const horizontal = rowSet.has(r), vertical = colSet.has(c);
-    const delay = reduced ? 0 : (horizontal && vertical ? Math.min(r, c) : horizontal ? c : r) * 16;
-    el.style.animationDelay = delay + "ms";
-    el.style.setProperty("--clear-x", vertical ? ".08" : ".94");
-    el.style.setProperty("--clear-y", horizontal ? ".08" : ".94");
+  // The break starts at the piece that landed and runs outwards.
+  const origin = originCells && originCells.length ? originCells : [[3.5, 3.5]];
+  cells.forEach(cell => {
+    const { key, r, c, el } = cell;
+    cell.delay = reduced ? 0 : Math.min(7, ...origin.map(([or, oc]) => Math.abs(or - r) + Math.abs(oc - c))) * 20;
+    el.style.animationDelay = cell.delay + "ms";
+    el.style.setProperty("--clear-turn", ((r + c) % 2 ? 50 : -50) + "deg");
     el.classList.add(iceHP[key] > 1 ? "ice-hit" : "clearing");
   });
   if (!reduced) {
-    spawnLineScans(cells, rows || [], cols || []);
+    spawnClearBurst(cells, rows || [], cols || [], origin, lineCount);
     showClearSplash(lineCount);
   }
 }
 
-function spawnLineScans(cells, rows, cols) {
+function spawnClearBurst(cells, rows, cols, origin, lineCount) {
   const fx = document.getElementById("fx-layer");
   if (!fx || !cells.length) return;
+  const ink = document.body.classList.contains("minimalist") && getComputedStyle(document.body).getPropertyValue("--mono-tile").trim();
+  const [or, oc] = origin[0];
+  const beam = ink || grid[Math.floor(or)]?.[Math.floor(oc)] || "#fff";
   const batch = document.createElement("div");
   batch.className = "clear-batch";
   batch.setAttribute("aria-hidden", "true");
+  batch.style.setProperty("--beam", beam);
   const addLine = (lineCells, vertical) => {
     if (!lineCells.length) return;
     const rects = lineCells.map(cell => cell.rect);
     const left = Math.min(...rects.map(rect => rect.left));
     const top = Math.min(...rects.map(rect => rect.top));
-    const right = Math.max(...rects.map(rect => rect.right));
-    const bottom = Math.max(...rects.map(rect => rect.bottom));
-    const scan = document.createElement("div");
-    scan.className = "clear-line" + (vertical ? " vertical" : "");
-    scan.style.left = left + "px"; scan.style.top = top + "px";
-    scan.style.width = (right - left) + "px"; scan.style.height = (bottom - top) + "px";
-    batch.appendChild(scan);
+    const line = document.createElement("div");
+    line.className = "clear-line" + (vertical ? " vertical" : "");
+    line.style.left = left + "px"; line.style.top = top + "px";
+    line.style.width = (Math.max(...rects.map(rect => rect.right)) - left) + "px";
+    line.style.height = (Math.max(...rects.map(rect => rect.bottom)) - top) + "px";
+    batch.appendChild(line);
   };
   rows.forEach(r => addLine(cells.filter(cell => cell.r === r), false));
   cols.forEach(c => addLine(cells.filter(cell => cell.c === c), true));
-  const rowSet = new Set(rows);
-  // At most 12 chips even for a board-wide surge. Ice that survives does not scatter.
-  const candidates = cells.filter(cell => !(iceHP[cell.key] > 1) && (cell.r + cell.c) % 2 === 0);
-  const stride = Math.max(1, Math.ceil(candidates.length / 6));
-  candidates.filter((_, i) => i % stride === 0).slice(0, 6).forEach(({ key, r, c, rect }) => {
-    const horizontal = rowSet.has(r);
-    for (const direction of [-1, 1]) {
-      const chip = document.createElement("div");
-      chip.className = "clear-chip";
-      const width = horizontal ? Math.max(8, rect.width * .36) : 3;
-      const height = horizontal ? 3 : Math.max(8, rect.height * .36);
-      chip.style.left = (rect.left + (rect.width - width) / 2) + "px";
-      chip.style.top = (rect.top + (rect.height - height) / 2) + "px";
-      chip.style.width = width + "px"; chip.style.height = height + "px";
-      chip.style.animationDelay = ((horizontal ? c : r) * 16 + 65) + "ms";
-      chip.style.setProperty("--chip-color", gemCells[key] || grid[r][c] || "#f2e6d3");
-      chip.style.setProperty("--dx", (horizontal ? 5 : direction * 14) + "px");
-      chip.style.setProperty("--dy", (horizontal ? direction * 14 : 5) + "px");
-      batch.appendChild(chip);
-    }
-  });
+  const power = Math.min(5, Math.max(lineCount, Math.ceil(combo / 2)));
+  const from = cells.reduce((best, cell) => cell.delay < best.delay ? cell : best).rect;
+  if (power >= 2) {
+    const ring = document.createElement("div");
+    ring.className = "clear-ring";
+    ring.style.left = from.left + from.width / 2 + "px"; ring.style.top = from.top + from.height / 2 + "px";
+    ring.style.setProperty("--ring", 1.8 + power * .5);
+    batch.appendChild(ring);
+  }
   fx.appendChild(batch);
   setTimeout(() => batch.remove(), 620);
+  // Ice that survives does not break apart.
+  window.burstTiles?.(fx, cells.filter(({ key }) => !(iceHP[key] > 1)).map(({ key, r, c, rect, delay }) =>
+    ({ x: rect.left, y: rect.top, size: rect.width, color: ink || gemCells[key] || grid[r][c] || "#f2e6d3", delay })), power);
+  // The board takes the hit.
+  const wrap = boardEl.parentElement, kick = 2 + power * 1.4;
+  if (wrap && wrap.animate) wrap.animate([{ translate: "0 0" }, { translate: "0 " + kick + "px" }, { translate: kick / 2 + "px " + -kick / 2 + "px" }, { translate: "0 0" }], { duration: 200 + power * 25, delay: 60, easing: "ease-out" });
 }
 
 /* tiered headline in the middle of the board */
@@ -7079,7 +7071,7 @@ function showClearSplash(lineCount) {
   el.className = "clear-splash";
   el.textContent = tier.text;
   el.style.color = tier.color;
-  el.style.fontSize = Math.round(tier.size * .85) + "px";
+  el.style.fontSize = Math.round(tier.size * 1.2) + "px";
   const detail = [lineCount >= 2 && combo >= 2 ? "Combo " + combo : "",
     mode === "classic" ? "+" + classicClearScore(lineCount).toLocaleString() : ""].filter(Boolean).join(" \u00b7 ");
   if (detail) { const small = document.createElement("small"); small.textContent = detail; el.appendChild(small); }
@@ -8190,6 +8182,7 @@ setTimeout(window.dismissBrandSplash, 650);
 <script src="battle.js"></script>
 <script src="battle-online.js"></script>
 <script src="missions.js"></script>
+<script src="clear.js"></script>
 <script src="music.js"></script>
 <script src="bpads.js"></script>
 <script src="bpiap.js"></script>
