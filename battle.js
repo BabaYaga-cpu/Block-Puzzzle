@@ -285,6 +285,7 @@ const Battle = {
     this.clean();
   },
   clean() {
+    this.stay();
     clearInterval(this.ticker);
     this.ticker = null;
     this.match = null;
@@ -314,10 +315,32 @@ const Battle = {
 
   /* The phone's Back button must not give an online battle away: it opens the pause menu. */
   holdBack() {
-    if (!this.match || !this.match.online || this.match.phase === "done" || document.body.classList.contains("on-map")) return false;
-    openSettings();
+    if (!this.live()) return false;
+    if (document.getElementById("bt-leave")) this.stay(); else openSettings();
     return true;
   },
+  /* an online battle that leaving would give away */
+  live() {
+    return !!this.match && !!this.match.online && this.match.phase !== "done" && !document.body.classList.contains("on-map");
+  },
+  /* Home and Map: ask first when that would lose the battle. */
+  home() {
+    if (!this.live()) { openMap(); return; }
+    this.stay();
+    const scrim = document.createElement("div");
+    scrim.className = "scrim open";
+    scrim.id = "bt-leave";
+    scrim.innerHTML = '<div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="bt-leave-title" aria-describedby="bt-leave-text">' +
+      '<div class="modal-head"><h2 id="bt-leave-title">Leave the battle?</h2></div>' +
+      '<p class="modal-sub" id="bt-leave-text"></p><div class="modal-btn-row"></div></div>';
+    scrim.querySelector("p").textContent = "If you leave now, " + this.match.name + " wins. The battle keeps going while you decide.";
+    const row = scrim.querySelector(".modal-btn-row");
+    this.button(row, "Leave", "secondary", () => { this.stay(); openMap(); });
+    this.button(row, "Keep playing", "primary", () => this.stay());
+    document.body.append(scrim);
+    row.lastChild.focus();
+  },
+  stay() { document.getElementById("bt-leave")?.remove(); },
 
   /* A battle stands still while a menu is open or the app is in the background. */
   paused() {
@@ -469,6 +492,7 @@ const Battle = {
   /* `rematch`: the other player is still there. */
   ended(title, note, won, rematch) {
     const m = this.match, record = this.record(), kind = m.online ? "online" : m.levelId;
+    this.stay();
     clearInterval(this.ticker);
     m.phase = "done";
     busy = true; levelDone = true;

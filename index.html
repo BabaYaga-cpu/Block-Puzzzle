@@ -3351,7 +3351,7 @@ function bindUI() {
     if(!e.currentTarget.dataset.sure){e.currentTarget.dataset.sure='1';e.currentTarget.textContent='Tap again to lose this game and start over';return;}
     closeFocus();restartGame();
   };
-  document.getElementById('focus-home').onclick=()=>{closeFocus();openMap();};
+  document.getElementById('focus-home').onclick=()=>{closeFocus();goHome();};
   document.getElementById('focus-shop').onclick=()=>{closeFocus();document.getElementById('open-shop').click();};
   document.getElementById('focus-stats').onclick=()=>{closeFocus();document.getElementById('open-summary').click();};
   document.getElementById('focus-map-toggle').onclick=()=>{const expanded=document.body.classList.toggle('map-expanded');document.getElementById('focus-map-toggle').textContent=expanded?'Back to home':'Explore the map';if(expanded)openMap();};
@@ -3368,7 +3368,7 @@ function bindUI() {
   });
 
   // --- progression UI --------------------------------------------------
-  document.getElementById("open-map").addEventListener("click", openMap);
+  document.getElementById("open-map").addEventListener("click", goHome);
   document.getElementById("map-relax").addEventListener("click", startRelax);
   document.getElementById("map-classic").addEventListener("click", startClassic);
   document.getElementById("map-daily").addEventListener("click", startDailyChallenge);
@@ -6155,6 +6155,8 @@ function showLevelEnd(won, info) {
    ===================================================================== */
 const NODE_SPACING = 96;
 
+/* The player's own way out: leaving an online battle loses it, so that asks first. */
+function goHome() { if (mode === "battle") Battle.home(); else openMap(); }
 function openMap() {
   document.querySelectorAll(".coach").forEach(el => el.remove());
   cancelDrag();
