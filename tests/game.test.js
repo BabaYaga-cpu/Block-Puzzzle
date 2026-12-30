@@ -518,6 +518,41 @@ play('a new player is shown one drag, until they touch the screen', {}, async d 
   assert.strictEqual(await page.locator('.coach').count(), 0);
 });
 
+play('a full-screen ad does not take away the 2x coins button', {}, async d => {
+  const page = await d.open();
+  await page.evaluate(`
+    let showing = false;
+    window.BPAdsBridge = { isReady: () => !showing, showInterstitial() { showing = window.adShown = true; }, showRewarded: async () => false };
+    ADS.endsSinceInterstitial = 99; ADS.lastInterstitialAt = 0;
+    startLevel(5); levelDone = true; showLevelEnd(true, { stars: 3, reward: 50, firstClear: true, best: 0 });`);
+  assert.strictEqual(await page.evaluate('window.adShown'), true);
+  assert.match(await page.textContent('#end-buttons'), /2× coins/);
+});
+
+play('when only Rotate or Hold can help, the game says so', {}, async d => {
+  const page = await d.open();
+  const state = () => page.evaluate('[document.body.classList.contains("need-rotate"), document.body.classList.contains("need-hold"), toastEl.textContent]');
+  // One free column strip, three cells tall: a flat bar fits only after turning it.
+  await page.evaluate(`startGauntlet();
+    grid = grid.map((row, r) => row.map((_, c) => c === 0 && r < 3 ? null : COLORS[0]));
+    const flat = { cells: [[0,0],[0,1],[0,2]], w: 3, h: 1, name: "flat" };
+    tray = [{ id: 901, shape: flat, color: COLORS[1] }, { id: 902, shape: flat, color: COLORS[2] }, null]; held = null; render();`);
+  assert.deepStrictEqual(await state(), [true, false, 'Nothing fits like this. Try Rotate']);
+  await page.evaluate('grid[1][0] = COLORS[0]; tray[1] = null; render()');
+  assert.deepStrictEqual((await state()).slice(0, 2), [false, true]);
+  await page.evaluate('startGauntlet()');
+  assert.deepStrictEqual((await state()).slice(0, 2), [false, false]);
+});
+
+play('messages during play stay clear of the title and combo', {}, async d => {
+  const page = await d.open();
+  for (const start of ['startClassic()', 'startRelax()', 'startGauntlet()', 'startLevel(3)']) {
+    await page.evaluate(start + '; toast("Combo over at 5")');
+    const [top, header] = await page.evaluate('[toastEl.getBoundingClientRect().top, document.querySelector(".board").getBoundingClientRect().bottom - 30]');
+    assert.ok(top > header, start);
+  }
+});
+
 // ---------- long play ----------------------------------------------------------
 for (const [name, start, over] of [
   ['easy levels', 'startLevel(n, "easy")'], ['hard levels', 'startLevel(n, "hard")'],

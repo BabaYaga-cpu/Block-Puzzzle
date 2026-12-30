@@ -2135,6 +2135,10 @@ body.focus-ui #obj-rows:not(.compact) .obj-chip .chip-name{display:inline;font-s
 body.focus-ui .tray-slot .piece{--preview-cell:min(20px,calc((100cqw - 18px)/5),calc((clamp(80px,13dvh,112px) - 26px)/5))}
 .toggle{position:relative}
 .toggle::before{content:"";position:absolute;inset:-9px}
+body:not(.on-map) .toast{top:var(--play-top);translate:0 -50%;max-width:calc(100vw - 28px)}
+body:has(.scrim.open) .toast{top:max(12px,env(safe-area-inset-top));translate:none;max-width:calc(100vw - 132px)}
+.need-rotate #pu-bar .pu-btn:first-child,.need-hold #hold{animation:need 1.3s ease-in-out infinite}
+@keyframes need{50%{box-shadow:0 0 0 4px var(--gold)}}
 .coach{position:fixed;z-index:90;width:46px;height:46px;margin:-23px;border-radius:50%;pointer-events:none;border:3px solid var(--gold);background:color-mix(in srgb,var(--gold) 30%,transparent);animation:coach 2.2s ease-in-out infinite}
 body.minimalist .obj-row .pip{background:var(--tile-mark)}
 @media(max-width:340px){body.focus-ui .map-top .title{font-size:29px}}
@@ -3685,19 +3689,29 @@ function trayHasMove() {
 }
 function hasPlayableRecovery() {
   if (mode === "classic") return false;   // no Hold or Rotate here
-  // Banking the last tray piece deals a fresh tray without spending a move.
-  if (!held && tray.filter(Boolean).length === 1) return true;
   // Only count Rotate when an alternate orientation actually fits.
   { // Rotation is a free tool, including when checking for a recoverable board.
     for (const piece of [...tray, held].filter(Boolean)) {
       let shape = piece.shape;
       for (let turn = 0; turn < 3; turn++) {
         shape = rotateShape(shape, "cw");
-        if (pieceFits({ ...piece, shape })) return true;
+        if (pieceFits({ ...piece, shape })) return "rotate";
       }
     }
   }
+  // Banking the last tray piece deals a fresh tray without spending a move.
+  if (!held && tray.filter(Boolean).length === 1) return "hold";
   return false;
+}
+/* Nothing fits, but the game isn't over: say what still helps, and light it up. */
+function updateStuckHint() {
+  const stuck = mode !== "relax" && !busy && !levelDone && movesLeft !== 0 && tray.some(Boolean) && !trayHasMove();
+  const help = stuck && hasPlayableRecovery();
+  const was = document.body.classList.contains("need-" + help);
+  document.body.classList.toggle("need-rotate", help === "rotate");
+  document.body.classList.toggle("need-hold", help === "hold");
+  if (!help || was) return;
+  toast(help === "rotate" ? "Nothing fits like this. Try Rotate" : "Nothing fits. Put the last piece in Hold to get new ones");
 }
 function pieceFits(piece) {
   for (let r = 0; r < GRID_SIZE; r++)
@@ -3990,7 +4004,7 @@ function clearLines(rows, cols, originCells, surgedClear) {
     surgeCharge = Math.min(SURGE_REQ, surgeCharge + gain);
     if (charging && surgeCharge >= SURGE_REQ && (P.settings.surgeTips || 0) < 2) {
       P.settings.surgeTips = (P.settings.surgeTips || 0) + 1;
-      toast("Blast ready: your next piece clears every row and column it touches");
+      toast("Blast ready! It clears every line it touches");
     }
     updateSurgeHUD();
   }
@@ -4185,6 +4199,9 @@ function awardCoins(n, reported) {
 let toastTimer = null;
 function toast(msg) {
   toastEl.textContent = msg;
+  // During play it sits between the board and the pieces, clear of the score and combo.
+  const middle = (boardEl.getBoundingClientRect().bottom + trayEl.getBoundingClientRect().top) / 2;
+  toastEl.style.setProperty("--play-top", middle + "px");
   toastEl.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(hideToast, Math.max(1600, String(msg).length * 60));
@@ -4287,6 +4304,7 @@ function render() {
   }
   if (held) updatePieceColor(holdWell.firstChild, held);
   holdEl.classList.toggle("empty", held === null);
+  updateStuckHint();
 }
 
 // Recolour stable tray/hold nodes without replacing drag targets.
@@ -5949,7 +5967,6 @@ function showLevelEnd(won, info) {
   const doubleRewardKey = idemKey();
   let doubleClaimed = false;
   let doublePending = false;
-  adsMaybeInterstitial();
   const title = document.getElementById("end-title");
   const body  = document.getElementById("end-body");
   const btns  = document.getElementById("end-buttons");
@@ -6045,6 +6062,7 @@ function showLevelEnd(won, info) {
     }
   }
   scrim.classList.add("open");
+  adsMaybeInterstitial();   // last: while an ad shows, no other ad counts as ready
 }
 
 /* =====================================================================
