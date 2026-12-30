@@ -2,7 +2,7 @@
 <!--
   GRIDSHIFT — block puzzle game (web page inside the Android app).
   Version, test/release switch and ad unit IDs: build-config.js
-  Battles: battle.js · Ads: bpads.js · Purchases: bpiap.js · Google sign-in: bpaccount.js
+  Battles: battle.js, battle-online.js · Ads: bpads.js · Purchases: bpiap.js · Google sign-in: bpaccount.js
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -3799,6 +3799,7 @@ function holesCreatedBy(placedCells) {
 
 /* commit a piece to the grid model + handle clears, coins, objective */
 function placePiece(piece, originR, originC) {
+  if (mode === "battle") Battle.placed(piece, originR, originC);
   SFX.place();
   const placed = [];
   for (const [dr, dc] of piece.shape.cells) {
@@ -7423,6 +7424,7 @@ function handleNativeBack() {
     document.getElementById("focus-map-toggle").click(); return true;
   }
   if (document.body.classList.contains("on-map")) return false;            // map is top level: minimize
+  if (mode === "battle" && Battle.holdBack()) return true;
   openMap();                                                                // mid-level: same as the HUD map button
   return true;
 }
@@ -8043,6 +8045,7 @@ init();
 setTimeout(window.dismissBrandSplash, 650);
 </script>
 <script src="battle.js"></script>
+<script src="battle-online.js"></script>
 <script src="bpads.js"></script>
 <script src="bpiap.js"></script>
 <script src="bpaccount.js"></script>
