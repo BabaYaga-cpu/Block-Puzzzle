@@ -894,6 +894,25 @@ play('glowing tiles and the pulsing preview lie exactly on their cells, and go a
   }
 });
 
+play('a surge leaves empty cells as they are, and the next pickup does not cut its vibration', { init: 'window.felt = []; window.GridShiftTouch = { vibrate: p => felt.push(JSON.parse(p)) }' }, async d => {
+  const page = await d.open();
+  await page.evaluate(`startLevel(3); emptyBoard(); busy = false; targets = ['5,7']; grid[5][2] = '#5ca9ff'; surgeCharge = SURGE_REQ; give({ name: 'dot', cells: [[0, 0]] }, LINE3, LINE3); render();
+    felt.length = 0; placePiece(tray[0], 5, 0)`);
+  // the surge clears row 5 and column 0: two blocks, the rest is empty
+  assert.deepStrictEqual(await page.evaluate(`[document.querySelectorAll('.cell.clearing').length, document.querySelectorAll('.cell.leaving').length,
+    [...document.querySelectorAll('.cell.leaving')].every(el => getComputedStyle(el).visibility === 'visible'), targetLayer.children.length]`), [2, 13, true, 0]);
+  const tiles = await page.evaluate('burst.live.flatMap(b => b.tiles || []).map(t => t.empty)');
+  assert.deepStrictEqual([tiles.length, tiles.filter(Boolean).length], [15, 13]);
+  // far from the piece an empty cell shows nothing yet
+  const shown = await page.evaluate(`(() => { const r = cellAt(5, 7).getBoundingClientRect(); burst.live = burst.live.filter(b => b.tiles).map(b => ({ ...b, start: performance.now(), lines: [], tiles: b.tiles.map(t => ({ ...t, mark: false, delay: 500 })) }));
+    paintBursts(performance.now()); return burst.g.getImageData((r.x + r.width / 2) * burst.scale, (r.y + r.height / 2) * burst.scale, 1, 1).data[3]; })()`);
+  assert.strictEqual(shown, 0);
+  await page.evaluate(`startDrag({ type: 'pointerdown', pointerType: 'touch', clientX: 200, clientY: 700, pointerId: 1, preventDefault() {} }, tray[1], trayEl.children[1].firstChild); cancelDrag()`);
+  assert.strictEqual(await page.evaluate('JSON.stringify(felt.at(-1)) === JSON.stringify(HAPTICS.surge)'), true);
+  await page.evaluate('finishClear()');
+  assert.strictEqual(await page.evaluate("document.querySelectorAll('.cell.leaving, .cell.clearing').length"), 0);
+});
+
 play('every clear and overdrive sound plays, for any number of lines and combo', {}, async d => {
   const page = await d.open();
   const loud = await page.evaluate(async () => {

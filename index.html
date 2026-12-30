@@ -998,13 +998,6 @@
   .map-chest.ready .lbl { color: var(--gold); }
   @keyframes chestpulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15); } }
   /* big-clear screen flash + all-clear board glow */
-  .screen-flash {
-    position: fixed; inset: 0; z-index: 80;
-    pointer-events: none;
-    background: #fff;
-    animation: sflash .3s ease-out forwards;
-  }
-  @keyframes sflash { 0% { opacity: .4; } 100% { opacity: 0; } }
   .board-wrap.allclear .board { animation: allclearglow .8s ease; }
   @keyframes allclearglow {
     0%   { box-shadow: 0 0 0 0 rgba(255,255,255,0); }
@@ -1256,7 +1249,7 @@
   }
   body.minimalist .clear-splash { color:var(--mono-ink) !important; text-shadow:none; padding:.3em .7em; border-radius:12px; background:var(--bg); box-shadow:0 0 0 2px var(--mono-ink); }
   @media(prefers-reduced-motion:reduce) {
-    .clear-batch,.clear-burst,.shard,.screen-flash { display:none !important; }
+    .clear-batch,.clear-burst,.shard { display:none !important; }
     .cell.clearing { visibility:visible; opacity:.5; transform:none; }
   }
 
@@ -1469,7 +1462,7 @@
      the map is open, hide everything except the map itself, modals, fx
      layers, toasts and the ambient orbs. visibility (not display) keeps
      layout intact so nothing reflows when the map closes. */
-  body.on-map > :not(.map-screen):not(.scrim):not(#drag-layer):not(#fx-layer):not(.ambient):not(.toast):not(.screen-flash):not(#brand-splash):not(.product-dialog):not(.noads-offer):not(dialog[open]) {
+  body.on-map > :not(.map-screen):not(.scrim):not(#drag-layer):not(#fx-layer):not(.ambient):not(.toast):not(#brand-splash):not(.product-dialog):not(.noads-offer):not(dialog[open]) {
     visibility: hidden;
   }
 </style>
@@ -2038,7 +2031,7 @@ body:not(.minimalist) .cell.will-glow{filter:brightness(1.45);scale:1.05}
 body:not(.minimalist) .cell:is(.will-clear,.will-glow){box-shadow:0 0 16px 2px var(--will-color),inset 0 0 0 2px rgba(255,255,255,.95)!important}
 body:not(.minimalist) .cell.filled:is(.will-clear,.will-glow):not(.ice):not(.stone):not(.crate):not(.gemblock){background:var(--will-color)!important}
 body .cell.ghost:is(.will-clear,.will-glow)::after{opacity:1}
-body.minimalist .cell.will-clear{animation:willclear-ink .42s ease-in-out infinite alternate}
+body.minimalist :is(.cell,.target).will-clear{animation:willclear-ink .42s ease-in-out infinite alternate}
 @keyframes willclear-ink{from{scale:1}to{scale:.86}}
 
 /* =====================================================================
@@ -4149,7 +4142,7 @@ function flyCollectedObjectives(keys, rows, cols, powerup) {
     const tx=Math.max(panel.left+9,Math.min(panel.right-9,dest.left+dest.width/2));
     const ty=dest.top+dest.height/2;
     let pulsed=false;
-    const pulse=()=>{if(pulsed)return;pulsed=true;const live=objRows.querySelector('[data-objective="'+kind+'"]');if(live){live.classList.remove('collect-hit');void live.offsetWidth;live.classList.add('collect-hit');setTimeout(()=>live.classList.remove('collect-hit'),250);}};
+    const pulse=()=>{if(pulsed)return;pulsed=true;const live=objRows.querySelector('[data-objective="'+kind+'"]');if(live){replay(live,'collect-hit');setTimeout(()=>live.classList.remove('collect-hit'),250);}};
     if(reduced){pulse();continue;}
     sources.slice(0,Math.min(2,obj.target-obj.progress)).forEach(key=>{
       if(count>=10)return;
@@ -4247,7 +4240,7 @@ function clearLines(rows, cols, originCells, surgedClear) {
           grid[r][c] = null;
           iceBroken++;
         }
-        el.classList.remove("ice-hit", "clearing");
+        el.classList.remove("ice-hit", "clearing", "leaving");
         return;                       // cracked ice keeps its cell filled
       }
       if (gemCells[key]) {            // gem block cleared -> gem collected
@@ -4259,7 +4252,7 @@ function clearLines(rows, cols, originCells, surgedClear) {
         cratesBroken++;
       }
       grid[r][c] = null;
-      el.classList.remove("clearing");
+      el.classList.remove("clearing", "leaving");
     });
 
     /* ALL CLEAR — the whole board is empty. Rare, loud, well paid. */
@@ -4422,7 +4415,7 @@ function cellAt(r, c) {
 const cellPlace = (r, c) => (r + 1) + "/" + (c + 1);
 let shownTargets = "";
 function renderTargets() {
-  const shown = targets.map(key => key.split(",").map(Number)).filter(([r, c]) => !cellAt(r, c).classList.contains("clearing"));
+  const shown = targets.map(key => key.split(",").map(Number)).filter(([r, c]) => !/clearing|leaving/.test(cellAt(r, c).className));
   const now = shown.map(([r, c]) => r + "," + c + (grid[r][c] ? "+" : "")).join(" ");
   if (now === shownTargets) return;
   shownTargets = now;
@@ -4446,7 +4439,7 @@ function render() {
       // preserve transient animation classes; touch only what changed, so the
       // phone has little to repaint
       let look = "cell";
-      for (const passing of ["settle", "clearing", "ice-hit", "stranded"]) if (el.classList.contains(passing)) look += " " + passing;
+      for (const passing of ["settle", "clearing", "leaving", "ice-hit", "stranded"]) if (el.classList.contains(passing)) look += " " + passing;
       if (color) {
         const hp = iceHP[r + "," + c], gem = gemCells[r + "," + c];
         look += " filled";
@@ -4833,13 +4826,18 @@ function clearPreview() {
     el.classList.remove("ghost", "ghost-bad", "will-clear");
     el.style.removeProperty("--ghost-color");
   });
-  targetLayer.querySelectorAll(".target").forEach(el => { el.style.opacity = ""; });
+  targetLayer.querySelectorAll(".target").forEach(el => { el.style.opacity = ""; el.classList.remove("will-clear"); });
   previewLayer.innerHTML = "";
 }
 
 /* The lines that would clear pulse as one picture: a brighter copy of their cells fades
    in and out on top of them. An animation per cell cost phones a layer per cell. */
 function showPreviewGlow() {
+  // in Paper & Ink the blocks shrink instead, together with their glowing marks
+  if (document.body.classList.contains("minimalist")) for (const mark of targetLayer.children) {
+    const [r, c] = mark.dataset.at.split(",").map(Number);
+    if (cellAt(r, c).classList.contains("will-clear")) mark.classList.add("will-clear");
+  }
   const lit = document.body.classList.contains("minimalist") ? [] : Array.from(boardEl.querySelectorAll(".cell.will-clear"));
   for (const el of lit) {
     const copy = document.createElement("div");
@@ -6990,7 +6988,7 @@ function updateSurgeHUD() {
   const fill = document.getElementById("surge-fill");
   const label = document.getElementById("surge-label");
   const ready = surgeCharge >= SURGE_REQ;
-  if (fill) fill.style.transform = "translateX(" + (Math.round(surgeCharge / SURGE_REQ * 100) - 100) + "%)";
+  if (fill) fill.style.transform = "translateX(" + (surgeCharge ? Math.round(surgeCharge / SURGE_REQ * 100) - 100 : -102) + "%)";   // empty: well out of sight
   bar.classList.toggle("ready", ready);
   document.body.classList.toggle("surge-ready", ready);
   if (label) label.textContent = ready
@@ -7081,9 +7079,12 @@ const HAPTICS = {
   crash:  [[30, 80, 60], [50, 35]],
   send:   [[14, 40]],
 };
+let hapticEnds = 0;
 function haptic(name) {
   if (!P.settings || !P.settings.haptics || document.hidden) return;
-  const pulses = HAPTICS[name];
+  const pulses = HAPTICS[name], now = Date.now();
+  if (name === "pick" && now < hapticEnds) return;   // picking up the next piece must not cut a series short
+  hapticEnds = now + pulses.reduce((sum, [ms, , pause]) => sum + ms + (pause || 0), 0);
   try {
     // the app can vibrate softly; a browser only knows on and off, so there the faint ones are left out
     if (window.GridShiftTouch) window.GridShiftTouch.vibrate(JSON.stringify(pulses));
@@ -7113,7 +7114,8 @@ function triggerClearEffects(lineCount, cellKeys, originCells, rows, cols, surge
   cells.forEach(cell => {
     const { key, r, c, el } = cell;
     cell.delay = reduced ? 0 : Math.min(7, ...origin.map(([or, oc]) => Math.abs(or - r) + Math.abs(oc - c))) * 20;
-    el.classList.add(iceHP[key] > 1 ? "ice-hit" : "clearing");
+    // an empty cell in a surge stays as it is until its turn; only its glowing mark moves to the canvas
+    el.classList.add(iceHP[key] > 1 ? "ice-hit" : grid[r][c] ? "clearing" : "leaving");
   });
   renderTargets();
   if (!reduced) {
@@ -7141,7 +7143,7 @@ function spawnClearBurst(cells, rows, cols, origin, lineCount) {
   // Ice, crates, stones and gems break in their own way. Ice that survives only loses a few chips.
   const kind = key => iceHP[key] ? "ice" : crateCells[key] ? "crate" : gemCells[key] ? "gem" : grid[key[0]][key[2]] === STONE_COLOR ? "stone" : "";
   window.burstTiles?.(fx, cells.map(({ key, r, c, rect, delay }) =>
-    ({ x: rect.left, y: rect.top, size: rect.width, color: ink || gemCells[key] || grid[r][c] || "#f2e6d3", delay, kind: kind(key), chips: iceHP[key] > 1,
+    ({ x: rect.left, y: rect.top, size: rect.width, color: ink || gemCells[key] || grid[r][c] || "#f2e6d3", delay, kind: kind(key), chips: iceHP[key] > 1, empty: !grid[r][c],
       art: ({ ice: "cracked", gem: "block " + gemCells[key] })[kind(key)] || kind(key), mark: targets.includes(key) })), power, { lines, color: beam, ink: !!ink });
   // The board takes the hit.
   const wrap = boardEl.parentElement, kick = 2 + power * 1.4;
@@ -7175,10 +7177,8 @@ function showClearSplash(lineCount) {
    ===================================================================== */
 function screenFlash() {
   if (clearMotionReduced() || document.body.classList.contains("minimalist")) return;
-  const f = document.createElement("div");
-  f.className = "screen-flash";
-  document.body.appendChild(f);
-  setTimeout(() => f.remove(), 320);
+  const fx = document.getElementById("fx-layer");
+  if (fx) window.flashScreen?.(fx);
 }
 
 function spawnShards(cellEl, color, count) {

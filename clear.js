@@ -268,7 +268,7 @@ function burstTiles(layer, tiles, power, more) {
   burst.live.push({ tiles: whole, hits, lines, bits, color, ink, power, size, x: first.x + size / 2, y: first.y + size / 2,
     start: performance.now(), last: Math.max(...bits.map(b => b.born + b.life)) });
   // The board hides these blocks now, so draw them in this very frame.
-  if (!burst.running) { burst.running = true; drawBursts(performance.now()); }
+  if (burst.running) paintBursts(performance.now()); else { burst.running = true; drawBursts(performance.now()); }
 }
 /* A block as the board shows it, until its turn to break comes. */
 const looks = {};
@@ -289,11 +289,22 @@ function blockLook(t, ink) {
   }
   return looks[key] = c;
 }
+/* Overdrive: a white flash over the whole screen that fades out. */
+function flashScreen(layer) {
+  if (!prepareBurst(layer)) return;
+  burst.live.push({ flash: true, start: performance.now(), last: .3 });
+  if (!burst.running) { burst.running = true; drawBursts(performance.now()); }
+}
 /* Collected goals fly to the goal bar. flights: {art, x, y, tx, ty, delay ms}; art is a name for blockPicture(). */
 function flyTiles(layer, flights) {
   if (!prepareBurst(layer)) return;
   burst.live.push({ flights, ink: document.body.classList.contains("minimalist"), start: performance.now(), last: Math.max(...flights.map(f => f.delay)) / 1000 + .76 });
   if (!burst.running) { burst.running = true; requestAnimationFrame(drawBursts); }
+}
+function drawFlash(g, b, t) {
+  g.globalAlpha = .4 * Math.pow(1 - Math.min(1, t / b.last), 2);
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, burst.w, burst.h);
 }
 function drawFlights(g, b, t) {
   for (const f of b.flights) {
@@ -307,22 +318,25 @@ function drawFlights(g, b, t) {
   }
 }
 function drawBursts(now) {
+  paintBursts(now);
+  if (burst.live.length) requestAnimationFrame(drawBursts); else burst.running = false;
+}
+function paintBursts(now) {
   const g = burst.g;
   g.setTransform(burst.scale, 0, 0, burst.scale, 0, 0);
   g.globalAlpha = 1;
   g.clearRect(0, 0, burst.w, burst.h);
   burst.live = burst.live.filter(b => now - b.start < b.last * 1000);
-  for (const b of burst.live) if (!b.flights) drawWaiting(g, b, now - b.start);
-  for (const b of burst.live) (b.flights ? drawFlights : drawBurst)(g, b, Math.max(0, now - b.start) / 1000);
+  for (const b of burst.live) if (b.tiles) drawWaiting(g, b, now - b.start);
+  for (const b of burst.live) (b.flights ? drawFlights : b.flash ? drawFlash : drawBurst)(g, b, Math.max(0, now - b.start) / 1000);
   g.globalAlpha = 1;
-  if (burst.live.length) requestAnimationFrame(drawBursts); else burst.running = false;
 }
 /* the blocks whose turn has not come yet, under everything else */
 function drawWaiting(g, b, ms) {
   for (const c of b.tiles) {
     if (ms >= c.delay) continue;
-    const mark = c.mark && window.blockPicture?.("glow-on", b.ink);
-    g.drawImage(c.look, c.x, c.y, b.size, b.size);
+    const mark = c.mark && window.blockPicture?.(c.empty ? "glow" : "glow-on", b.ink);
+    if (!c.empty) g.drawImage(c.look, c.x, c.y, b.size, b.size);
     if (mark) g.drawImage(mark, c.x, c.y, b.size, b.size);
   }
 }
