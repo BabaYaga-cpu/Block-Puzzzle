@@ -717,11 +717,6 @@
   .obj-row.done .prog { color: var(--text-dim); }
 
   /* ---- OBSTACLES: ICE + STONE ---------------------------------------- */
-  .cell.ice-hit { animation: icehit .42s ease; }
-  @keyframes icehit {
-    0%, 100% { transform: scale(1); }
-    35% { transform: scale(1.1); }
-  }
   /* what ice, crates, stones, gems and glowing tiles look like: blocks.js */
 
   /* ---- SAGA MAP -------------------------------------------------------- */
@@ -1257,7 +1252,6 @@
   @media(prefers-reduced-motion:reduce) {
     .clear-batch,.clear-burst,.shard,.screen-flash { display:none !important; }
     .cell.clearing { animation:none !important; opacity:.5; transform:none; }
-    .cell.ice-hit { animation:none !important; }
   }
 
   /* ---- OVERDRIVE SURGE METER ------------------------------------------ */
@@ -1789,7 +1783,6 @@ body .noads-offer { position:fixed; z-index:130; bottom:max(16px,env(safe-area-i
 .noads-offer p { font-size:13px; line-height:1.5; margin:8px 0 12px; }
 .noads-offer .modal-btn-row { margin:0; }
 </style><style id="objective-collection-effects">
-.objective-flight { position:fixed; width:26px; height:26px; left:0; top:0; pointer-events:none; will-change:transform,opacity; background:none center/100% 100% no-repeat; }
 .obj-chip.collect-hit, .obj-row.collect-hit { animation:objective-arrival .24s ease-out; }
 @keyframes objective-arrival { 45% { box-shadow:inset 0 0 0 2px var(--mint); background:var(--panel-hi); } }
 @media(prefers-reduced-motion:reduce) { .obj-chip.collect-hit,.obj-row.collect-hit { animation:none; } }
@@ -3607,6 +3600,7 @@ function sizeBoard() {
   const size = Math.min(maxW, maxH);
   const cell = Math.max(18, Math.floor((size - gap * (GRID_SIZE + 1)) / GRID_SIZE));
   document.documentElement.style.setProperty("--cell-size", cell + "px");
+  window.bakeBlockArt?.(cell);
   const fx = document.getElementById("fx-layer");
   if (fx && window.prepareBurst) prepareBurst(fx);   // so the first clear does not wait for its canvas
 }
@@ -4070,6 +4064,13 @@ function classicClearScore(lines) {
   return (lines === 1 ? 10 : 10 * lines * (lines - 1)) * Math.max(1, combo);
 }
 
+/* Plays a class's animation again from the start. The class returns on the next frame:
+   forcing a layout in the middle of a clear would hold up its first frame. */
+function replay(el, name) {
+  el.classList.remove(name);
+  requestAnimationFrame(() => el.classList.add(name));
+}
+
 /* repaint the combo badge: the count, and one dot per chance left */
 function updateStreakBadge() {
   streakX.textContent = combo;
@@ -4079,9 +4080,7 @@ function updateStreakBadge() {
   // hotter combo -> hotter color
   const heat = ["#e08a5c","#e8a04c","#ef8f5e","#f06d4e","#ff5d4d","#ff4d6d"];
   streakEl.style.setProperty("--streak", heat[Math.min(combo, heat.length - 1)]);
-  streakEl.classList.remove("bump");
-  void streakEl.offsetWidth;
-  streakEl.classList.add("bump");
+  replay(streakEl, "bump");
 }
 
 
@@ -4110,6 +4109,7 @@ function flyCollectedObjectives(keys, rows, cols, powerup) {
   const groups=collectionSources(keys,rows,cols,powerup);
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const panel=objRows.getBoundingClientRect();
+  const flights=[];
   let count=0;
   for(const [kind,sources] of Object.entries(groups)) {
     const obj=mode==='journey'?objectives.find(o=>o.kind===kind):null;
@@ -4126,17 +4126,11 @@ function flyCollectedObjectives(keys, rows, cols, powerup) {
       if(count>=10)return;
       const [r,c]=key.split(',').map(Number),cell=cellAt(r,c);if(!cell)return;
       const rect=cell.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
-      const dot=document.createElement('span');dot.className='objective-flight';dot.setAttribute('aria-hidden','true');
-dot.style.backgroundImage=kind==='gems'&&gemCells[key]&&window.gemIconArt?.(gemCells[key])||OBJ_META[kind].art;fx.appendChild(dot);
-      const animation=dot.animate([
-        {transform:'translate('+(x-13)+'px,'+(y-13)+'px) scale(1)',opacity:1},
-        {transform:'translate('+(x-13+(tx-x)*.18)+'px,'+(y-45)+'px) scale(1.3)',opacity:1,offset:.25},
-        {transform:'translate('+(tx-13)+'px,'+(ty-13)+'px) scale(.45)',opacity:.25}
-      ],{duration:760,delay:count++*18,easing:'cubic-bezier(.3,.05,.35,1)',fill:'both'});
-      animation.onfinish=()=>{dot.remove();if(!document.body.classList.contains('on-map'))pulse();};
-      animation.oncancel=()=>dot.remove();setTimeout(()=>dot.remove(),1100);
+      flights.push({art:kind==='gems'?gemCells[key]||'gem-icon':OBJ_META[kind].icon,x,y,tx,ty,delay:count*18});
+      setTimeout(()=>{if(!document.body.classList.contains('on-map'))pulse();},760+count++*18);
     });
   }
+  if(flights.length)window.flyTiles?.(fx,flights);
 }
 
 /* The board change that waits for a clear animation. The next piece can be
@@ -4364,9 +4358,7 @@ function awardCoins(n, reported) {
   coins += gained;
   stats.coinsEarned += gained;
   coinCount.textContent = coins.toLocaleString();
-  coinsEl.classList.remove("bump");
-  void coinsEl.offsetWidth;       // restart animation
-  coinsEl.classList.add("bump");
+  replay(coinsEl, "bump");
   const mapCoins = document.getElementById("map-coin-count");
   if (mapCoins) mapCoins.textContent = coins.toLocaleString();
   P.totals.coinsEarned += gained;
@@ -4403,31 +4395,23 @@ function render() {
     for (let c = 0; c < GRID_SIZE; c++) {
       const el = cellAt(r, c);
       const color = grid[r][c];
-      // preserve transient animation classes
-      el.className = "cell"
-        + (el.classList.contains("settle") ? " settle" : "")
-        + (el.classList.contains("clearing") ? " clearing" : "")
-        + (el.classList.contains("ice-hit") ? " ice-hit" : "")
-        + (el.classList.contains("stranded") ? " stranded" : "");
-      el.style.background = "";
-      el.innerHTML = "";
+      // preserve transient animation classes; touch only what changed, so the
+      // phone has little to repaint
+      let look = "cell";
+      for (const passing of ["settle", "clearing", "ice-hit", "stranded"]) if (el.classList.contains(passing)) look += " " + passing;
       if (color) {
-        el.classList.add("filled");
-        el.style.background = color;
-        const hp = iceHP[r + "," + c];
-        const gem = gemCells[r + "," + c];
-        if (hp) {
-          el.classList.add("ice");
-          if (hp === 1) el.classList.add("cracked");
-        } else if (gem) {
-          el.classList.add("gemblock");
+        const hp = iceHP[r + "," + c], gem = gemCells[r + "," + c];
+        look += " filled";
+        if (hp) look += hp === 1 ? " ice cracked" : " ice";
+        else if (gem) {
+          look += " gemblock";
           el.style.setProperty("--gem-art", window.gemBlockArt?.(gem, document.body.classList.contains("minimalist")) || gem);
-        } else if (crateCells[r + "," + c]) {
-          el.classList.add("crate");
-        } else if (color === STONE_COLOR) {
-          el.classList.add("stone");
-        }
+        } else if (crateCells[r + "," + c]) look += " crate";
+        else if (color === STONE_COLOR) look += " stone";
       }
+      if (el.className !== look) el.className = look;
+      if (el.shownColor !== (color || "")) el.style.background = el.shownColor = color || "";
+      if (el.firstChild || !("firstChild" in el)) el.innerHTML = "";
       if (targets.includes(r + "," + c)) {
         const t = document.createElement("div");
         t.className = "target";
@@ -5302,11 +5286,11 @@ function renderSummary() {
    HUD — mode title, moves pill, objective rows
    ===================================================================== */
 const OBJ_META = {
-  targets: { label: "Clear glowing tiles", short: "Tiles",  color: "var(--tile-mark, var(--mint))", art: "var(--art-glow)" },
-  gems:    { label: "Collect gems",        short: "Gems",   color: "#5db8ff", art: "var(--art-gem-icon)" },
-  ice:     { label: "Break the ice",       short: "Ice",    color: "#9fd0f0", art: "var(--art-ice)" },
-  crates:  { label: "Break the crates",    short: "Crates", color: "#c98e55", art: "var(--art-crate)" },
-  lines:   { label: "Clear lines",         short: "Lines",  color: "var(--gold)", art: "var(--art-lines)" },
+  targets: { label: "Clear glowing tiles", short: "Tiles",  color: "var(--tile-mark, var(--mint))", art: "var(--art-glow)", icon: "glow" },
+  gems:    { label: "Collect gems",        short: "Gems",   color: "#5db8ff", art: "var(--art-gem-icon)", icon: "gem-icon" },
+  ice:     { label: "Break the ice",       short: "Ice",    color: "#9fd0f0", art: "var(--art-ice)", icon: "ice" },
+  crates:  { label: "Break the crates",    short: "Crates", color: "#c98e55", art: "var(--art-crate)", icon: "crate" },
+  lines:   { label: "Clear lines",         short: "Lines",  color: "var(--gold)", art: "var(--art-lines)", icon: "lines" },
 };
 
 function updateHUD() {
@@ -5331,6 +5315,10 @@ function updateHUD() {
 
 function updateObjectiveHUD() {
   if (mode === "battle") { Battle.hud(); return; }
+  // built again only when a number changed: this runs after every move
+  const shown = mode === "journey" ? objectives.map(o => o.kind + o.progress + "/" + o.target).join() : "";
+  if (shown && objRows.shown === shown && objRows.children.length === objectives.length) return;
+  objRows.shown = shown;
   objRows.innerHTML = "";
   objRows.classList.toggle("compact", mode === "journey" && objectives.length > 2);
   if (mode === "journey") {

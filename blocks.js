@@ -58,19 +58,64 @@
     lines: ink => ink ? row("#8f8a78", "#8f8a78") : row("#ffd166", "#ffe9b3"),
   };
   const vars = ink => Object.entries(art).map(([name, draw]) => `--art-${name}:${url(draw(ink))}`).join(";");
-  const look = kind => `body .cell.filled${kind}{background:var(--art-${kind === ".ice.cracked" ? "cracked" : kind.slice(1)}) center/100% 100% no-repeat!important;box-shadow:none}`;
+  // (.cell twice, to win over the shading of plain blocks)
+  const look = kind => `body .cell.cell.filled${kind}{background:var(--art-${kind === ".ice.cracked" ? "cracked" : kind.slice(1)}) center/100% 100% no-repeat!important;box-shadow:none}`;
   const style = document.createElement("style");
   style.id = "block-art";
-  style.textContent = `body{${vars(false)}}body.minimalist{${vars(true)}}` + [".ice", ".ice.cracked", ".crate", ".stone"].map(look).join("") +
-    "body .cell.filled.gemblock{background:var(--gem-art,var(--art-gem)) center/100% 100% no-repeat!important;box-shadow:none}" +
+  const rules = [".ice", ".ice.cracked", ".crate", ".stone"].map(look).join("") +
+    "body .cell.cell.filled.gemblock{background:var(--gem-art,var(--art-gem)) center/100% 100% no-repeat!important;box-shadow:none}" +
     "body .cell .target{inset:0;border:0;border-radius:22%;background:var(--art-glow) center/100% 100% no-repeat;box-shadow:none}" +
     "body:not(.minimalist) .cell:not(.filled) .target{box-shadow:0 0 14px rgba(95,240,207,.5)}body .cell.filled .target{background-image:var(--art-glow-on);box-shadow:none}";
+  style.textContent = `body{${vars(false)}}body.minimalist{${vars(true)}}` + rules;
   document.head.append(style);
 
-  const made = {};
-  const cached = (key, draw) => made[key] = made[key] || url(draw());
-  /** A gem block with this colour of gem. */
-  window.gemBlockArt = (color, ink) => cached("b" + color + !!ink, () => gem(color, ink));
-  /** Just the gem, for the flight to the goal bar. */
-  window.gemIconArt = color => cached("i" + color, () => `<g transform="translate(24 24) scale(1.250) translate(-24 -26)">${cut(color)}</g>`);
+  const gemIcon = color => `<g transform="translate(24 24) scale(1.25) translate(-24 -26)">${cut(color)}</g>`;
+  const made = {}, pictures = {};
+  /** A gem block with this colour of gem, as a CSS background. */
+  window.gemBlockArt = (color, ink) => { const key = color + (ink ? " ink" : ""); return made[key] = made[key] || url(gem(color, ink)); };
+  /** A block's picture for drawing on a canvas: a name from `art`, or a gem's colour. Undefined until it is ready. */
+  window.blockPicture = (name, ink) => pictures[name + (ink ? " ink" : "")] || pictures[name];
+
+  /* The drawings above are turned into plain pictures of exactly the size the board
+     needs. A phone copies those much faster than it can redraw shapes and gradients. */
+  let baked = 0;
+  window.bakeBlockArt = async cell => {
+    const size = Math.round(cell * Math.min(window.devicePixelRatio || 1, 3));
+    if (size === baked || typeof Image === "undefined" || !URL.createObjectURL) return;
+    baked = size;
+    const bake = async (name, body) => {
+      const image = new Image();
+      image.width = image.height = size;
+      image.src = url(body).slice(5, -2);
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      canvas.getContext("2d").drawImage(image, 0, 0, size, size);
+      const blob = await new Promise(done => canvas.toBlob(done)), link = URL.createObjectURL(blob), ready = new Image();
+      ready.src = link;
+      await ready.decode();                                    // so the first use does not wait
+      return { name, canvas, ready, css: `url("${link}")` };
+    };
+    try {
+      const gems = typeof GEM_COLORS === "undefined" ? [] : GEM_COLORS, jobs = [];
+      for (const ink of [false, true]) {
+        const end = ink ? " ink" : "";
+        for (const [name, draw] of Object.entries(art)) jobs.push(bake(name + end, draw(ink)));
+        for (const color of gems) jobs.push(bake("block " + color + end, gem(color, ink)));
+      }
+      for (const color of gems) jobs.push(bake(color, gemIcon(color)));
+      const all = await Promise.all(jobs);
+      if (size !== baked) return;                              // the board changed size meanwhile
+      const css = [[], []];
+      for (const { name, canvas, ready, css: link } of all) {
+        pictures[name] = canvas; pictures["css " + name] = ready;
+        if (name.startsWith("block ")) made[name.slice(6)] = link;
+        else if (name[0] !== "#") css[+name.endsWith(" ink")].push(`--art-${name.replace(" ink", "")}:${link}`);
+      }
+      style.textContent = `body{${css[0].join(";")}}body.minimalist{${css[1].join(";")}}` + rules;
+      if (typeof render === "function" && Object.keys(gemCells).length) render();
+    } catch { baked = 0; }                                     // the drawings still work
+  };
+  // The board got its size before this file was here. After that, sizeBoard() asks.
+  setTimeout(() => bakeBlockArt(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cell-size")) || 40), 400);
 })();

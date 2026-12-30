@@ -972,6 +972,7 @@ play('2x coins on a finished level pays the reward once more and goes away', { s
 
 play('special blocks and their goal icons each have their own picture, in both looks', { server: player({ currentLevel: 20 }) }, async d => {
   const page = await d.open();
+  await page.waitForFunction('window.blockPicture("ice")');
   for (const ink of [false, true]) {
     const seen = await page.evaluate(`P.settings.minimalist = ${ink}; applyMinimalistStyle(); startLevel(3); emptyBoard(); targets = ['0,0', '0,1'];
       grid[0][1] = '#5ca9ff'; grid[1][0] = grid[1][1] = ICE_COLOR; iceHP['1,0'] = 2; iceHP['1,1'] = 1; grid[1][2] = CRATE_COLOR; crateCells['1,2'] = true;
@@ -980,7 +981,7 @@ play('special blocks and their goal icons each have their own picture, in both l
       const look = e => getComputedStyle(e).backgroundImage;
       [[0, 1, 2, 3, 4, 5].map(c => look(cellAt(1, c))).concat([0, 1].map(c => look(cellAt(0, c).querySelector('.target')))), [...document.querySelectorAll('.obj-chip .pip')].map(look)]`);
     for (const list of seen) {
-      assert.ok(list.every(x => x.startsWith('url("data:image/svg+xml')), JSON.stringify(list.map(x => x.slice(0, 40))));
+      assert.ok(list.every(x => /^url\("(data:image\/svg|blob:)/.test(x)), JSON.stringify(list.map(x => x.slice(0, 40))));
       assert.strictEqual(new Set(list).size, list.length);
     }
     const sizes = await page.evaluate(list => Promise.all(list.map(u => new Promise(done => { const i = new Image(); i.onload = () => done(true); i.onerror = () => done(false); i.src = u.slice(5, -2); }))), seen.flat());

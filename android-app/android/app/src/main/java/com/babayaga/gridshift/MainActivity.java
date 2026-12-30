@@ -39,7 +39,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        SplashScreen.installSplashScreen(this);
+        // Hand over at once: Android's own ending slides the app up into place, which made the logo jump.
+        SplashScreen.installSplashScreen(this).setOnExitAnimationListener(splash -> splash.remove());
         registerPlugin(GameStorePlugin.class);
         registerPlugin(GoogleSignInPlugin.class);
         super.onCreate(savedInstanceState);

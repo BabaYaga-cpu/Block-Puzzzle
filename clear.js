@@ -228,6 +228,9 @@ function playStarSound(ctx, out, id, i) {
    own pixels. power 1 to 5 is how big the clear is. */
 const burst = { canvas: null, g: null, live: [], running: false };
 function prepareBurst(layer) {
+  // Measuring takes a layout, so only when the screen changed.
+  const screen = innerWidth + "x" + innerHeight + "x" + devicePixelRatio;
+  if (burst.screen === screen && burst.w && burst.canvas.parentElement === layer) return true;
   const w = layer.clientWidth, h = layer.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   if (!burst.canvas) {
     const canvas = document.createElement("canvas");
@@ -243,7 +246,7 @@ function prepareBurst(layer) {
     c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
     c.style.width = w + "px"; c.style.height = h + "px";
   }
-  burst.scale = dpr; burst.w = w; burst.h = h;
+  burst.scale = dpr; burst.w = w; burst.h = h; burst.screen = screen;
   return true;
 }
 // What the special blocks break into: colours, and a shape for the pieces.
@@ -260,10 +263,28 @@ function burstTiles(layer, tiles, power, more) {
       s: size * (.13 + Math.random() * .17), born: t.delay / 1000 + .07, life: .42 + Math.random() * .3, color: ink ? t.color : DEBRIS[t.kind]?.[i % 3] || (i === 0 ? "#fff" : t.color), kind: t.kind });
   }
   const first = tiles.reduce((a, b) => b.delay < a.delay ? b : a);
+  const hits = tiles.filter(t => t.chips);
   const whole = tiles.filter(t => !t.chips).map(t => ink || !SWELL[t.kind] ? t : { ...t, color: SWELL[t.kind] });
-  burst.live.push({ tiles: whole, lines, bits, color, ink, power, size, x: first.x + size / 2, y: first.y + size / 2,
+  burst.live.push({ tiles: whole, hits, lines, bits, color, ink, power, size, x: first.x + size / 2, y: first.y + size / 2,
     start: performance.now(), last: Math.max(...bits.map(b => b.born + b.life)) });
   if (!burst.running) { burst.running = true; requestAnimationFrame(drawBursts); }
+}
+/* Collected goals fly to the goal bar. flights: {art, x, y, tx, ty, delay ms}; art is a name for blockPicture(). */
+function flyTiles(layer, flights) {
+  if (!prepareBurst(layer)) return;
+  burst.live.push({ flights, ink: document.body.classList.contains("minimalist"), start: performance.now(), last: Math.max(...flights.map(f => f.delay)) / 1000 + .76 });
+  if (!burst.running) { burst.running = true; requestAnimationFrame(drawBursts); }
+}
+function drawFlights(g, b, t) {
+  for (const f of b.flights) {
+    const k = (t - f.delay / 1000) / .76, picture = window.blockPicture?.(f.art, b.ink);
+    if (k < 0 || k >= 1 || !picture) continue;
+    const ease = q => q < .5 ? 2 * q * q : 1 - Math.pow(2 - 2 * q, 2) / 2, up = ease(Math.min(1, k / .25)), on = ease(Math.max(0, (k - .25) / .75));
+    const x0 = f.x + (f.tx - f.x) * .18, y0 = f.y - 32, size = 26 * (1 + .3 * up - .85 * on);
+    const x = on ? x0 + (f.tx - x0) * on : f.x + (x0 - f.x) * up, y = on ? y0 + (f.ty - y0) * on : f.y + (y0 - f.y) * up;
+    g.globalAlpha = 1 - .75 * on;
+    g.drawImage(picture, x - size / 2, y - size / 2, size, size);
+  }
 }
 function drawBursts(now) {
   const g = burst.g;
@@ -271,7 +292,7 @@ function drawBursts(now) {
   g.globalAlpha = 1;
   g.clearRect(0, 0, burst.w, burst.h);
   burst.live = burst.live.filter(b => now - b.start < b.last * 1000);
-  for (const b of burst.live) drawBurst(g, b, Math.max(0, now - b.start) / 1000);
+  for (const b of burst.live) (b.flights ? drawFlights : drawBurst)(g, b, Math.max(0, now - b.start) / 1000);
   g.globalAlpha = 1;
   if (burst.live.length) requestAnimationFrame(drawBursts); else burst.running = false;
 }
@@ -290,6 +311,13 @@ function drawBurst(g, b, t) {
     tile(-size / 2, -size / 2, size, size * .2, c.color);
     if (!b.ink) { g.globalAlpha = Math.min(.9, k / .35); tile(-size / 2, -size / 2, size, size * .2, "#fff"); }
     g.restore();
+  }
+  // ice that holds: a quick white flash
+  for (const c of b.hits) {
+    const k = (t - c.delay / 1000) / .3;
+    if (k < 0 || k >= 1) continue;
+    g.globalAlpha = .85 * (1 - k);
+    tile(c.x, c.y, b.size, b.size * .22, "#fff");
   }
   // beam: a bright bar with a soft edge that thins out
   const k = t / .46;
