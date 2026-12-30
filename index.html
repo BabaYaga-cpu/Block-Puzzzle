@@ -1,25 +1,8 @@
 
 <!--
-  GRIDSHIFT — FEEL TEST PROTOTYPE (Relax Mode)
-  ------------------------------------------------
-  Its job is to answer:
-    1. Does placing pieces feel good? (drag + snap)
-    2. Does a board objective create a "hmm, let me think" moment?
-    3. Does the coin / streak / shop loop feel rewarding?
-
-  What's IN:  8x8 grid · three-piece tray · drag-and-drop · row/column
-              clears · relax mode · one objective · coins · STREAK
-              MULTIPLIER · SKIN SHOP (block colors + backgrounds) ·
-              SESSION STATS readout for tuning the earn rate.
-  What's OUT: other modes, gauntlet, real progression, persistence
-              (owned skins reset on reload — fine for a feel test).
-
-  Everything is in this one file on purpose — read it top to bottom.
-  The game LOGIC (pieces, placement, clears, scoring, skins) is plain
-  JS and will survive a port to Phaser / React Native later.
-
-  Tweak these first to change the feel:  GRID_SIZE, PIECES, the COIN_*
-  values, STREAK_* values, and the SKINS list with their prices.
+  GRIDSHIFT — block puzzle game (web page inside the Android app).
+  Version, test/release switch and ad unit IDs: build-config.js
+  Ads: bpads.js · Purchases: bpiap.js
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -2416,6 +2399,7 @@ setTimeout(window.dismissBrandSplash, 2500);
     </div>
   </div>
 
+<script src="build-config.js"></script>
 <script>
 "use strict";
 
@@ -2449,7 +2433,7 @@ function icon(name, cls) {
   return '<svg class="icon' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' +
     (ICON_PATHS[name] || "") + "</svg>";
 }
-const BUILD = "1.0.32 (33) · Internal test";
+const BUILD = window.GRIDSHIFT_CONFIG.label;
 
 /* =====================================================================
    SECTION INDEX  (search a title to jump to it — no line numbers, so it

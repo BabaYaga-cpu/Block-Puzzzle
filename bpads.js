@@ -1,4 +1,4 @@
-/* GridShift advertising gate. Google TEST units only.
+/* GridShift advertising gate. Units and test mode come from build-config.js.
  * Under-18/unknown: no UMP or Mobile Ads calls. Adults: fresh UMP check on
  * every launch, then initialization, then non-personalized General ads.
  * Age bracket stays on this device; never uploaded to the game server.
@@ -9,7 +9,8 @@
   var AdMob = plugins && plugins.AdMob;
   if (!AdMob) return;
   var KEY = 'gridshift_ad_audience_v1';
-  var UNITS = {rewarded:'ca-app-pub-3940256099942544/5224354917',interstitial:'ca-app-pub-3940256099942544/1033173712'};
+  var ADS = window.GRIDSHIFT_CONFIG.ads;
+  var UNITS = ADS.units, TESTING = ADS.testing; // An empty unit keeps that ad type off.
   var S = {allowed:false, stopped:false, checking:false, ready:{rewarded:false,interstitial:false}, loading:{rewarded:false,interstitial:false}, timers:{}, resolve:null, gotReward:false, showing:false, privacy:'UNKNOWN', status:'Ads are off until privacy checks finish.'};
   var serverVerification = null;
   async function verificationMode() {
@@ -49,10 +50,10 @@
   function allowed() { return S.allowed&&!S.stopped&&audience()==='adult'; }
   function retry(type) {if(!allowed()||S.timers[type])return;S.timers[type]=setTimeout(function(){S.timers[type]=null;load(type);},30000);}
   function load(type) {
-    if(!allowed()||S.loading[type]||S.ready[type])return;
+    if(!UNITS[type]||!allowed()||S.loading[type]||S.ready[type])return;
     S.loading[type]=true;
     var method=type==='rewarded'?'prepareRewardVideoAd':'prepareInterstitial';
-    AdMob[method]({adId:UNITS[type],npa:true,isTesting:true,immersiveMode:true}).catch(function(){S.loading[type]=false;retry(type);});
+    AdMob[method]({adId:UNITS[type],npa:true,isTesting:TESTING,immersiveMode:true}).catch(function(){S.loading[type]=false;retry(type);});
   }
   async function listeners() {
     var events = {
@@ -81,9 +82,9 @@
       if(S.stopped||info.canRequestAds!==true){setStatus('Ads remain off because the privacy check did not allow requests.');return;}
       await listeners();
       if(S.stopped)return;
-      await AdMob.initialize({tagForChildDirectedTreatment:false,tagForUnderAgeOfConsent:false,maxAdContentRating:'General',initializeForTesting:true});
+      await AdMob.initialize({tagForChildDirectedTreatment:false,tagForUnderAgeOfConsent:false,maxAdContentRating:'General',initializeForTesting:TESTING||ADS.testDevices.length>0,testingDevices:ADS.testDevices});
       if(S.stopped)return;
-      S.allowed=true;setStatus('Non-personalized test ads enabled.');
+      S.allowed=true;setStatus(TESTING?'Non-personalized test ads enabled.':'Non-personalized ads enabled.');
       await verificationMode();
       load('rewarded');load('interstitial');
     } catch (_) {stop('Ads are off: privacy services could not be reached. Try again next time you open the game.');}
@@ -120,7 +121,7 @@
           if(intent.redeemed){S.showing=false;load('rewarded');if(typeof window.netResume==='function')window.netResume();return false;}
           token=intent.token;
           if(!allowed())throw new Error('Ads disabled');
-          await AdMob.prepareRewardVideoAd({adId:UNITS.rewarded,npa:true,isTesting:true,immersiveMode:true,ssv:{customData:token}});
+          await AdMob.prepareRewardVideoAd({adId:UNITS.rewarded,npa:true,isTesting:TESTING,immersiveMode:true,ssv:{customData:token}});
           if(!allowed())throw new Error('Ads disabled');
           S.ready.rewarded=false;
         }catch(_){S.showing=false;S.ready.rewarded=false;load('rewarded');return false;}
