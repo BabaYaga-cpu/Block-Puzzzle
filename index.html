@@ -2237,7 +2237,7 @@ setTimeout(window.dismissBrandSplash, 2500);
         <h2>This Session</h2>
         <button class="close" aria-label="Close" data-close="summary-scrim">&times;</button>
       </div>
-      <p class="modal-sub">Live tuning data — this is how we set skin prices against the real earn rate.</p>
+      <p class="modal-sub">Your numbers since you opened the game.</p>
       <div id="summary-body"></div>
     </div>
   </div>
@@ -2250,7 +2250,7 @@ setTimeout(window.dismissBrandSplash, 2500);
         <button class="close" aria-label="Close" data-close="settings-scrim">&times;</button>
       </div>
       <div class="focus-nav"><div class="focus-balance" id="focus-balance"></div><button class="modal-btn primary" id="focus-resume">Back to game</button><button class="modal-btn secondary" id="focus-home">Home</button><button class="modal-btn secondary" id="focus-shop">Shop</button><button class="modal-btn secondary" id="focus-stats">Session stats</button></div>
-      <div class="set-row"><div><div class="set-name">Focus layout</div><div class="set-sub">Switch off to compare with Paper &amp; Ink</div></div><button class="toggle" id="set-focus" role="switch" aria-label="Focus layout"><span class="knob"></span></button></div>
+      <div class="set-row"><div><div class="set-name">Focus layout</div><div class="set-sub">One clean screen with a bigger board</div></div><button class="toggle" id="set-focus" role="switch" aria-label="Focus layout"><span class="knob"></span></button></div>
       <div class="set-row">
         <div><div class="set-name">Sound effects</div><div class="set-sub">Placements, clears, wins</div></div>
         <button class="toggle" id="set-sound" role="switch" aria-checked="true"><span class="knob"></span></button>
@@ -2433,7 +2433,7 @@ function icon(name, cls) {
   return '<svg class="icon' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' +
     (ICON_PATHS[name] || "") + "</svg>";
 }
-const BUILD = window.GRIDSHIFT_CONFIG.label;
+const BUILD = (window.GRIDSHIFT_CONFIG || {}).label || "development";
 
 /* =====================================================================
    SECTION INDEX  (search a title to jump to it — no line numbers, so it
@@ -2729,12 +2729,13 @@ function migrateSave(s) {
   return s;
 }
 function loadSave() {
+  let raw = null;
+  try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  if (!raw) return defaultSave();
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return defaultSave();
     const s = migrateSave(JSON.parse(raw));
     const d = defaultSave();
-    return {
+    return cleanSave({
       ...d, ...s,
       equipped: { ...d.equipped, ...s.equipped },
       daily:    { ...d.daily,    ...s.daily },
@@ -2743,10 +2744,33 @@ function loadSave() {
       touch:    { ...d.touch,    ...(s.touch || {}) },
       settings: { ...d.settings, ...(s.settings || {}) },
       dailyRun: { ...d.dailyRun, ...(s.dailyRun || {}) },
-    };
+    }, d);
   } catch (e) {
-    return defaultSave();            // corrupt save -> fresh start, never crash
+    // Unreadable save: clear it so the IndexedDB backup is restored below.
+    try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+    return defaultSave();
   }
+}
+/* A damaged or hand-edited save must never stop the game from opening. */
+function cleanSave(s, d) {
+  const isMap = v => !!v && typeof v === "object" && !Array.isArray(v);
+  const count = (v, min) => Number.isFinite(v) ? Math.max(min, Math.floor(v)) : min;
+  s.coins = count(s.coins, 0);
+  s.currentLevel = count(s.currentLevel, 1);
+  s.gauntletBest = count(s.gauntletBest, 0);
+  s.owned = Array.isArray(s.owned) ? [...new Set([...d.owned, ...s.owned.filter(id => typeof id === "string")])] : d.owned;
+  for (const key of ["levelResults", "difficultyResults", "chests", "parked"]) if (!isMap(s[key])) s[key] = {};
+  for (const kind in d.equipped) if (!findSkin(s.equipped[kind])) s.equipped[kind] = d.equipped[kind];
+  for (const id in d.items) s.items[id] = count(s.items[id], 0);
+  if (!validSession(s.session)) s.session = null;
+  for (const kind in s.parked) if (!validSession(s.parked[kind])) delete s.parked[kind];
+  return s;
+}
+function validSession(v) {
+  return !!v && ["journey", "relax", "gauntlet"].includes(v.mode) &&
+    Array.isArray(v.grid) && v.grid.length === GRID_SIZE && v.grid.every(row => Array.isArray(row) && row.length === GRID_SIZE) &&
+    Array.isArray(v.tray) && [...v.tray, v.held].every(p => !p || (p.shape && Array.isArray(p.shape.cells))) &&
+    (v.mode !== "journey" || (!!v.level && Array.isArray(v.level.objectives) && Array.isArray(v.objectives)));
 }
 const P = loadSave();
 // One-time introduction of the new design; subsequent choices remain saved.
@@ -2768,18 +2792,26 @@ function idbOpen() {
 function idbBackup(json) {
   if (typeof indexedDB === "undefined") return;
   idbOpen().then(db => {
-    db.transaction("kv", "readwrite").objectStore("kv").put(json, SAVE_KEY);
+    const kv = db.transaction("kv", "readwrite").objectStore("kv");
+    kv.put(json, SAVE_KEY);
+    // The key that identifies this player to the server: without it a restored
+    // phone would become a new account and lose its purchases.
+    const deviceKey = localStorage.getItem("bp_device_key");
+    if (deviceKey) kv.put(deviceKey, "bp_device_key");
   }).catch(() => {});
 }
 function idbRestoreIfNeeded() {
   if (typeof indexedDB === "undefined") return;
   try { if (localStorage.getItem(SAVE_KEY)) return; } catch (e) { return; }
   idbOpen().then(db => {
-    const rq = db.transaction("kv").objectStore("kv").get(SAVE_KEY);
+    const kv = db.transaction("kv").objectStore("kv");
+    const key = kv.get("bp_device_key"), rq = kv.get(SAVE_KEY);
     rq.onsuccess = () => {
       if (!rq.result) return;
       try {
         localStorage.setItem(SAVE_KEY, rq.result);
+        if (key.result) { localStorage.setItem("bp_device_key", key.result); localStorage.removeItem("bp_refresh"); }
+        restoringBackup = true;
         location.reload();               // boot again with the restored save
       } catch (e) { /* storage unwritable — nothing we can do */ }
     };
@@ -2787,7 +2819,10 @@ function idbRestoreIfNeeded() {
 }
 
 let idbTimer = null;
+let restoringBackup = false;             // reloading: don't write over the restored save
 function persist() {
+  if (restoringBackup) return;
+  P.unsent = { earn: NET.pendingEarn, run: runCoinsEarned };   // survives closing the app
   P.coins = coins;
   P.owned = [...ownedSkins];
   P.equipped = { blocks: equipped.blocks, bg: equipped.bg, orbs: equipped.orbs };
@@ -3094,7 +3129,8 @@ function bindUI() {
     let backdropPress = false;
     scrim.addEventListener("pointerdown", e => { backdropPress = e.target === scrim; });
     scrim.addEventListener("click", e => {
-      if ((e.target === scrim && backdropPress) || e.target.dataset.close) {
+      // Results and "Welcome back" need an answer: closing them left a dead board.
+      if ((e.target === scrim && backdropPress && scrim.id !== "end-scrim") || e.target.dataset.close) {
         if (scrim.id === "intro-scrim") closeLevelIntro();
         else scrim.classList.remove("open");
       }
@@ -3348,6 +3384,12 @@ function dealTray() {
   while (mode !== "gauntlet" && !trayHasMove() && safety++ < 20) {
     tray = [dealPiece(), dealPiece(), dealPiece()];
   }
+  // Twenty unlucky deals in a row: hand over a piece that does fit, if any does.
+  if (mode !== "gauntlet" && !trayHasMove()) {
+    const fits = PIECES.filter(shape => pieceFits({ shape }));
+    if (fits.length) tray[(Math.random() * 3) | 0] = {
+      id: ++pieceId, shape: fits[(Math.random() * fits.length) | 0], color: COLORS[(Math.random() * COLORS.length) | 0] };
+  }
   // PITY RULE: on a crowded board, never serve three big awkward pieces
   // at once — swap one for a forgiving shape so there is a better fighting
   // chance. Fires rarely; kills the worst "nothing fits" frustration.
@@ -3355,10 +3397,28 @@ function dealTray() {
   if (fill >= 0.45 && !tray.some(p => p && p.shape.w >= ONBOARDING_MIN_WEIGHT)) {
     const forgiving = PIECES.filter(p => p.w >= ONBOARDING_MIN_WEIGHT && !p.name.startsWith("cornS"));
     const fitting = forgiving.filter(shape => pieceFits({ shape }));
-    const candidates = fitting.length ? fitting : forgiving;
-    const shape = candidates[(Math.random() * candidates.length) | 0];
-    tray[(Math.random() * 3) | 0] =
+    const shape = fitting[(Math.random() * fitting.length) | 0];
+    if (shape) tray[(Math.random() * 3) | 0] =
       { id: ++pieceId, shape, color: COLORS[(Math.random() * COLORS.length) | 0] };
+  }
+}
+
+/* Only 1- and 2-cell gaps left, so no piece can ever fit: open a 3x3 space.
+   Ice, crates and gems stay, because they are objectives. */
+function makeRoom() {
+  const areas = [];
+  for (let r = 0; r <= GRID_SIZE - 3; r++) for (let c = 0; c <= GRID_SIZE - 3; c++) {
+    const cells = [];
+    for (let i = 0; i < 9; i++) {
+      const y = r + Math.floor(i / 3), x = c + i % 3, key = y + "," + x;
+      if (!iceHP[key] && !crateCells[key] && !gemCells[key]) cells.push([y, x]);
+    }
+    areas.push({ cells, order: cells.length + Math.random() });
+  }
+  areas.sort((a, b) => b.order - a.order);
+  for (const area of areas) {
+    for (const [r, c] of area.cells) grid[r][c] = null;
+    if (PIECES.some(shape => pieceFits({ shape }))) return;
   }
 }
 
@@ -3675,6 +3735,21 @@ function flyCollectedObjectives(keys, rows, cols, powerup) {
   }
 }
 
+/* The board change that waits for a clear animation. The next piece can be
+   picked up meanwhile; dropping it, or leaving the level, finishes the clear at once. */
+let pendingClear = null;
+function finishClear() {
+  if (!pendingClear) return;
+  const { finish, timer } = pendingClear;
+  pendingClear = null;
+  clearTimeout(timer);
+  finish();
+  if (drag && drag.lastPoint) { drag.lastR = null; updateDragPosition(drag.lastPoint); }   // the board under it changed
+}
+function finishClearIn(ms, finish) {
+  pendingClear = { finish, timer: setTimeout(finishClear, ms) };
+}
+
 /* animate + remove cleared lines, then score */
 function clearLines(rows, cols, originCells, surgedClear) {
   busy = true;
@@ -3722,7 +3797,7 @@ function clearLines(rows, cols, originCells, surgedClear) {
     toast("x" + (mult % 1 === 0 ? mult : mult.toFixed(1)) + " streak");
   }
 
-  setTimeout(() => {
+  finishClearIn(430, () => {
     // Wipe cleared cells from the model AND strip transient classes.
     // ICE: each clear "hits" ice once — the first hit cracks it (the
     // cell SURVIVES, still filled), the second breaks it and frees it.
@@ -3815,11 +3890,11 @@ function clearLines(rows, cols, originCells, surgedClear) {
       if (boardEmpty) onboardingLeft = ONBOARDING_LENGTH;
     }
     afterTurn();
-  }, 430);
+  });
 }
 
 /* runs after every placement (and after clears resolve) */
-function afterTurn() {
+function afterTurn(placed = true) {
   const allPlaced = tray.every(p => p === null);
   if (allPlaced) {
     dealTray();                       // full set used -> deal the next three
@@ -3829,7 +3904,7 @@ function afterTurn() {
     if (!levelDone) {
       // boss pressure lands AFTER the turn resolves (same rule as gauntlet):
       // it can add difficulty, never interact with the clear you just earned
-      if (level && level.type === "boss") bossTickFn();
+      if (placed && level && level.type === "boss") bossTickFn();   // Hold is not a move
       if (movesLeft !== null && movesLeft <= 0) {
         render();
         levelFail("Out of moves");
@@ -3854,10 +3929,10 @@ function afterTurn() {
       gauntletOver();
       return;
     }
-  } else if (!allPlaced && !trayHasMove()) {
+  } else if (!trayHasMove()) {
     // relax mode: gentle redeal, no punishment, no game over
-    toast("No room — fresh pieces");
-    dealTray();
+    if (!allPlaced) { toast("No room — fresh pieces"); dealTray(); }
+    if (!trayHasMove()) { makeRoom(); dealTray(); toast("Board full — cleared some space"); }
   }
   render();
   saveSnapshot();          // every resolved turn is a resume point
@@ -3866,7 +3941,9 @@ function afterTurn() {
 /* =====================================================================
    COINS / TOAST
    ===================================================================== */
-function awardCoins(n) {
+/* `reported`: this amount goes to the server as an event of its own (level
+   reward, chest...), so it must not be counted as in-run earnings too. */
+function awardCoins(n, reported) {
   // MODE_MULT is the per-mode flat multiplier (Relax=1). Applying it here
   // means every coin source — tidy, line, combo, objective — respects the
   // mode automatically, with no caller needing to know about it.
@@ -3882,7 +3959,8 @@ function awardCoins(n) {
   P.totals.coinsEarned += gained;
   // NET: journey earnings are granted server-side at level end; relax /
   // gauntlet earnings batch-flush as capped run-earnings events
-  if (mode === "journey") runCoinsEarned += gained;
+  if (reported) { /* nothing more to send */ }
+  else if (mode === "journey") runCoinsEarned += gained;
   else netAccrueEarnings(gained);
   persist();
 }
@@ -4036,8 +4114,10 @@ function buildPieceEl(piece) {
 let drag = null;  // { piece, grabDR, grabDC, floatEl, liftPx }
 
 function startDrag(e, piece, pieceEl) {
-  if (busy || drag || e.isPrimary === false || (e.button !== undefined && e.button !== 0)) return;
+  if ((busy && !pendingClear) || e.isPrimary === false || (e.button !== undefined && e.button !== 0)) return;
+  if (drag) cancelDrag();          // its finger is gone, or this would not be the primary pointer
   e.preventDefault();
+  if (armedPowerup) finishClear();
 
   // ROTATE power-up armed: this tap rotates the piece instead of dragging
   if (armedPowerup === "rotate") {
@@ -4149,6 +4229,9 @@ function startDrag(e, piece, pieceEl) {
   drag.pointerId = e.pointerId;
   updateDragPosition(e); // position immediately
 }
+function cancelDrag() {
+  if (drag) onDragEnd({ type: "pointercancel", pointerId: drag.pointerId });
+}
 function blockTouchScroll(e) { e.preventDefault(); }
 
 // A small dead band stops subpixel hand jitter from flipping the target cell.
@@ -4171,6 +4254,7 @@ function onDragMove(e) {
 function updateDragPosition(e) {
   if (!drag || (drag.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
   const { piece, grabDR, grabDC, floatEl, cs, gap, liftPx, isTouch } = drag;
+  drag.lastPoint = { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId };
   const br = drag.boardRect;   // cached at grab — no layout work per frame
 
   // INPUT AMPLIFICATION: piecePos = dragStart + (finger - dragStart) * mult
@@ -4347,6 +4431,7 @@ function paintGhost(shape, originR, originC, color) {
 function onDragEnd(e) {
   if (!drag || (e && drag.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
   if (drag.moveFrame != null) cancelAnimationFrame(drag.moveFrame);
+  if (e && e.type === "pointerup") finishClear();
   // Flush the actual release point before committing; never use a queued frame.
   if (e && e.type === "pointerup") updateDragPosition(e);
   const { piece, pieceEl, floatEl, originR, originC, source, overHold, canHold, trayScale, trayTarget } = drag;
@@ -4392,7 +4477,8 @@ function onDragEnd(e) {
     } catch (_) { finish(); }
   };
 
-  if (e && e.type === "pointercancel") { returnToTray(); return; }
+  if (held !== piece && !tray.includes(piece)) { floatEl.remove(); render(); return; }   // a fresh tray replaced it
+  if ((e && e.type === "pointercancel") || busy || levelDone) { returnToTray(); return; }
 
   if (source === "hold" && Number.isInteger(trayTarget) && trayTarget >= 0 && trayTarget < tray.length && !tray[trayTarget]) {
     tray[trayTarget] = piece;
@@ -4421,7 +4507,7 @@ function onDragEnd(e) {
       if (prevHeld) toast("Swapped with hold");
       // store of the last tray piece -> tray all-null -> afterTurn redeals;
       // swap keeps the tray full. afterTurn re-checks fit either way.
-      afterTurn();
+      afterTurn(false);
       saveSnapshot();
       return;
     } else {
@@ -4505,16 +4591,17 @@ function buySkin(id) {
   const s = findSkin(id);
   if (!s || ownedSkins.has(id) || coins < s.cost) return;
   if (s.unlockLevel && P.currentLevel < s.unlockLevel) return;  // level-gated
+  netReportEarnings();      // the server must know these coins before it can charge them
   coins -= s.cost;
   coinCount.textContent = coins;
   const mapCoins = document.getElementById("map-coin-count");
   if (mapCoins) mapCoins.textContent = coins;
   ownedSkins.add(id);
   persist();
+  netEconomy("spend", { kind: "skin", id, idemKey: idemKey(), continueIndex: 0 });
   equipSkin(id);            // auto-equip on purchase — instant payoff
   toast("Unlocked: " + s.name);
   SFX.coin();
-  netEconomy("spend", { kind: "skin", id, idemKey: idemKey(), continueIndex: 0 });
 }
 
 function equipSkin(id) {
@@ -4522,8 +4609,9 @@ function equipSkin(id) {
   if (!s || !ownedSkins.has(id)) return;
   const kind = SKINS.blocks.includes(s) ? "blocks" : SKINS.bg.includes(s) ? "bg" : "orbs";
   equipped[kind] = id;
+  P.equipPending = { ...P.equipPending, [kind]: id };   // until the server confirms it
   persist();
-  netEquip(kind, id);
+  netEquip();
   if (kind === "bg") applyBackgroundSkin();
   else if (kind === "orbs") applyOrbTheme(s);
   else applyBlockSkin();
@@ -4823,12 +4911,9 @@ function renderSummary() {
   note.style.cssText = "font-size:12px;color:var(--text-dim);margin:14px 0 0;line-height:1.5;";
   if (minsToFirst === Infinity) {
     note.textContent = "Play a bit, then reopen this — it'll estimate how long the first skin takes to earn.";
-  } else if (minsToFirst < 6) {
-    note.textContent = "First skin lands fast — generous, builds goodwill. Good if you want the loop to prove itself early.";
-  } else if (minsToFirst < 15) {
-    note.textContent = "First skin in roughly one solid session — this is the target range we discussed.";
   } else {
-    note.textContent = "First skin takes a while — might feel grindy. Consider lowering its price or raising clear rewards.";
+    note.textContent = "At this pace, the cheapest new look takes about " +
+      (minsToFirst < 1 ? "a minute" : Math.ceil(minsToFirst) + " minutes") + " of play.";
   }
   summaryBody.appendChild(note);
 
@@ -5048,6 +5133,7 @@ function startLevel(n, difficulty = P.journeyDifficulty) {
 
 /* start ANY spec — used by the journey map AND the daily challenge */
 function startLevelSpec(spec) {
+  finishClear();
   returnToResults = false;
   openingTraysLeft = 3;
   mode = "journey";
@@ -5060,7 +5146,7 @@ function startLevelSpec(spec) {
   ADS.usedContinueThisAttempt = false;
   disarmPowerup();
   levelScore = 0;
-  runCoinsEarned = 0;
+  netReportEarnings();               // coins from an attempt that was left unfinished
   streak = 0;
   held = null;
   targets = [];
@@ -5124,7 +5210,7 @@ function animateBoardBuild() {
       el.classList.remove("build-in");
       el.style.animationDelay = "";
     });
-    busy = false;
+    if (!levelDone && !pendingClear) busy = false;
   }, filled.length * step + 380);
 }
 
@@ -5167,6 +5253,25 @@ function celebrateBoard() {
    ===================================================================== */
 let bossTick = 0;
 
+/* ONE PAUSED GAME PER MODE. P.session is the current one; starting another
+   mode moves it to P.parked, where its map button picks it up again. */
+function sessionKind(s) { return s.mode === "journey" && s.level && s.level.isDaily ? "daily" : s.mode; }
+function findSession(kind) {
+  if (P.session && sessionKind(P.session) === kind) return P.session;
+  return (P.parked && P.parked[kind]) || null;
+}
+function dropSession(kind) {
+  if (P.session && sessionKind(P.session) === kind) P.session = null;
+  if (P.parked) delete P.parked[kind];
+}
+function setSession(next) {
+  const kind = sessionKind(next);
+  P.parked = P.parked || {};
+  if (P.session && sessionKind(P.session) !== kind) P.parked[sessionKind(P.session)] = P.session;
+  delete P.parked[kind];
+  P.session = next;
+}
+
 function spawnPressureStone() {
   const empties = [];
   for (let r = 0; r < GRID_SIZE; r++)
@@ -5189,14 +5294,15 @@ function bossTickFn() {
 /* =====================================================================
    DAILY CHALLENGE — one seeded board for everyone, new every day
    ===================================================================== */
-function startDailyChallenge() {
-  if (P.session && P.session.mode === "journey" && P.session.level &&
-      P.session.level.isDaily && P.session.savedAt === new Date().toDateString()) {
-    restoreSnapshot(P.session);                      // today's paused daily
-    return;
-  }
+/* UTC, like the server's daily leaderboard: one day, one board, everywhere. */
+function dailySeed() {
   const now = new Date();
-  const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+  return now.getUTCFullYear() * 10000 + (now.getUTCMonth() + 1) * 100 + now.getUTCDate();
+}
+function startDailyChallenge() {
+  const seed = dailySeed();
+  const paused = findSession("daily");
+  if (paused && paused.level.seed === seed) { restoreSnapshot(paused); return; }   // today's paused daily
   const rng = mulberry32(seed >>> 0);
   const spec = LevelManager.getLevel(15 + Math.floor(rng() * 30));  // mid-band difficulty
   spec.seed = seed;      // date-seeded board: identical for every player today
@@ -5212,10 +5318,9 @@ function startDailyChallenge() {
 let gPlacements = 0, gNextStoneAt = 4;
 
 function startGauntlet() {
-  if (P.session && P.session.mode === "gauntlet") {  // paused run -> continue it
-    restoreSnapshot(P.session);
-    return;
-  }
+  const paused = findSession("gauntlet");
+  if (paused) { restoreSnapshot(paused); return; }   // paused run -> continue it
+  finishClear();
   mode = "gauntlet";
   level = null;
   movesLeft = null;
@@ -5271,10 +5376,9 @@ function gauntletOver() {
 }
 
 function startRelax() {
-  if (P.session && P.session.mode === "relax") {     // paused board -> pick it back up
-    restoreSnapshot(P.session);
-    return;
-  }
+  const paused = findSession("relax");
+  if (paused) { restoreSnapshot(paused); return; }   // paused board -> pick it back up
+  finishClear();
   mode = "relax";
   level = null;
   movesLeft = null;
@@ -5304,7 +5408,8 @@ function startRelax() {
 
 /* ---- level intro (pre-play modal: objectives, moves, tutorial tip) --- */
 function showLevelIntro(n) {
-  const savedAttempt = P.session && P.session.mode === "journey" && P.session.level && !P.session.level.isDaily && P.session.level.id === n ? P.session : null;
+  const journey = findSession("journey");
+  const savedAttempt = journey && journey.level.id === n ? journey : null;
   const spec = savedAttempt ? savedAttempt.level : journeySpec(n);
   const chosen = spec.difficulty || "legacy";
   let picker = document.getElementById("difficulty-picker");
@@ -5337,7 +5442,7 @@ function showLevelIntro(n) {
     const change = document.createElement("button");
     change.className = "modal-btn secondary";
     change.textContent = "Discard attempt & choose difficulty";
-    change.onclick = () => { P.session = null; persist(); showLevelIntro(n); };
+    change.onclick = () => { dropSession("journey"); persist(); showLevelIntro(n); };
     picker.appendChild(change);
   }
   document.getElementById("intro-title").innerHTML =
@@ -5382,11 +5487,10 @@ function showLevelIntro(n) {
   /* If THIS level has a paused attempt, entering via the map must offer
      to RESUME it — not silently rebuild the level and wipe the snapshot
      (that was exactly the "map resets my level" bug). */
-  const paused = P.session && P.session.mode === "journey" && P.session.level &&
-                 !P.session.level.isDaily && P.session.level.id === n;
-  if (paused && P.session.movesLeft !== null && P.session.movesLeft !== undefined) {
+  const paused = savedAttempt;
+  if (paused && paused.movesLeft !== null && paused.movesLeft !== undefined) {
     document.getElementById("intro-moves").textContent =
-      "In progress \u00b7 " + P.session.movesLeft + " moves left";
+      "In progress \u00b7 " + paused.movesLeft + " moves left";
   }
 
   const scrim = document.getElementById("intro-scrim");
@@ -5402,7 +5506,7 @@ function showLevelIntro(n) {
     restart.className = "modal-btn secondary";
     restart.textContent = "Restart";
     restart.onclick = () => {
-      P.session = null;                  // deliberate reset — discard the attempt
+      dropSession("journey");            // deliberate reset — discard the attempt
       scrim.classList.remove("open");
       startLevelSpec(spec);
     };
@@ -5412,7 +5516,7 @@ function showLevelIntro(n) {
     resume.textContent = "Resume";
     resume.onclick = () => {
       scrim.classList.remove("open");
-      restoreSnapshot(P.session);
+      restoreSnapshot(paused);
     };
     btns.append(restart, resume);
   } else {
@@ -5446,16 +5550,19 @@ function levelWin() {
 
   /* DAILY CHALLENGE: no map progression — pays once per day, tracks best */
   if (level.isDaily) {
-    const today = new Date().toDateString();
-    const firstToday = P.dailyRun.lastWin !== today;
-    P.dailyRun.lastWin = today;
+    const day = level.seed;                        // may be yesterday's, if finished after midnight
+    const firstToday = !(Number(P.dailyRun.lastWin) >= day);
+    if (firstToday) P.dailyRun.lastWin = day;
     P.dailyRun.bestScore = Math.max(P.dailyRun.bestScore || 0, levelScore);
     const reward = firstToday ? 150 : 25;
+    netReportEarnings();
     netEconomy("run-earnings", { mode: "daily", coins: reward, idemKey: idemKey() });
-    netEconomy("daily-run", { score: levelScore, idemKey: idemKey() });   // leaderboard entry
-    awardCoins(reward);
+    if (day === dailySeed())
+      netEconomy("daily-run", { score: levelScore, idemKey: idemKey() });   // leaderboard entry
+    awardCoins(reward, true);
     celebrateBoard();
-    setTimeout(() => showLevelEnd(true, { stars, reward, firstClear: firstToday, best: P.dailyRun.bestScore }), 750);
+    const won = level;
+    setTimeout(() => level === won && levelDone && showLevelEnd(true, { stars, reward, firstClear: firstToday, best: P.dailyRun.bestScore }), 750);
     return;
   }
 
@@ -5475,10 +5582,11 @@ function levelWin() {
   const runCoins = runCoinsEarned;                 // NET: in-run coins for the server grant
   runCoinsEarned = 0;
   netEconomy("level-complete", { level: level.id, stars, score: levelScore, runCoins, difficulty: level.difficulty || "legacy", idemKey: idemKey() });
-  awardCoins(reward);                              // optimistic; server balance adopted on reply
+  awardCoins(reward, true);                        // optimistic; server balance adopted on reply
   celebrateBoard();                                // gold wave across the board...
   setTimeout(maybePromptName, 900);                // after ~2 wins, invite a name
-  setTimeout(() =>                                 // ...then the results modal
+  const won = level;
+  setTimeout(() => level === won && levelDone &&   // ...then the results modal
     showLevelEnd(true, { stars, reward, firstClear, best: P.levelResults[level.id].highScore }), 750);
 }
 
@@ -5487,6 +5595,7 @@ function levelFail(reason) {
   SFX.fail(); haptic(50);
   busy = true;
   P.session = null;        // attempt over (acceptRescue re-snapshots if taken)
+  netReportEarnings();     // coins earned in a lost level are kept
   persist();
   /* NEAR-MISS RESCUE — if the player is >=80% done overall and can afford
      it, offer +5 moves (and a fresh tray if they were stuck) instead of a
@@ -5566,7 +5675,7 @@ function showLevelEnd(won, info) {
           dbl.remove();
           if (!window.BPAdsBridge?.requiresServerVerification?.())
             netEconomy("ad-reward", { placement: "double", level: completedLevelId, idemKey: doubleRewardKey });
-          awardCoins(info.reward);          // optimistic; server truth adopted on reply
+          awardCoins(info.reward, true);          // optimistic; server truth adopted on reply
           const num = document.getElementById("end-reward-num");
           if (num) tickUp(num, info.reward * 2, 500);
           toast("Reward doubled!");
@@ -5621,8 +5730,10 @@ function showLevelEnd(won, info) {
 const NODE_SPACING = 96;
 
 function openMap() {
-  const paused = P.session && P.session.mode === "journey" && P.session.level && !P.session.level.isDaily;
-  const nextLevel = paused ? P.session.level.id : P.currentLevel;
+  cancelDrag();
+  finishClear();
+  const paused = findSession("journey");
+  const nextLevel = paused ? paused.level.id : P.currentLevel;
   document.getElementById("journey-next").textContent = "Level " + nextLevel;
   const play = document.getElementById("journey-play");
   play.textContent = paused ? "Resume" : "Play";
@@ -5634,7 +5745,7 @@ function openMap() {
     "Level " + P.currentLevel + " · " + zoneFor(P.currentLevel).name +
     (P.gauntletBest ? " · best run " + P.gauntletBest : "");
   document.getElementById("map-daily").textContent =
-    P.dailyRun.lastWin === new Date().toDateString() ? "Daily \u2713" : "Daily";
+    Number(P.dailyRun.lastWin) >= dailySeed() ? "Daily \u2713" : "Daily";
   document.getElementById("map-screen").classList.add("open");
   document.body.classList.add("on-map");
   const cur = document.querySelector(".map-node.current");
@@ -5757,13 +5868,19 @@ function renderMap() {
       if (!ready) { toast("Earn " + CHEST_STARS + "\u2605 in " + zone.name + " to open the chest"); return; }
       P.chests[z] = true;
       const gift = 150 + z * 50;
-      const pu = POWERUPS[(Math.random() * POWERUPS.length) | 0];
-      P.items[pu.id] = (P.items[pu.id] || 0) + 1;
-      netEconomy("chest", { zone: z });   // server re-verifies stars + grants
-      awardCoins(gift);
+      const sent = netEconomy("chest", { zone: z });   // server re-verifies stars + grants
+      awardCoins(gift, true);
       document.getElementById("map-coin-count").textContent = coins;
       renderMap();
-      showChestReward(zone.name, gift, pu);   // explicit popup — no confusion
+      const show = result => {               // the server picks the power-up; offline, we do
+        const picked = result && String(result.note || "").replace("powerup:", "");
+        const pu = POWERUPS.find(p => p.id === picked) || POWERUPS[(Math.random() * POWERUPS.length) | 0];
+        P.items[pu.id] = (P.items[pu.id] || 0) + 1;
+        persist();
+        showChestReward(zone.name, gift, pu);   // explicit popup — no confusion
+      };
+      if (NET.online) Promise.race([sent, new Promise(done => setTimeout(done, 2500))]).then(show);
+      else show(null);
     });
     path.appendChild(chest);
   }
@@ -6085,9 +6202,11 @@ function armPowerup(id) {
   }
   if (id === "shuffle") {                  // instant, no targeting needed
     P.items.shuffle--;
+    netEconomy("use-item", { id: "shuffle", idemKey: idemKey() });
     persist();
     dealTray();
     render();
+    saveSnapshot();
     renderPowerupBar();
     toast("Tray shuffled");
     return;
@@ -6104,6 +6223,7 @@ function armPowerup(id) {
 function applyHammer(r, c) {
   if (!grid[r][c]) { toast("Pick a filled block"); return; }
   P.items.hammer--;
+  netEconomy("use-item", { id: "hammer", idemKey: idemKey() });
   persist();
   disarmPowerup();
   destroyCells([[r, c]]);
@@ -6120,6 +6240,7 @@ function applyBomb(r, c) {
   }
   if (cells.length === 0) { toast("Nothing to blast there"); return; }
   P.items.bomb--;
+  netEconomy("use-item", { id: "bomb", idemKey: idemKey() });
   persist();
   disarmPowerup();
   destroyCells(cells);
@@ -6142,7 +6263,7 @@ function destroyCells(cells) {
     el.classList.add("clearing");
     spawnShards(el, shardColor, 6);
   }
-  setTimeout(() => {
+  finishClearIn(430, () => {
     for (const [r, c] of cells) {
       grid[r][c] = null;
       cellAt(r, c).classList.remove("clearing");
@@ -6162,7 +6283,7 @@ function destroyCells(cells) {
     if (mode === "journey" && !levelDone && objectives.every(o => o.progress >= o.target)) {
       levelWin();
     }
-  }, 430);
+  });
 }
 
 function buyPowerup(id) {
@@ -6213,6 +6334,7 @@ function resumeAttempt() {
   if (movesLeft !== null) movesLeft += RESCUE_MOVES;
   if (!trayHasMove()) {
     dealTray();
+    if (!trayHasMove()) { makeRoom(); dealTray(); }     // a second chance must be playable
     toast("+" + RESCUE_MOVES + " moves \u00b7 fresh pieces");
   } else {
     toast("+" + RESCUE_MOVES + " moves");
@@ -6512,17 +6634,19 @@ function confettiBurst(container) {
 function saveSnapshot() {
   if (levelDone) return;
   if (mode !== "journey" && mode !== "relax" && mode !== "gauntlet") return;
-  P.session = {
+  setSession({
     mode, level, savedAt: new Date().toDateString(),
     grid, iceHP, gemCells, crateCells, targets, objectives,
     movesLeft, levelScore, streak, tray, held, objCleared,
     openingTraysLeft, onboardingLeft, gPlacements, gNextStoneAt, bossTick, rescueOffered, continuesUsed,
     surgeCharge, pieceId,
-  };
+  });
   persist();
 }
 
 function restoreSnapshot(snap) {
+  finishClear();
+  setSession(snap);
   mode = snap.mode;
   level = snap.level || null;
   grid = snap.grid;
@@ -6563,7 +6687,7 @@ function maybeOfferResume() {
   const snap = P.session;
   if (!snap || !snap.mode) return false;
   // a daily snapshot from another date is dead — discard silently
-  if (snap.level && snap.level.isDaily && snap.savedAt !== new Date().toDateString()) {
+  if (snap.level && snap.level.isDaily && snap.level.seed !== dailySeed()) {
     P.session = null;
     persist();
     return false;
@@ -6582,6 +6706,10 @@ function maybeOfferResume() {
   discard.className = "modal-btn secondary";
   discard.textContent = "Discard";
   discard.onclick = () => {
+    if (snap.mode === "gauntlet" && snap.levelScore > (P.gauntletBest || 0)) {   // the score still counts
+      P.gauntletBest = snap.levelScore;
+      netGauntlet(snap.levelScore);
+    }
     P.session = null;
     persist();
     scrim.classList.remove("open");
@@ -6630,25 +6758,31 @@ function showChestReward(zoneName, gift, pu) {
    DAILY BONUS — small login reward, once per calendar day
    ===================================================================== */
 async function claimDailyBonus() {
+  const today = new Date().toDateString(), serverDay = dailySeed();
   // NET: online -> the SERVER's clock and streak rules decide (spoof-proof)
   if (NET.online) {
+    if (P.daily.serverDay === serverDay) return;
+    P.daily.serverDay = serverDay;
     const r = await netEconomy("daily-bonus", {});
-    if (r) {
-      if (r.granted > 0) {
-        const day = r.note && r.note.indexOf("streak:") === 0 ? r.note.slice(7) : null;
-        toast("Daily bonus +" + r.granted + (day && day !== "1" ? " \u00b7 day " + day : ""));
-      }
-      return;
+    P.daily.lastClaim = today;            // the offline bonus is for days the server has not paid
+    if (r && r.granted > 0) {
+      const day = String(r.note || "").startsWith("streak:") ? Number(r.note.slice(7)) || 1 : 1;
+      P.daily.streak = day;
+      toast("Daily bonus +" + r.granted + (day > 1 ? " \u00b7 day " + day : ""));
     }
+    persist();
+    return;
   }
-  const today = new Date().toDateString();
   if (P.daily.lastClaim === today) return;
   // consecutive days build a streak: 50, 75, 100 ... capped at 200
   const yesterday = new Date(Date.now() - 864e5).toDateString();
   P.daily.streak = P.daily.lastClaim === yesterday ? (P.daily.streak || 0) + 1 : 1;
   P.daily.lastClaim = today;
   const bonus = Math.min(200, DAILY_BONUS + (P.daily.streak - 1) * 25);
-  awardCoins(bonus);
+  // The server pays one bonus on reconnect; bonuses for further offline days go up as earnings.
+  const first = !NET.queue.some(item => item.path === "daily-bonus");
+  if (first) netEconomy("daily-bonus", {});
+  awardCoins(bonus, first);
   toast("Daily bonus +" + bonus + (P.daily.streak > 1 ? " \u00b7 day " + P.daily.streak : ""));
 }
 
@@ -6856,7 +6990,8 @@ function bpIapDeliver(productId, purchaseToken) {
         if (!saved.ok) return false;
         serverSave = await saved.json();
       }
-      mergeServerSave(serverSave);
+      NET.changes++;                         // a save read before this purchase is out of date
+      if (NET.queue.length) netResync(); else mergeServerSave(serverSave);
       if (r.status === "granted") toast("Purchase complete!");
     }
     iapPending = false;
@@ -6875,16 +7010,22 @@ if (typeof window !== "undefined") window.bpIapDeliver = bpIapDeliver;
    ===================================================================== */
 function handleNativeBack() {
   const adOffer=document.querySelector(".noads-offer"); if(adOffer){adOffer.remove();return true;}
-  const productDialog=document.getElementById("product-dialog");
-  if(productDialog?.open){productDialog.close();return true;}
+  const dialog=Array.from(document.querySelectorAll("dialog[open]")).pop();
+  if(dialog){dialog.close();return true;}
   const isOpen = id => { const el = document.getElementById(id); return !!el && el.classList.contains("open"); };
   const shut = id => document.getElementById(id).classList.remove("open");
   if (isOpen("rotate-scrim")) { closeRotateChooser(); return true; }
+  if (isOpen("name-scrim")) { submitFirstName(true); return true; }
+  if (isOpen("ranks-scrim")) { shut("ranks-scrim"); return true; }
+  if (isOpen("invite-scrim")) { shut("invite-scrim"); return true; }
   if (isOpen("settings-scrim")) { shut("settings-scrim"); return true; }
   if (isOpen("shop-scrim")) { shut("shop-scrim"); return true; }
   if (isOpen("summary-scrim")) { shut("summary-scrim"); return true; }
   if (isOpen("intro-scrim")) { closeLevelIntro(); return true; }          // reveals the map beneath
   if (isOpen("end-scrim")) { shut("end-scrim"); openMap(); return true; }   // never strand a finished level
+  if (document.body.classList.contains("map-expanded") && document.body.classList.contains("on-map")) {
+    document.getElementById("focus-map-toggle").click(); return true;
+  }
   if (document.body.classList.contains("on-map")) return false;            // map is top level: minimize
   openMap();                                                                // mid-level: same as the HUD map button
   return true;
@@ -6918,7 +7059,13 @@ const NET = {
   retryMs: 5000,        // reconnect backoff (doubles to 5min cap)
   retryTimer: null,
   booting: false,
+  draining: null,       // the one send loop, while it runs
+  waiting: new Map(),   // queued event -> its caller's callback
+  changes: 0,           // counts events, to spot a save that was read too early
+  resync: false,        // the server refused something: read the save again
 };
+NET.pendingEarn = Math.max(0, Number(P.unsent && P.unsent.earn) || 0);
+runCoinsEarned = Math.max(0, Number(P.unsent && P.unsent.run) || 0);
 try {
   const queue = JSON.parse(localStorage.getItem("bp_net_queue") || "[]");
   if (Array.isArray(queue)) NET.queue = queue.filter(item => item && typeof item.path === "string" && item.body && typeof item.body === "object");
@@ -6931,26 +7078,41 @@ function netSaveQueue() {
   try { localStorage.setItem("bp_net_queue", JSON.stringify(NET.queue)); } catch (e) {}
 }
 
+/* fetch() never gives up by itself, and a hung request would stop all syncing.
+   75 s leaves room for the server's cold start. */
+async function netRequest(path, opts) {
+  const abort = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = abort && setTimeout(() => abort.abort(), 75000);
+  try { return await fetch(NET.base + path, { ...opts, ...(abort ? { signal: abort.signal } : {}) }); }
+  finally { clearTimeout(timer); }
+}
 async function netFetch(path, opts, retry) {
-  const res = await fetch(NET.base + path, {
+  const access = NET.access;
+  const res = await netRequest(path, {
     ...(opts || {}),
     headers: {
       "Content-Type": "application/json",
-      ...(NET.access ? { Authorization: "Bearer " + NET.access } : {}),
+      ...(access ? { Authorization: "Bearer " + access } : {}),
       ...((opts && opts.headers) || {}),
     },
   });
-  if (res.status === 401 && retry !== false && await netRefresh()) {
+  if (res.status === 401 && retry !== false && (NET.access !== access || await netRefresh())) {
     return netFetch(path, opts, false);
   }
   return res;
 }
 
-async function netRefresh() {
+/* Refresh tokens work once, so requests that expire together share one refresh. */
+let refreshing = null;
+function netRefresh() {
+  if (!refreshing) refreshing = refreshAccess().finally(() => { refreshing = null; });
+  return refreshing;
+}
+async function refreshAccess() {
   try {
     const refresh = localStorage.getItem("bp_refresh");
     if (!refresh) return false;
-    const res = await fetch(NET.base + "/auth/refresh", {
+    const res = await netRequest("/auth/refresh", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refreshToken: refresh }),
     });
@@ -6974,7 +7136,7 @@ async function netBoot() {
         deviceKey = idemKey() + idemKey() + idemKey();
         localStorage.setItem("bp_device_key", deviceKey);
       }
-      const res = await fetch(NET.base + "/auth/guest", {
+      const res = await netRequest("/auth/guest", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ deviceKey }),
       });
@@ -6985,18 +7147,41 @@ async function netBoot() {
       localStorage.setItem("bp_refresh", pair.refreshToken);
     }
     NET.online = true;
-    await netDrainQueue();
-    if (!NET.online) throw new Error("Queue sync incomplete");
-    const res = await netFetch("/save");
-    if (!res.ok) throw new Error("Save sync failed");
-    mergeServerSave(await netMigrateIfNeeded(await res.json()));
+    const server = await netSync(true);
+    if (server && (P.gauntletBest || 0) > (server.gauntletBest || 0)) netGauntlet(P.gauntletBest);   // an offline best
+    netEquip();
     netReferralSync();
+    if (typeof window.bpIapRetry === "function") window.bpIapRetry();   // purchases the store reported before we were online
     NET.retryMs = 5000;   // healthy: reset the backoff
   } catch (e) {
     NET.online = false;   // fully offline: identical to the pre-backend game
     scheduleNetRetry();   // ...but keep knocking (Render cold starts, flaky mobile)
   }
   NET.booting = false;
+}
+
+/* Send what is queued, then read the save. If something was earned or bought
+   while the save was on its way, it is out of date: read it again. */
+async function netSync(migrate) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await netDrainQueue();
+    if (!NET.online) throw new Error("Queue sync incomplete");
+    const seen = NET.changes;
+    const res = await netFetch("/save");
+    if (!res.ok) throw new Error("Save sync failed");
+    let server = await res.json();
+    if (migrate) server = await netMigrateIfNeeded(server);
+    if (NET.changes !== seen || NET.queue.length) continue;
+    NET.resync = false;
+    mergeServerSave(server);
+    return server;
+  }
+  return null;
+}
+function netResync() {
+  if (!NET.online) { netResume(); return; }
+  NET.resync = true;
+  netDrainQueue();
 }
 
 /* reconnect loop — the web build self-heals via page reloads; the wrapped
@@ -7006,17 +7191,18 @@ function scheduleNetRetry() {
   NET.retryTimer = setTimeout(() => {
     NET.retryTimer = null;
     NET.retryMs = Math.min(NET.retryMs * 2, 300000);
-    if (!NET.online) netBoot();
+    if (!NET.online) netBoot().then(claimDailyBonus);
   }, NET.retryMs);
   if (NET.retryTimer && NET.retryTimer.unref) NET.retryTimer.unref();  // never pins node (tests)
 }
 /* instant retry on app foreground (wired below; the wrapper resumes here) */
 function netResume() {
-  if (NET.online) return;
+  if (NET.online) { claimDailyBonus(); return; }        // the app can stay open past midnight
+  if (NET.booting) return;
   clearTimeout(NET.retryTimer);
   NET.retryTimer = null;
   NET.retryMs = 5000;
-  netBoot();
+  netBoot().then(claimDailyBonus);
 }
 if (typeof document.addEventListener === "function") {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) netResume(); });
@@ -7030,16 +7216,19 @@ if (typeof document.addEventListener === "function") {
 async function netMigrateIfNeeded(server) {
   const virgin = (server.currentLevel || 1) <= 1 &&
     (!server.levelResults || Object.keys(server.levelResults).length === 0);
+  // In-run coins go up as earnings, so they are not part of the total. The server
+  // credits only what is above its own balance.
+  const localCoins = Math.max(0, (P.coins || 0) - unsentCoins());
   const localProgress = (P.currentLevel || 1) > 1 ||
     Object.keys(P.levelResults || {}).length > 0 ||
-    (P.coins || 0) > 0 ||
+    localCoins > (Number(server.coins) || 0) ||
     (P.owned || []).length > 3;
   if (!virgin || !localProgress) return server;
   try {
     const res = await netFetch("/economy/migrate", {
       method: "POST",
       body: JSON.stringify({
-        coins: P.coins || 0,
+        coins: localCoins,
         currentLevel: P.currentLevel || 1,
         levelResults: P.levelResults || {},
         owned: P.owned || [],
@@ -7290,16 +7479,17 @@ function bindInviteUI() {
 
 /* SERVER WINS for the economy; touch/settings/session stay local. */
 function mergeServerSave(server) {
-  coins = Number(server.coins) || 0;
+  coins = (Number(server.coins) || 0) + unsentCoins();
   P.coins = coins;
   if (server.currentLevel) P.currentLevel = server.currentLevel;
   if (server.levelResults) P.levelResults = server.levelResults;
   if (Array.isArray(server.owned) && server.owned.length) {
-    P.owned = server.owned;
+    // Free skins cost nothing, so owning one locally is enough.
+    P.owned = [...new Set([...server.owned, ...[...ownedSkins].filter(id => (findSkin(id) || {}).cost === 0)])];
     ownedSkins = new Set(P.owned);
   }
   if (server.equipped) {
-    P.equipped = { ...P.equipped, ...server.equipped };
+    P.equipped = { ...P.equipped, ...server.equipped, ...P.equipPending };
     equipped = { blocks: P.equipped.blocks, bg: P.equipped.bg, orbs: P.equipped.orbs || "orbs_cosmic" };
   }
   if (server.items) P.items = { ...P.items, ...server.items };
@@ -7320,10 +7510,13 @@ function mergeServerSave(server) {
   if (document.getElementById("map-screen").classList.contains("open")) openMap();
 }
 
+/* in-run coins the player can see but the server has not been told about */
+function unsentCoins() { return NET.pendingEarn + runCoinsEarned; }
+
 /* the server's balance is the truth — adopt it whenever it answers */
 function adoptBalance(result) {
   if (!result || typeof result.coins !== "number") return;
-  coins = result.coins;
+  coins = result.coins + unsentCoins();
   P.coins = coins;
   coinCount.textContent = coins;
   const mapCoins = document.getElementById("map-coin-count");
@@ -7331,44 +7524,57 @@ function adoptBalance(result) {
   persist();
 }
 
-/* fire an economy event; offline -> queued with its idempotency key */
-async function netEconomy(path, body) {
-  if (!NET.online) {
-    NET.queue.push({ path, body });
+/* Economy events go to the server one at a time and in order, from a saved
+   queue, so closing the app or losing the connection never loses or repeats one.
+   Resolves with the server's answer, or null if it is offline or refused. */
+function netEconomy(path, body) {
+  const item = { path, body };
+  NET.queue.push(item);
+  NET.changes++;
+  netSaveQueue();
+  if (!NET.online) return Promise.resolve(null);
+  return new Promise(resolve => { NET.waiting.set(item, resolve); netDrainQueue(); });
+}
+function netDrainQueue() {
+  if (!NET.draining) NET.draining = sendQueue().finally(() => {
+    NET.draining = null;
+    if (!NET.online) return;
+    if (NET.queue.length) netDrainQueue();
+    else if (NET.resync && !NET.booting) {
+      NET.resync = false;
+      netSync().catch(netLost);
+    }
+  });
+  return NET.draining;
+}
+async function sendQueue() {
+  let balance = null;
+  while (NET.online && NET.queue.length) {
+    const item = NET.queue[0];
+    let result = null;
+    try {
+      const res = await netFetch("/economy/" + item.path, { method: "POST", body: JSON.stringify(item.body) });
+      if (res.ok) result = await res.json();
+      else if (res.status >= 500 || [401, 408, 429].includes(res.status)) throw new Error("Try again later");
+      // Any other refusal is final. Drop the event and read the true save, except
+      // for used boosts: servers without that endpoint would hand the boost back.
+      else if (item.path !== "use-item") NET.resync = true;
+    } catch (e) { netLost(); break; }
+    NET.queue.shift();
     netSaveQueue();
-    return null;
-  }
-  try {
-    const res = await netFetch("/economy/" + path, { method: "POST", body: JSON.stringify(body) });
-    if (res.status === 429 || res.status >= 500 || res.status === 401) throw new Error("Retryable economy response");
-    if (!res.ok) return null;   // permanent rejection; do not replay
-    const result = await res.json();
-    adoptBalance(result);
-    return result;
-  } catch (e) {
-    NET.online = false;
-    NET.queue.push({ path, body });
-    netSaveQueue();
-    scheduleNetRetry();
-    return null;
+    if (result && typeof result.coins === "number") balance = result;
+    // Until the queue is empty our own total is newer than the server's.
+    if (balance && !NET.queue.length) { adoptBalance(balance); balance = null; }
+    const done = NET.waiting.get(item);
+    NET.waiting.delete(item);
+    if (done) done(result);
   }
 }
-
-async function netDrainQueue() {
-  while (NET.online && NET.queue.length) {
-    const { path, body } = NET.queue[0];
-    try {
-      const res = await netFetch("/economy/" + path, { method: "POST", body: JSON.stringify(body) });
-      if (res.ok) adoptBalance(await res.json());
-      else if (res.status !== 409 && res.status !== 400) {
-        NET.online = false;
-        scheduleNetRetry();
-        break;
-      }
-      NET.queue.shift();
-      netSaveQueue();
-    } catch (e) { NET.online = false; scheduleNetRetry(); break; }
-  }
+function netLost() {
+  NET.online = false;
+  NET.waiting.forEach(done => done(null));
+  NET.waiting.clear();
+  scheduleNetRetry();
 }
 
 /* relax/gauntlet in-run coins batch up and flush (journey reports at level end) */
@@ -7377,17 +7583,38 @@ function netAccrueEarnings(gained) {
   if (NET.pendingEarn >= 120) netFlushEarnings();
 }
 function netFlushEarnings() {
+  while (NET.pendingEarn > 0) {
+    const amount = Math.min(400, NET.pendingEarn);   // the server's limit per batch
+    NET.pendingEarn -= amount;
+    netEconomy("run-earnings", { mode, coins: amount, idemKey: idemKey() });
+  }
+}
+/* everything earned so far, including inside an unfinished level */
+function netReportEarnings() {
+  NET.pendingEarn += runCoinsEarned;
+  runCoinsEarned = 0;
   if (NET.pendingEarn <= 0) return;
-  const amount = Math.min(400, NET.pendingEarn);
-  NET.pendingEarn -= amount;
-  netEconomy("run-earnings", { mode, coins: amount, idemKey: idemKey() });
+  netFlushEarnings();
+  persist();
 }
 
-/* fire-and-forget mirrors (cosmetic equip, gauntlet best, client blob) */
-function netEquip(kind, id) {
-  if (!NET.online) return;
-  netFetch("/save/equip", { method: "POST", body: JSON.stringify({ kind, id }) }).catch(() => {});
+/* tell the server which cosmetics are on; kept in P.equipPending until it agrees */
+let equipping = false;
+async function netEquip() {
+  if (!NET.online || equipping) return;
+  equipping = true;
+  try {
+    await netDrainQueue();                 // a skin must be paid for before it can be worn
+    for (const [kind, id] of Object.entries(P.equipPending || {})) {
+      const res = await netFetch("/save/equip", { method: "POST", body: JSON.stringify({ kind, id }) });
+      const refused = res.status === 400 || res.status === 404 ||
+        (res.status === 409 && (findSkin(id) || {}).cost !== 0);
+      if ((res.ok || refused) && P.equipPending[kind] === id) { delete P.equipPending[kind]; persist(); }
+    }
+  } catch (e) { /* sent again on the next connection */ }
+  finally { equipping = false; }
 }
+/* fire-and-forget mirrors (gauntlet best, client blob) */
 function netGauntlet(score) {
   if (!NET.online) return;
   netFetch("/economy/gauntlet-score", { method: "POST", body: JSON.stringify({ score }) }).catch(() => {});

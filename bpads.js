@@ -26,7 +26,7 @@
       try {
         var response=await window.netFetch('/ads/intent/'+token);
         if(response.ok && (await response.json()).redeemed) {
-          setTimeout(function(){if(typeof window.netResume==='function')window.netResume();},250);
+          setTimeout(function(){if(typeof window.netResync==='function')window.netResync();},250);
           return true;
         }
         if(response.status===404)break;
@@ -34,7 +34,7 @@
       await new Promise(function(resolve){setTimeout(resolve,2000);});
     }
     if(typeof window.toast==='function')window.toast('Reward verification is pending. Your coins will sync when confirmed.');
-    setTimeout(function(){if(typeof window.netResume==='function')window.netResume();},15000);
+    setTimeout(function(){if(typeof window.netResync==='function')window.netResync();},15000);
     return false;
   }
   function audience() { try {var v=localStorage.getItem(KEY);return ['under13','13to15','16to17','adult','unknown'].includes(v)?v:null;} catch (_) {return 'unknown';} }
@@ -118,7 +118,7 @@
           var response=await window.netFetch('/ads/intent',{method:'POST',body:JSON.stringify({level:level})});
           if(!response.ok)throw new Error('Reward intent unavailable');
           var intent=await response.json();
-          if(intent.redeemed){S.showing=false;load('rewarded');if(typeof window.netResume==='function')window.netResume();return false;}
+          if(intent.redeemed){S.showing=false;load('rewarded');if(typeof window.netResync==='function')window.netResync();return false;}
           token=intent.token;
           if(!allowed())throw new Error('Ads disabled');
           await AdMob.prepareRewardVideoAd({adId:UNITS.rewarded,npa:true,isTesting:TESTING,immersiveMode:true,ssv:{customData:token}});
