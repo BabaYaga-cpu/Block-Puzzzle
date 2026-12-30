@@ -85,7 +85,7 @@ class Server {
       case '/economy/chest':
         if (s.chests[body.zone]) return ok({ coins: s.coins, granted: 0, note: 'already_claimed' });
         s.chests[body.zone] = true; s.items.bomb++;
-        return paid('chest' + body.zone, 150 + 50 * body.zone, 'powerup:bomb');
+        return paid('chest' + body.zone, 150 + 50 * body.zone, 'powerup:' + (this.chestGift || 'bomb'));
       case '/economy/spend': {
         const cost = { blocks_candy: 450, bg_retro: 400, blocks_ukraine: 0 }[body.id];
         if (cost === undefined) return [404, {}];

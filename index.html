@@ -8,7 +8,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover" />
 
 <!-- ===== INSTALLABLE APP (PWA) — added so this runs full-screen from the home screen ===== -->
 <meta name="theme-color" content="#0f172a" />
@@ -53,7 +53,7 @@
     --mint:      #84d2bf;   /* objective glow — distinct from gold */
     --invalid:   #b56a5e;
 
-    --cell-size: 46px;      /* set by JS to match board width */
+    --cell-size: min(46px, 100vw / 9);      /* set by JS to match board width */
     --gap: 4px;
   }
 
@@ -2102,8 +2102,8 @@ body .toggle .knob{transition:transform .3s var(--spring),width .15s}
 body .toggle:active .knob{width:26px}body .toggle.on:active .knob{transform:translateX(18px)}
 body.on-map .focus-nav{display:none!important}
 body.focus-ui .focus-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 0}
-body .focus-nav .modal-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:66px;padding:8px 4px;font-size:12px;border-radius:16px}
-body .focus-nav #focus-resume{grid-column:1/-1;flex-direction:row;min-height:54px;font-size:16px}
+body .focus-nav .modal-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:66px;padding:8px 4px;font-size:12px;border-radius:10px}
+body .focus-nav #focus-resume{border-radius:16px;grid-column:1/-1;flex-direction:row;min-height:54px;font-size:16px}
 body .focus-nav #focus-restart{grid-column:auto}
 body .focus-nav #focus-restart[data-sure]{grid-column:1/-1}
 .focus-nav .icon{width:20px;height:20px}
@@ -4033,7 +4033,7 @@ function placePiece(piece, originR, originC) {
     updateSurgeHUD();
     screenFlash();
     toast("\u26a1 OVERDRIVE!");
-    SFX.surge(); haptic("crash");
+    SFX.surge();
   }
 
   // --- PLACEMENT COINS -------------------------------------------------
@@ -4191,7 +4191,7 @@ function clearLines(rows, cols, originCells, surgedClear) {
   flyCollectedObjectives(toClear, rows, cols, false);
 
   // ALL clear visuals route through one entry point — see CLEAR EFFECTS
-  triggerClearEffects(rows.length + cols.length, toClear, originCells, rows, cols);
+  triggerClearEffects(rows.length + cols.length, toClear, originCells, rows, cols, surgedClear);
 
   const lines = rows.length + cols.length;
   stats.linesCleared += lines;
@@ -5549,6 +5549,20 @@ function startLevel(n, difficulty = P.journeyDifficulty) {
 }
 
 /* start ANY spec — used by the journey map AND the daily challenge */
+/* A crowded board does not always have room for every gem, ice block and crate of the
+   spec, so the goals are what is really on it. */
+function goalsOnBoard(spec, placed) {
+  const count = { ice: placed.placedIce, gems: placed.placedGems, crates: placed.placedCrates };
+  return spec.objectives.filter(o => count[o.kind] !== 0).map(o => ({ ...o, target: count[o.kind] ?? o.target }));
+}
+/* The same board without playing it, for the level's intro. */
+function previewLevel(spec) {
+  const live = [grid, iceHP, gemCells, crateCells];
+  const goals = goalsOnBoard(spec, buildLevelBoard(spec));
+  const blocks = grid.flat().filter(color => color === STONE_COLOR || color === GEM_BLOCK_COLOR).length;
+  [grid, iceHP, gemCells, crateCells] = live;
+  return { goals, blocks };
+}
 function startLevelSpec(spec) {
   hideToast();
   finishClear();
@@ -5567,23 +5581,7 @@ function startLevelSpec(spec) {
   streak = 0; combo = comboChances = 0;
   held = null;
   targets = [];
-  objectives = spec.objectives.map(o => ({ ...o }));
-  const placed = buildLevelBoard(spec);
-  const iObj = objectives.find(o => o.kind === "ice");
-  if (iObj) {
-    if (placed.placedIce === 0) objectives = objectives.filter(o => o.kind !== "ice");
-    else iObj.target = placed.placedIce;   // must break exactly the ice on the board
-  }
-  const gObj = objectives.find(o => o.kind === "gems");
-  if (gObj) {
-    if (placed.placedGems === 0) objectives = objectives.filter(o => o.kind !== "gems");
-    else gObj.target = placed.placedGems;  // must collect exactly the gems on the board
-  }
-  const cObj = objectives.find(o => o.kind === "crates");
-  if (cObj) {
-    if (placed.placedCrates === 0) objectives = objectives.filter(o => o.kind !== "crates");
-    else cObj.target = placed.placedCrates; // must break exactly the crates on the board
-  }
+  objectives = goalsOnBoard(spec, buildLevelBoard(spec));
   movesLeft = spec.moveLimit;        // null = no limit (pre-intro levels)
   rotatesLeft = levelRotates(spec);
   renderPowerupBar();
@@ -6025,7 +6023,8 @@ function showLevelIntro(n) {
 
   const list = document.getElementById("intro-objs");
   list.innerHTML = "";
-  for (const o of spec.objectives) {
+  const { goals, blocks } = previewLevel(spec);
+  for (const o of goals) {
     const meta = OBJ_META[o.kind];
     const el = document.createElement("div");
     el.className = "intro-obj";
@@ -6040,7 +6039,7 @@ function showLevelIntro(n) {
     el.style.opacity = ".7";
     el.innerHTML =
       `<div class="pip" style="background-image:var(--art-stone)"></div>` +
-      `<span>Blocks already on the board</span><span class="count">${spec.patternCells}</span>`;
+      `<span>Blocks already on the board</span><span class="count">${blocks}</span>`;
     list.appendChild(el);
   }
   if (spec.stoneCount > 0) {
@@ -6049,7 +6048,7 @@ function showLevelIntro(n) {
     el.style.opacity = ".7";
     el.innerHTML =
       `<div class="pip" style="background-image:var(--art-stone)"></div>` +
-      `<span>Stone blocks on the board</span><span class="count">${spec.stoneCount}</span>`;
+      `<span>Stone blocks on the board</span><span class="count">${blocks}</span>`;
     list.appendChild(el);
   }
 
@@ -7076,6 +7075,7 @@ const HAPTICS = {
   line1:  [[24, 60, 70], [45, 30]],
   line2:  [[24, 60, 60], [90, 50, 120], [80, 25]],
   line3:  [[24, 60, 60], [100, 50, 120], [100, 50, 120], [100, 25, 120], [100, 25, 120], [50, 20]],
+  surge:  [[40, 85, 50], [70, 60, 110], [100, 50, 120], [100, 35, 120], [100, 25, 120], [50, 20]],
   win:    [[28, 55, 60], [28, 55, 60], [60, 45, 90], [60, 20]],
   over:   [[60, 45, 90], [70, 22]],
   crash:  [[30, 80, 60], [50, 35]],
@@ -7095,9 +7095,9 @@ function clearMotionReduced() {
   return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
 
-function triggerClearEffects(lineCount, cellKeys, originCells, rows, cols) {
+function triggerClearEffects(lineCount, cellKeys, originCells, rows, cols, surged) {
   SFX.clear(lineCount);
-  haptic("line" + Math.min(3, lineCount));
+  haptic(surged ? "surge" : "line" + Math.min(3, lineCount));
   const reduced = clearMotionReduced();
   const rowSet = new Set(rows || []), colSet = new Set(cols || []);
   // Read every affected rect before changing classes: avoid per-tile reflow.

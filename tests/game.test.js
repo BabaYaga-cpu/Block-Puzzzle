@@ -1104,6 +1104,46 @@ play('levels have a few rotates, which can be earned back; Relax and Gauntlet ha
   assert.strictEqual(await page.evaluate('P.items.rotate'), 2);
 });
 
+play('a level promises exactly the goals and blocks that its board has', { server: player({ currentLevel: 121 }) }, async d => {
+  const page = await d.open();
+  const wrong = await page.evaluate(`(() => {
+    const wrong = [];
+    for (let n = 1; n <= 120; n++) for (const how of ['easy', 'hard']) {
+      P.journeyDifficulty = how;
+      showLevelIntro(n);
+      const rows = [...document.querySelectorAll('#intro-objs .intro-obj')].map(el => el.children[1].textContent + el.children[2].textContent);
+      startLevel(n, how); persist(); P.session = null; P.sessions = {};
+      const blocks = grid.flat().filter(c => c === STONE_COLOR || c === GEM_BLOCK_COLOR).length;
+      const real = objectives.map(o => OBJ_META[o.kind].label + o.target);
+      if (blocks) real.push((level.patternCells ? 'Blocks already on the board' : 'Stone blocks on the board') + blocks);
+      if (rows.join() !== real.join()) wrong.push([n, how, rows.join(), real.join()]);
+    }
+    return wrong;
+  })()`);
+  assert.deepStrictEqual(wrong, []);
+});
+
+play('rotates: the Daily gives none back, Gauntlet never runs out, and a chest adds an extra', { server: player({ coins: 10, currentLevel: 6, levelResults: stars, items: { hammer: 0, bomb: 0, shuffle: 0, rotate: 0 } }) }, async (d, server) => {
+  const page = await d.open();
+  await synced(page);
+  const label = () => page.textContent('#pu-bar .cnt');
+  const twoLines = `emptyBoard(); for (let c = 0; c < 7; c++) grid[6][c] = grid[7][c] = '#fff'; give({ name: 'two', cells: [[0, 0], [1, 0]], w: 5 }, LINE3, LINE3); placePiece(tray[0], 6, 7); finishClear()`;
+  const turnAll = `busy = false; give(LINE3, LINE3, LINE3); for (const piece of tray) { openRotateChooser(piece); turnRotatePreview('cw'); applyRotateChoice(); }`;
+  await page.evaluate(`startDailyChallenge(); objectives.forEach(o => o.target = 99); ${turnAll}`);
+  assert.strictEqual(await label(), '0');
+  await page.evaluate(twoLines);
+  assert.strictEqual(await label(), '0');
+  await page.evaluate('levelDone = busy = true; acceptRescue()');
+  assert.strictEqual(await label(), '0');
+  await page.evaluate(`startGauntlet(); for (let i = 0; i < 5; i++) { ${turnAll} }`);
+  assert.deepStrictEqual([await label(), await page.evaluate('[rotatesAvailable() === Infinity, tray.every(canTurn)]')], ['Free', [true, true]]);
+  server.chestGift = 'rotate';
+  await page.evaluate('openMap(); document.querySelector(".map-chest.ready").click()');
+  await page.waitForSelector('#end-scrim.open');
+  await page.evaluate('startLevel(3, "easy")');
+  assert.strictEqual(await label(), '6');
+});
+
 play('with no rotates left, a level ends when nothing fits, also right after the last one', { server: player({ currentLevel: 20 }) }, async d => {
   const page = await d.open();
   await page.evaluate(`startLevel(3); busy = false; emptyBoard(); grid = grid.map((row, r) => row.map((_, c) => c === 0 && r < 3 ? null : (r + c) % 7 || r === 3 ? '#fff' : null));
