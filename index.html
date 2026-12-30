@@ -5728,7 +5728,8 @@ function addClassicScore(points) {
   const best = P.classicBest || 0, before = levelScore;
   levelScore += points;
   window.Missions?.best("classic", levelScore);
-  if (best > 0 && before <= best && levelScore > best) { toast("New best score!"); SFX.coin(); }
+  const told = continuesUsed > 0 && before === best;     // the first ending already said so
+  if (best > 0 && before <= best && levelScore > best && !told) { toast("New best score!"); SFX.coin(); }
   updateClassicScore();
 }
 function updateClassicScore() {
@@ -8070,11 +8071,11 @@ async function netEquip() {
 /* fire-and-forget mirrors (gauntlet best, client blob) */
 function netGauntlet(score) {
   if (!NET.online) return;
-  netFetch("/economy/gauntlet-score", { method: "POST", body: JSON.stringify({ score }) }).catch(() => {});
+  netFetch("/economy/gauntlet-score", { method: "POST", body: JSON.stringify({ score }) }).catch(netLost);
 }
 function netClassic(score) {
   if (!NET.online || !(score > 0)) return;
-  netFetch("/economy/classic-score", { method: "POST", body: JSON.stringify({ score }) }).catch(() => {});
+  netFetch("/economy/classic-score", { method: "POST", body: JSON.stringify({ score }) }).catch(netLost);
 }
 function netPushBlob() {
   if (!NET.online) return;

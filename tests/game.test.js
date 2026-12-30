@@ -604,6 +604,8 @@ play('Classic: one second chance for an ad, keeping the score', {}, async d => {
   await page.click('text=Second chance');
   await page.waitForFunction('!levelDone');
   assert.deepStrictEqual(await page.evaluate('[levelScore, tray.filter(Boolean).length, trayHasMove(), busy, P.session.continuesUsed]'), [700, 3, true, false, 1]);
+  await page.evaluate('hideToast(); P.classicBest = 700; toast(""); addClassicScore(10)');
+  assert.strictEqual(await page.evaluate('toastEl.textContent'), '');      // that best was announced already
   await page.evaluate('classicOver()');                     // over again: no second one
   await page.waitForSelector('#end-scrim.open');
   assert.doesNotMatch(await page.textContent('#end-buttons'), /Second chance/);
