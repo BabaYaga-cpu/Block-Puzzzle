@@ -213,6 +213,22 @@ function playClearSound(ctx, out, id, lines, combo) {
   level.connect(out);
   sound.play(ctx, level, Math.max(1, Math.min(lines || 1, 5)), combo || 1);
 }
+/* Overdrive has the most to do at the drop, so its sound is made ahead of time and only has to be started. */
+const recorded = {};
+async function recordSound(ctx, id) {
+  if (recorded[id] !== undefined || !window.OfflineAudioContext) return;
+  recorded[id] = null;                                         // on its way
+  try {
+    const tape = new OfflineAudioContext(2, Math.ceil(ctx.sampleRate * 2.4), ctx.sampleRate);
+    playClearSound(tape, tape.destination, id);
+    recorded[id] = await tape.startRendering();
+  } catch { /* it is built at the drop, as other sounds are */ }
+}
+function playRecorded(ctx, out, id) {
+  if (!recorded[id]) return playClearSound(ctx, out, id);
+  const tape = ctx.createBufferSource();
+  tape.buffer = recorded[id]; tape.connect(out); tape.start();
+}
 /* the ping of star i, 0 to 2 */
 function playStarSound(ctx, out, id, i) {
   const level = ctx.createGain();
@@ -228,10 +244,14 @@ function playStarSound(ctx, out, id, i) {
    own pixels. power 1 to 5 is how big the clear is. */
 const burst = { canvas: null, g: null, live: [], running: false, due: false };
 if (window.addEventListener) window.addEventListener("resize", () => { burst.screen = null; });
-function prepareBurst(layer) {
+/* Clears are drawn at one pixel per layout pixel: on a phone 1.5 made most Overdrives stutter,
+   and pieces this quick don't show it. A finish shows whole blocks at rest, so it is drawn sharper. */
+const burstScale = sharp => Math.min(window.devicePixelRatio || 1, sharp ? 1.5 : 1);
+function prepareBurst(layer, sharp = burst.live.some(b => b.finish)) {
+  const dpr = burstScale(sharp), known = burst.screen === window.devicePixelRatio && burst.w && burst.canvas.parentElement === layer;
+  if (known && burst.scale === dpr) return true;
   // Measuring takes a layout, and so does asking for innerWidth, so only when the screen changed.
-  if (burst.screen === window.devicePixelRatio && burst.w && burst.canvas.parentElement === layer) return true;
-  const w = layer.clientWidth, h = layer.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const w = known ? burst.w : layer.clientWidth, h = known ? burst.h : layer.clientHeight;
   if (!burst.canvas) {
     const canvas = document.createElement("canvas");
     burst.g = canvas.getContext && canvas.getContext("2d");
@@ -316,7 +336,7 @@ function shade(color, tenths) {
 }
 /* Makes the pictures before they are needed, so that no clear has to wait for them. */
 function readyBurst(colors, size, ink) {
-  if (burst.g) for (const color of colors) { blockLook({ size, color }, ink); beamLook(color, ink); shade(color, 0); }
+  if (burst.g) for (const color of colors) { blockLook({ size, color }, ink); blockLook({ size, color }, ink, burstScale(true)); beamLook(color, ink); shade(color, 0); }
 }
 /* Overdrive: a white flash over the whole screen that fades out. */
 function flashScreen(layer) {
@@ -358,7 +378,9 @@ function startBursts() {
 }
 function drawBursts(now) {
   paintBursts(now);
-  if (burst.live.length) requestAnimationFrame(drawBursts); else burst.running = false;
+  if (burst.live.length) return requestAnimationFrame(drawBursts);
+  burst.running = false;
+  prepareBurst(burst.canvas.parentElement);   // after a finish: back to the lighter size, before the next clear
 }
 function paintBursts(now) {
   const g = burst.g;
