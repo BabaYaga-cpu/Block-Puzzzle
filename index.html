@@ -2092,6 +2092,25 @@ body.focus-ui .obj-chip .prog{white-space:nowrap}
 body.focus-ui #obj-rows.compact .obj-chip{flex-direction:column;gap:3px;font-size:16px}
 body.focus-ui .obj-row{min-height:48px;font-size:16px}
 @media(max-height:700px){body.focus-ui #objective-panel{padding:4px 0 8px}body.focus-ui #obj-rows.chips .obj-chip{min-height:44px;font-size:16px}body.focus-ui .obj-chip .pip{width:14px;height:14px}}
+/* CLASSIC + COMBO */
+.combo-dots{display:inline-flex;gap:3px;margin-left:5px}
+.combo-dots i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.22}
+.combo-dots i.on{opacity:1}
+body header #streak{white-space:nowrap}
+body.focus-ui header #streak.active{display:flex!important}
+.clear-splash small{display:block;margin-top:2px;font-size:.6em;text-align:center;letter-spacing:.03em}
+body.classic :is(#hold,#pu-bar,#surge-bar){display:none!important}
+.classic-score{display:flex;flex-direction:column;align-items:center;color:var(--text);font-variant-numeric:tabular-nums}
+.classic-score b{font-size:clamp(30px,6dvh,46px);font-weight:600;line-height:1.1}
+.classic-score>span{color:var(--text-dim);font-size:13px}
+.classic-result{font-size:46px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+.board.no-room .cell{opacity:.45;filter:grayscale(1);transition:opacity .5s,filter .5s}
+.moves.show~.streak .combo-word{display:none}
+.play-buttons{display:flex;flex-direction:column;gap:12px;flex:none}
+@media(max-height:650px){body.focus-ui .journey-action{padding:12px 20px;gap:18px}body.focus-ui:not(.map-expanded) .play-buttons{flex-direction:row;gap:8px}body.focus-ui .play-buttons button{min-width:0;padding:10px 18px}body.focus-ui .focus-map-toggle{margin-bottom:12px}}
+body .play-buttons #map-classic{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+body:not(.focus-ui) .play-buttons,body.map-expanded .play-buttons{flex-direction:row;gap:8px}
+body:not(.focus-ui) .play-buttons button,body.map-expanded .play-buttons button{padding:10px 14px;min-width:0!important}
 </style></head>
 <body>
 <div id="brand-splash" role="status" aria-label="Loading GridShift">
@@ -2121,7 +2140,7 @@ setTimeout(window.dismissBrandSplash, 2500);
     <div style="display:flex;align-items:center;gap:12px;">
       <div class="moves" id="moves-pill"><span id="moves-count">0</span>&nbsp;moves</div>
       <div class="streak" id="streak">
-        <span class="flame"></span><span id="streak-x">x1</span>
+        <span class="flame"></span><span class="combo-word">Combo&nbsp;</span><span id="streak-x">0</span><span class="combo-dots" id="combo-dots" aria-hidden="true"><i></i><i></i><i></i></span>
       </div>
       <div class="coins" id="coins"><span class="dot"></span><span id="coin-count">0</span></div><button class="focus-pause" id="focus-pause" aria-label="Pause menu">Ⅱ</button>
     </div>
@@ -2179,7 +2198,7 @@ setTimeout(window.dismissBrandSplash, 2500);
       </div>
       <div class="coins"><span class="dot"></span><span id="map-coin-count">0</span></div>
     </div>
-    <section class="journey-action" aria-label="Continue your journey"><div><small>Your next chapter</small><strong id="journey-next">Level 1</strong></div><button class="modal-btn primary" id="journey-play">Play</button></section>
+    <section class="journey-action" aria-label="Continue your journey"><div><small>Your next chapter</small><strong id="journey-next">Level 1</strong></div><div class="play-buttons"><button class="modal-btn primary" id="journey-play">Play</button><button class="modal-btn secondary" id="map-classic">Classic</button></div></section>
     <button class="focus-map-toggle" id="focus-map-toggle">Explore the map</button><div class="map-scroll" id="map-scroll"><div class="map-path" id="map-path"></div></div>
     <button class="invite-banner" id="open-invite"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="9.5" rx="2"/><path d="M3 7.5h18v3.5H3z"/><path d="M12 7.5V20.5"/></svg> Invite friends — you both earn coins</button>
     <div class="map-bottom">
@@ -2612,6 +2631,7 @@ let COLORS = SKINS.blocks[0].colors.slice();
 
 /* Piece shapes as coordinate lists [row,col], normalized to top-left.
    `w` is a rough rarity weight — higher = appears more often.
+   `share` splits one shape's weight between its orientations.
    All new deals use three or more cells. Medium pieces carry more weight. */
 const PIECES = [
   { name:"d3h",    cells:[[0,0],[0,1],[0,2]],                      w:8 },
@@ -2629,17 +2649,23 @@ const PIECES = [
   { name:"cornS2", cells:[[0,0],[0,1],[1,0]],                      w:5 },
   { name:"cornS3", cells:[[0,1],[1,0],[1,1]],                      w:5 },
   { name:"cornS4", cells:[[0,0],[0,1],[1,1]],                      w:5 },
-  { name:"Tee",    cells:[[0,0],[0,1],[0,2],[1,1]],                w:5 },
-  { name:"Lbig",   cells:[[0,0],[1,0],[2,0],[2,1]],                w:3 },
+  { name:"Tee",    cells:[[0,0],[0,1],[0,2],[1,1]],                w:5, share:.25 },
+  { name:"Tee_R",  cells:[[0,1],[1,0],[1,1],[2,1]],                w:5, share:.25 },
+  { name:"Tee_2",  cells:[[0,1],[1,0],[1,1],[1,2]],                w:5, share:.25 },
+  { name:"Tee_L",  cells:[[0,0],[1,0],[1,1],[2,0]],                w:5, share:.25 },
+  { name:"Lbig",   cells:[[0,0],[1,0],[2,0],[2,1]],                w:3, share:.625 },
   /* The three other rotations of Lbig. Each is the same 4-cell L shape
      turned 90° — added because a corner piece is only useful at the
      corner it points toward, so all four orientations earn their place
      in the deck (this is one of the rare cases where rotation genuinely
      changes the strategic role). Same weight as Lbig itself. */
-  { name:"Lbig_R", cells:[[0,0],[0,1],[0,2],[1,0]],                w:3 },
-  { name:"Lbig_2", cells:[[0,0],[0,1],[1,1],[2,1]],                w:3 },
-  { name:"Lbig_L", cells:[[0,2],[1,0],[1,1],[1,2]],                w:3 },
-  { name:"Jbig",   cells:[[0,1],[1,1],[2,1],[2,0]],                w:3 },
+  { name:"Lbig_R", cells:[[0,0],[0,1],[0,2],[1,0]],                w:3, share:.625 },
+  { name:"Lbig_2", cells:[[0,0],[0,1],[1,1],[2,1]],                w:3, share:.625 },
+  { name:"Lbig_L", cells:[[0,2],[1,0],[1,1],[1,2]],                w:3, share:.625 },
+  { name:"Jbig",   cells:[[0,1],[1,1],[2,1],[2,0]],                w:3, share:.625 },
+  { name:"Jbig_R", cells:[[0,0],[1,0],[1,1],[1,2]],                w:3, share:.625 },
+  { name:"Jbig_2", cells:[[0,0],[0,1],[1,0],[2,0]],                w:3, share:.625 },
+  { name:"Jbig_L", cells:[[0,0],[0,1],[0,2],[1,2]],                w:3, share:.625 },
   { name:"d5h",    cells:[[0,0],[0,1],[0,2],[0,3],[0,4]],          w:2 },
   { name:"d5v",    cells:[[0,0],[1,0],[2,0],[3,0],[4,0]],          w:2 },
   { name:"sq3",    cells:[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]], w:1 },
@@ -2657,7 +2683,10 @@ const PIECES = [
 
   /* S-bend (zig). No straight option — placement is a real decision,
      not a fill-anywhere piece. Adds genuine strategic depth. */
-  { name:"sBend",      cells:[[0,1],[0,2],[1,0],[1,1]],            w:4 },
+  { name:"sBend",      cells:[[0,1],[0,2],[1,0],[1,1]],            w:4, share:.25 },
+  { name:"sBend_v",    cells:[[0,0],[1,0],[1,1],[2,1]],            w:4, share:.25 },
+  { name:"zBend",      cells:[[0,0],[0,1],[1,1],[1,2]],            w:4, share:.25 },
+  { name:"zBend_v",    cells:[[0,1],[1,0],[1,1],[2,0]],            w:4, share:.25 },
 
   /* Plus / cross. Distinctive, useful for stitching the middle of a
      board, visually fun. Five cells, rare (w:2). */
@@ -2665,7 +2694,8 @@ const PIECES = [
 
   /* 2x3 rectangle. Fills the size gap between the 2x2 and 3x3 squares.
      Six cells, so it's a commitment — w:2 keeps it from dominating. */
-  { name:"rect2x3",    cells:[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]], w:2 },
+  { name:"rect2x3",    cells:[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]], w:2, share:.5 },
+  { name:"rect3x2",    cells:[[0,0],[0,1],[1,0],[1,1],[2,0],[2,1]], w:2, share:.5 },
 ];
 
 /* =====================================================================
@@ -2696,6 +2726,7 @@ function defaultSave() {
     totals: { linesCleared: 0, levelsWon: 0, coinsEarned: 0 },
     chests: {},                          // zone index -> chest claimed
     gauntletBest: 0,                     // best endless-run score
+    classicBest: 0,                      // best Classic score (kept on this phone)
     dailyRun: { lastWin: null, bestScore: 0 },
     session: null,                       // mid-level snapshot (resume on relaunch)
     touch: { lift: 3, offX: 0.75, multX: 2, multY: 1.5 },  // drag-feel tuning
@@ -2758,6 +2789,7 @@ function cleanSave(s, d) {
   s.coins = count(s.coins, 0);
   s.currentLevel = count(s.currentLevel, 1);
   s.gauntletBest = count(s.gauntletBest, 0);
+  s.classicBest = count(s.classicBest, 0);
   s.owned = Array.isArray(s.owned) ? [...new Set([...d.owned, ...s.owned.filter(id => typeof id === "string")])] : d.owned;
   for (const key of ["levelResults", "difficultyResults", "chests", "parked"]) if (!isMap(s[key])) s[key] = {};
   for (const kind in d.equipped) if (!findSkin(s.equipped[kind])) s.equipped[kind] = d.equipped[kind];
@@ -2767,7 +2799,7 @@ function cleanSave(s, d) {
   return s;
 }
 function validSession(v) {
-  return !!v && ["journey", "relax", "gauntlet"].includes(v.mode) &&
+  return !!v && ["journey", "relax", "gauntlet", "classic"].includes(v.mode) &&
     Array.isArray(v.grid) && v.grid.length === GRID_SIZE && v.grid.every(row => Array.isArray(row) && row.length === GRID_SIZE) &&
     Array.isArray(v.tray) && [...v.tray, v.held].every(p => !p || (p.shape && Array.isArray(p.shape.cells))) &&
     (v.mode !== "journey" || (!!v.level && Array.isArray(v.level.objectives) && Array.isArray(v.objectives)));
@@ -3001,6 +3033,12 @@ let pieceId = 0;
 
 /* streak: how many placements in a row have cleared at least one line */
 let streak = 0;         // 0 = no streak; multiplier = 1 + streak*STREAK_STEP
+/* COMBO: grows with every clear and survives placements that clear nothing,
+   until COMBO_CHANCES of them come in a row. It drives the score, the sound
+   and the headlines. Coins stay on the stricter streak above, so a longer
+   combo never pays out more coins. */
+const COMBO_CHANCES = 3;
+let combo = 0, comboChances = 0;
 
 /* JOURNEY (level) MODE state — relax mode leaves these at rest */
 let mode = "relax";     // "relax" | "journey"
@@ -3056,6 +3094,7 @@ let stats = {
   linesCleared: 0,
   objectivesDone: 0,
   bestStreak: 0,
+  bestCombo: 0,
   holesSealed: 0,         // placements that sealed a 1-cell hole (paid nothing)
 };
 
@@ -3210,6 +3249,7 @@ function bindUI() {
   // --- progression UI --------------------------------------------------
   document.getElementById("open-map").addEventListener("click", openMap);
   document.getElementById("map-relax").addEventListener("click", startRelax);
+  document.getElementById("map-classic").addEventListener("click", startClassic);
   document.getElementById("map-daily").addEventListener("click", startDailyChallenge);
   document.getElementById("map-gauntlet").addEventListener("click", startGauntlet);
   document.getElementById("map-shop").addEventListener("click", () => {
@@ -3349,7 +3389,7 @@ function newObjective() {
 // Opening offers a two-piece line clear; placement remains the player's choice.
 // No board mutation, reward, or automatic placement occurs here.
 function plannedOpeningTray() {
-  if (openingTraysLeft <= 0 || !(mode === "relax" ||
+  if (openingTraysLeft <= 0 || !(mode === "relax" || mode === "classic" ||
       (mode === "journey" && level))) return null;
   openingTraysLeft--;
   const options = [];
@@ -3374,9 +3414,87 @@ function plannedOpeningTray() {
   }
   return result;
 }
+/* FAIR DEALS: three pieces are only dealt if there is an order and a place
+   for all of them, counting the lines they clear on the way. It says nothing
+   about how: the player still has to find it. Rows are 8-bit masks, so a deal
+   costs a few milliseconds; `budget` caps the search on odd boards. */
+function shapeRows(shape) {
+  const rows = [];
+  let width = 0;
+  for (const [r, c] of shape.cells) { rows[r] = (rows[r] || 0) | (1 << c); width = Math.max(width, c + 1); }
+  return { rows, width };
+}
+function boardRows() {
+  return grid.map(row => row.reduce((bits, cell, c) => cell ? bits | (1 << c) : bits, 0));
+}
+/* rows that hold ice with two hits left: a clear does not free those cells */
+function stuckRows() {
+  return grid.map((row, r) => row.reduce((bits, _, c) => iceHP[r + "," + c] > 1 ? bits | (1 << c) : bits, 0));
+}
+function dropOn(rows, stuck, piece, r, c) {
+  const next = rows.slice();
+  piece.rows.forEach((bits, i) => { next[r + i] |= bits << c; });
+  const full = next.map(bits => bits === 255);
+  const cols = next.reduce((a, b) => a & b, 255);
+  let lines = 0;
+  for (let i = 0; i < 8; i++) { if (full[i]) lines++; if (cols >> i & 1) lines++; }
+  if (lines) for (let i = 0; i < 8; i++) next[i] = full[i] ? stuck[i] : next[i] & (~cols | stuck[i]);
+  return { rows: next, lines };
+}
+function fitsAt(rows, piece, r, c) {
+  return piece.rows.every((bits, i) => !(rows[r + i] & (bits << c)));
+}
+function handIsPlayable(hand) {
+  const stuck = stuckRows(), budget = { left: 5000 };
+  const solve = (rows, pieces) => {
+    if (!pieces.length) return true;
+    for (let k = 0; k < pieces.length; k++) {
+      const piece = pieces[k], rest = pieces.filter((_, i) => i !== k);
+      for (let r = 0; r <= 8 - piece.rows.length; r++) for (let c = 0; c <= 8 - piece.width; c++) {
+        if (budget.left-- <= 0) return false;
+        if (fitsAt(rows, piece, r, c) && solve(dropOn(rows, stuck, piece, r, c).rows, rest)) return true;
+      }
+    }
+    return false;
+  };
+  return solve(boardRows(), hand.map(p => shapeRows(p.shape)));
+}
+/* the most lines one piece of this hand could clear right now */
+function handClears(hand) {
+  const rows = boardRows(), stuck = stuckRows();
+  return Math.max(...hand.map(p => {
+    const piece = shapeRows(p.shape);
+    let best = 0;
+    for (let r = 0; r <= 8 - piece.rows.length; r++) for (let c = 0; c <= 8 - piece.width; c++)
+      if (fitsAt(rows, piece, r, c)) best = Math.max(best, dropOn(rows, stuck, piece, r, c).lines);
+    return best;
+  }));
+}
+/* Take the best of a few playable hands: chances to clear when a combo is
+   alive or the board is crowded, bigger pieces while there is plenty of room.
+   Hard levels take the first one, so they stay the harder choice. */
+function fairTray() {
+  const fill = grid.flat().filter(Boolean).length / 64;
+  const wanted = level && level.difficulty === "hard" && mode === "journey" ? 1 : 3;
+  let best = null, found = 0;
+  for (let i = 0; i < 16 && found < wanted; i++) {
+    const hand = [dealPiece(), dealPiece(), dealPiece()];
+    if (!handIsPlayable(hand)) continue;
+    found++;
+    const cells = hand.reduce((sum, p) => sum + p.shape.cells.length, 0);
+    const score = Math.random() * 3 + Math.min(2, handClears(hand)) * (combo || fill > .45 ? 3 : 1) +
+      cells * (fill < .3 ? .4 : fill > .5 ? -.4 : 0);
+    if (!best || score > best.score) best = { hand, score };
+  }
+  return best && best.hand;
+}
 function dealTray() {
   const opening = plannedOpeningTray();
-  if (opening) { tray = opening; return; }
+  if (opening && handIsPlayable(opening)) { tray = opening; return; }
+  if (mode !== "gauntlet") {
+    const fair = fairTray();
+    if (fair) { tray = fair; return; }
+  }
   tray = [dealPiece(), dealPiece(), dealPiece()];
   // If none of the three can be placed anywhere, quietly redeal instead
   // of ending the game. (Gauntlet skips this — a dead deal IS the loss.)
@@ -3470,7 +3588,7 @@ function dealPiece() {
   }
   // Keep corners in the forgiving pool, but deal them much less often.
   const difficultyWeight = weightOf;
-  weightOf = p => difficultyWeight(p) * (p.name.startsWith("cornS") ? 0.3 : 1);
+  weightOf = p => difficultyWeight(p) * (p.share || 1) * (p.name.startsWith("cornS") ? 0.3 : 1);
   const total = pool.reduce((s, p) => s + weightOf(p), 0);
   let roll = Math.random() * total;
   let shape = pool[0];
@@ -3490,6 +3608,7 @@ function trayHasMove() {
   return tray.some(p => p && pieceFits(p));
 }
 function hasPlayableRecovery() {
+  if (mode === "classic") return false;   // no Hold or Rotate here
   // Banking the last tray piece deals a fresh tray without spending a move.
   if (!held && tray.filter(Boolean).length === 1) return true;
   // Only count Rotate when an alternate orientation actually fits.
@@ -3577,8 +3696,9 @@ function placePiece(piece, originR, originC) {
     levelScore += 5;
     gPlacements++;
     updateHUD();
-  } else if (onboardingLeft > 0) {
-    onboardingLeft--;   // tick down onboarding window (relax only)
+  } else {
+    if (onboardingLeft > 0) onboardingLeft--;   // tick down onboarding window
+    if (mode === "classic") addClassicScore(piece.shape.cells.length);
   }
 
   // Clear the placed piece's SLOT in place (set to null) rather than
@@ -3607,7 +3727,7 @@ function placePiece(piece, originR, originC) {
   // normal clearLines path, so coins, score, streak growth, objectives
   // (targets/gems/ice/crates) and the splash tiers all just work.
   let surged = false;
-  if (surgeCharge >= SURGE_REQ) {
+  if (mode !== "classic" && surgeCharge >= SURGE_REQ) {
     surged = true;
     surgeCharge = 0;
     for (const [r] of placed) if (!fullRows.includes(r)) fullRows.push(r);
@@ -3643,12 +3763,17 @@ function placePiece(piece, originR, originC) {
   if (fullRows.length || fullCols.length) {
     // this placement cleared something -> streak grows
     streak = Math.min(streak + 1, STREAK_MAX);
-    stats.bestStreak = Math.max(stats.bestStreak, streak);
+    combo++;
+    comboChances = COMBO_CHANCES;
+    stats.bestCombo = Math.max(stats.bestCombo, combo);
     clearLines(fullRows, fullCols, placed, surged);
   } else {
-    // placement cleared nothing -> streak breaks
-    if (streak > 0) toast("Streak broken");
+    // placement cleared nothing -> the coin streak ends, the combo loses a chance
     streak = 0;
+    if (combo && --comboChances <= 0) {
+      if (combo > 1) toast("Combo over at " + combo);
+      combo = 0;
+    }
     updateStreakBadge();
     afterTurn();
   }
@@ -3659,14 +3784,25 @@ function streakMult() {
   return 1 + streak * STREAK_STEP;
 }
 
-/* repaint the streak badge to match current multiplier */
+/* score multiplier from the combo: x1.5, x2 ... up to x3.5 */
+function comboMult() {
+  return 1 + Math.min(combo, STREAK_MAX) * STREAK_STEP;
+}
+/* Classic scoring: a point per block, then 10, 20, 60, 120... for 1, 2, 3, 4...
+   lines at once, times the combo. */
+function classicClearScore(lines) {
+  return (lines === 1 ? 10 : 10 * lines * (lines - 1)) * Math.max(1, combo);
+}
+
+/* repaint the combo badge: the count, and one dot per chance left */
 function updateStreakBadge() {
-  const m = streakMult();
-  streakX.textContent = "x" + (m % 1 === 0 ? m : m.toFixed(1));
-  streakEl.classList.toggle("active", streak > 0);
-  // hotter streak -> hotter color
+  streakX.textContent = combo;
+  streakEl.classList.toggle("active", combo > 0);
+  streakEl.setAttribute("aria-label", "Combo " + combo + ", " + comboChances + " placements left to clear a line");
+  Array.from(document.getElementById("combo-dots").children).forEach((dot, i) => dot.classList.toggle("on", i < comboChances));
+  // hotter combo -> hotter color
   const heat = ["#e08a5c","#e8a04c","#ef8f5e","#f06d4e","#ff5d4d","#ff4d6d"];
-  streakEl.style.setProperty("--streak", heat[Math.min(streak, heat.length - 1)]);
+  streakEl.style.setProperty("--streak", heat[Math.min(combo, heat.length - 1)]);
   streakEl.classList.remove("bump");
   void streakEl.offsetWidth;
   streakEl.classList.add("bump");
@@ -3772,7 +3908,7 @@ function clearLines(rows, cols, originCells, surgedClear) {
 
   // SURGE CHARGE — only genuine clears feed the meter (a hot streak
   // feeds it double); surge detonations never recharge themselves
-  if (!surgedClear) {
+  if (!surgedClear && mode !== "classic") {
     const gain = streakMult() >= 2 ? lines * 2 : lines;
     surgeCharge = Math.min(SURGE_REQ, surgeCharge + gain);
     updateSurgeHUD();
@@ -3783,18 +3919,16 @@ function clearLines(rows, cols, originCells, surgedClear) {
   const base = lines * COIN_LINE + Math.max(0, lines - 1) * COIN_COMBO;
   awardCoins(Math.round(base * mult));
   if (mode === "journey" || mode === "gauntlet") {
-    levelScore += Math.round((lines * 100 + Math.max(0, lines - 1) * 60) * mult);
+    levelScore += Math.round((lines * 100 + Math.max(0, lines - 1) * 60) * comboMult());
+  } else if (mode === "classic") {
+    addClassicScore(classicClearScore(lines));
   }
 
   updateStreakBadge();
 
-  // feedback: show combo and/or the active multiplier
-  if (lines >= 2 && streak > 1) {
-    toast(lines + " lines · x" + (mult % 1 === 0 ? mult : mult.toFixed(1)) + " streak!");
-  } else if (lines >= 2) {
-    toast(lines + " lines! +" + (lines - 1) + " combo");
-  } else if (streak > 1) {
-    toast("x" + (mult % 1 === 0 ? mult : mult.toFixed(1)) + " streak");
+  // the headline on the board says all this; without motion, a message does
+  if (clearMotionReduced() && (lines >= 2 || combo >= 2)) {
+    toast([lines >= 2 ? lines + " lines" : "", combo >= 2 ? "Combo " + combo : ""].filter(Boolean).join(" \u00b7 "));
   }
 
   finishClearIn(430, () => {
@@ -3834,7 +3968,8 @@ function clearLines(rows, cols, originCells, surgedClear) {
     if (grid.every(row => row.every(cell => !cell))) {
       const bonus = Math.round(COIN_ALLCLEAR * mult);
       awardCoins(bonus);
-      if (mode !== "relax") levelScore += 500;
+      if (mode === "classic") addClassicScore(300);
+      else if (mode !== "relax") levelScore += 500;
       celebratePerfectClear(bonus);
     }
 
@@ -3929,6 +4064,8 @@ function afterTurn(placed = true) {
       gauntletOver();
       return;
     }
+  } else if (mode === "classic") {
+    if (!trayHasMove()) { render(); classicOver(); return; }
   } else if (!trayHasMove()) {
     // relax mode: gentle redeal, no punishment, no game over
     if (!allPlaced) { toast("No room — fresh pieces"); dealTray(); }
@@ -4340,8 +4477,8 @@ function updateDragPosition(e) {
   const boardValid = canPlace(piece.shape, originR, originC);
   const holdBounds = drag.holdRect;
   const inside = rect => e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
-  const overHold = inside(holdBounds) || (!boardValid &&
-    (nearHold(e.clientX, e.clientY) || nearHold(lx, ly - liftPx)));
+  const overHold = mode !== "classic" && (inside(holdBounds) || (!boardValid &&
+    (nearHold(e.clientX, e.clientY) || nearHold(lx, ly - liftPx))));
   drag.overHold = overHold;
   drag.trayTarget = drag.source === "hold"
     ? drag.trayRects.findIndex((rect, i) => !tray[i] && inside(rect)) : -1;
@@ -4889,7 +5026,7 @@ function renderSummary() {
         : "—"],
     ["Lines cleared",      stats.linesCleared],
     ["Objectives done",    stats.objectivesDone],
-    ["Best streak",        "x" + (1 + stats.bestStreak * STREAK_STEP)],
+    ["Best combo",         stats.bestCombo],
     ["Cheapest skin",      firstPaid + " coins", true],
     ["Est. time to afford it",
       minsToFirst === Infinity ? "—"
@@ -4960,10 +5097,12 @@ const OBJ_META = {
 };
 
 function updateHUD() {
+  document.body.classList.toggle("classic", mode === "classic");   // hides Hold, Rotate, boosts and Surge
   modeTitle.textContent = mode === "journey"
     ? (level && level.isDaily ? "Daily Challenge" : "Level " + level.id + (level.difficulty ? " · " + (level.difficulty === "hard" ? "Hard" : "Easy") : ""))
     : mode === "gauntlet"
     ? "Gauntlet \u00b7 " + levelScore
+    : mode === "classic" ? "Classic"
     : "GridShift · Relax";
   if (mode === "journey" && movesLeft !== null) {
     movesPill.classList.add("show");
@@ -4997,6 +5136,10 @@ function updateObjectiveHUD() {
         `<span class="prog">` + (done ? "✓" : o.progress + "/" + o.target) + `</span>`;
       objRows.appendChild(chip);
     }
+  } else if (mode === "classic") {
+    objRows.classList.remove("chips");
+    objRows.innerHTML = '<div class="classic-score"><b id="classic-score"></b><span>Best <span id="classic-best"></span></span></div>';
+    updateClassicScore();
   } else {
     objRows.classList.remove("chips");
     const row = document.createElement("div");
@@ -5147,7 +5290,7 @@ function startLevelSpec(spec) {
   disarmPowerup();
   levelScore = 0;
   netReportEarnings();               // coins from an attempt that was left unfinished
-  streak = 0;
+  streak = 0; combo = comboChances = 0;
   held = null;
   targets = [];
   objectives = spec.objectives.map(o => ({ ...o }));
@@ -5328,7 +5471,7 @@ function startGauntlet() {
   busy = false;
   disarmPowerup();
   iceHP = {}; gemCells = {}; crateCells = {};
-  streak = 0; held = null;
+  streak = 0; combo = comboChances = 0; held = null;
   levelScore = 0;
   gPlacements = 0; gNextStoneAt = 4;
   openingTraysLeft = 0;
@@ -5388,7 +5531,7 @@ function startRelax() {
   iceHP = {};
   gemCells = {};
   crateCells = {};
-  streak = 0;
+  streak = 0; combo = comboChances = 0;
   held = null;
   openingTraysLeft = 3;
   onboardingLeft = ONBOARDING_LENGTH;
@@ -5404,6 +5547,87 @@ function startRelax() {
   surgeCharge = 0;
   updateSurgeHUD();
   saveSnapshot();
+}
+
+/* =====================================================================
+   CLASSIC — an empty board, three pieces at a time, and your own best
+   score. No goals, moves, stones, Hold, Rotate or boosts; it ends when
+   none of the pieces fits.
+   ===================================================================== */
+function startClassic() {
+  const paused = findSession("classic");
+  if (paused) { restoreSnapshot(paused); return; }
+  finishClear();
+  mode = "classic";
+  level = null;
+  movesLeft = null;
+  levelDone = false;
+  busy = false;
+  disarmPowerup();
+  iceHP = {}; gemCells = {}; crateCells = {};
+  targets = []; objectives = [];
+  streak = 0; combo = comboChances = 0; held = null;
+  levelScore = 0;
+  surgeCharge = 0;
+  openingTraysLeft = 1;
+  onboardingLeft = ONBOARDING_LENGTH;
+  grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+  dealTray();
+  updateStreakBadge();
+  updateSurgeHUD();
+  updateHUD();
+  render();
+  document.getElementById("map-screen").classList.remove("open");
+  requestAnimationFrame(sizeBoard);
+  document.body.classList.remove("on-map");
+  saveSnapshot();
+}
+
+function addClassicScore(points) {
+  const best = P.classicBest || 0, before = levelScore;
+  levelScore += points;
+  if (best > 0 && before <= best && levelScore > best) { toast("New best score!"); SFX.coin(); }
+  updateClassicScore();
+}
+function updateClassicScore() {
+  const score = document.getElementById("classic-score");
+  if (!score) return;
+  score.textContent = levelScore.toLocaleString();
+  document.getElementById("classic-best").textContent = Math.max(P.classicBest || 0, levelScore).toLocaleString();
+}
+
+function classicOver() {
+  busy = true;
+  levelDone = true;
+  dropSession("classic");
+  const best = P.classicBest || 0, score = levelScore, record = score > best;
+  P.classicBest = Math.max(best, score);
+  persist();
+  netFlushEarnings();
+  if (record && best > 0) SFX.win(); else SFX.fail();
+  haptic(50);
+  boardEl.classList.add("no-room");
+  setTimeout(() => {
+    boardEl.classList.remove("no-room");
+    if (mode !== "classic" || !levelDone || document.body.classList.contains("on-map")) return;   // already left
+    const scrim = document.getElementById("end-scrim");
+    document.getElementById("end-title").textContent = record && best > 0 ? "New best score!" : "No room left";
+    document.getElementById("end-body").innerHTML =
+      '<div class="classic-result">' + score.toLocaleString() + '</div><p class="end-sub">Best ' + P.classicBest.toLocaleString() + "</p>";
+    const btns = document.getElementById("end-buttons");
+    btns.innerHTML = "";
+    const button = (text, look, action) => {
+      const el = document.createElement("button");
+      el.className = "modal-btn " + look;
+      el.textContent = text;
+      el.onclick = () => { scrim.classList.remove("open"); action(); };
+      btns.append(el);
+    };
+    button("Map", "secondary", openMap);
+    button("Play again", "primary", startClassic);
+    scrim.classList.add("open");
+    if (record && best > 0) confettiBurst(scrim.querySelector(".modal"));
+  }, 900);
 }
 
 /* ---- level intro (pre-play modal: objectives, moves, tutorial tip) --- */
@@ -5744,6 +5968,8 @@ function openMap() {
   document.getElementById("map-sub").textContent =
     "Level " + P.currentLevel + " · " + zoneFor(P.currentLevel).name +
     (P.gauntletBest ? " · best run " + P.gauntletBest : "");
+  document.getElementById("map-classic").textContent = (findSession("classic") ? "Resume Classic" : "Classic") +
+    (P.classicBest ? " \u00b7 " + P.classicBest.toLocaleString() : "");
   document.getElementById("map-daily").textContent =
     Number(P.dailyRun.lastWin) >= dailySeed() ? "Daily \u2713" : "Daily";
   document.getElementById("map-screen").classList.add("open");
@@ -6373,7 +6599,7 @@ function updateSurgeHUD() {
    single-file build). Voices are short osc+envelope blips routed through
    one master gain. Everything is gated by P.settings and unlocked on the
    first user gesture (mobile autoplay policy). Clears rise in pitch with
-   the line count and the live streak, so a big combo sounds bigger.
+   the line count and the live combo, so a big combo sounds bigger.
    ===================================================================== */
 let audioCtx = null, masterGain = null;
 function initAudio() {
@@ -6419,8 +6645,8 @@ const SFX = {
   place() { tone(170 + Math.random() * 24, 0.055, "triangle", 0.16); },
   clear(lineCount) {
     const n = Math.max(1, Math.min(lineCount || 1, 5));
-    const mult = 1 + (typeof streak === "number" ? streak : 0) * STREAK_STEP; // streak brightens pitch
-    const base = 392 * Math.min(2, mult);          // G4 up, capped an octave
+    const steps = [0, 2, 4, 5, 7, 9, 11, 12];       // each clear of a combo climbs one note of the scale
+    const base = 392 * Math.pow(2, steps[Math.min(Math.max(combo - 1, 0), 7)] / 12);
     for (let i = 0; i < n + 1; i++) {
       const semi = PENTA[Math.min(i, PENTA.length - 1)];
       tone(base * Math.pow(2, semi / 12), 0.19, "triangle", 0.2, i * 0.05);
@@ -6491,7 +6717,7 @@ function triggerClearEffects(lineCount, cellKeys, originCells, rows, cols) {
   });
   if (!reduced) {
     spawnLineScans(cells, rows || [], cols || []);
-    if (lineCount >= 2) showClearSplash(lineCount);
+    showClearSplash(lineCount);
   }
 }
 
@@ -6543,17 +6769,22 @@ function spawnLineScans(cells, rows, cols) {
 
 /* tiered headline in the middle of the board */
 function showClearSplash(lineCount) {
-  if (lineCount < 2) return;
+  if (lineCount < 2 && combo < 2) return;
   const tier =
       lineCount >= 5 ? { text: "MONSTER CLEAR!", color: "#c45dff",     size: 34 }
     : lineCount === 4 ? { text: "MEGA CLEAR!",   color: "#f06d4e",     size: 32 }
-    : lineCount === 3 ? { text: "TRIPLE COMBO!", color: "var(--gold)", size: 28 }
-    :                   { text: "DOUBLE!",       color: "var(--mint)", size: 25 };
+    : lineCount === 3 ? { text: "TRIPLE!",       color: "var(--gold)", size: 28 }
+    : lineCount === 2 ? { text: "DOUBLE!",       color: "var(--mint)", size: 25 }
+    :                   { text: "COMBO " + combo, color: "var(--gold)", size: Math.min(34, 23 + combo) };
   const el = document.createElement("div");
   el.className = "clear-splash";
   el.textContent = tier.text;
   el.style.color = tier.color;
-  el.style.fontSize = Math.round(tier.size * .7) + "px";
+  el.style.fontSize = Math.round(tier.size * .85) + "px";
+  const detail = [lineCount >= 2 && combo >= 2 ? "Combo " + combo : "",
+    mode === "classic" ? "+" + classicClearScore(lineCount).toLocaleString() : ""].filter(Boolean).join(" \u00b7 ");
+  if (detail) { const small = document.createElement("small"); small.textContent = detail; el.appendChild(small); }
+  boardEl.querySelectorAll(".clear-splash").forEach(old => old.remove());   // the newest one wins
   boardEl.appendChild(el);                 // absolute -> doesn't join the grid
   setTimeout(() => el.remove(), 1100);
 }
@@ -6633,11 +6864,11 @@ function confettiBurst(container) {
    ===================================================================== */
 function saveSnapshot() {
   if (levelDone) return;
-  if (mode !== "journey" && mode !== "relax" && mode !== "gauntlet") return;
+  if (!["journey", "relax", "gauntlet", "classic"].includes(mode)) return;
   setSession({
     mode, level, savedAt: new Date().toDateString(),
     grid, iceHP, gemCells, crateCells, targets, objectives,
-    movesLeft, levelScore, streak, tray, held, objCleared,
+    movesLeft, levelScore, streak, combo, comboChances, tray, held, objCleared,
     openingTraysLeft, onboardingLeft, gPlacements, gNextStoneAt, bossTick, rescueOffered, continuesUsed,
     surgeCharge, pieceId,
   });
@@ -6658,6 +6889,8 @@ function restoreSnapshot(snap) {
   movesLeft = snap.movesLeft === undefined ? null : snap.movesLeft;
   levelScore = snap.levelScore || 0;
   streak = snap.streak || 0;
+  combo = snap.combo === undefined ? streak : snap.combo;      // saved by a build without combos
+  comboChances = snap.comboChances === undefined ? (combo ? COMBO_CHANCES : 0) : snap.comboChances;
   tray = snap.tray || [null, null, null];
   held = snap.held || null;
   objCleared = snap.objCleared || 0;
@@ -6696,6 +6929,7 @@ function maybeOfferResume() {
   document.getElementById("end-title").textContent = "Welcome back!";
   const what = snap.mode === "relax" ? "a Relax session"
     : snap.mode === "gauntlet" ? "a Gauntlet run (score " + (snap.levelScore || 0) + ")"
+    : snap.mode === "classic" ? "a Classic game (score " + (snap.levelScore || 0) + ")"
     : snap.level && snap.level.isDaily ? "today's Daily Challenge"
     : "Level " + (snap.level ? snap.level.id : "?");
   document.getElementById("end-body").innerHTML =
@@ -6710,6 +6944,7 @@ function maybeOfferResume() {
       P.gauntletBest = snap.levelScore;
       netGauntlet(snap.levelScore);
     }
+    if (snap.mode === "classic") P.classicBest = Math.max(P.classicBest || 0, snap.levelScore || 0);
     P.session = null;
     persist();
     scrim.classList.remove("open");
