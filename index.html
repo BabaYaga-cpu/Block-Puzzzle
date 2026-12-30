@@ -2,7 +2,7 @@
 <!--
   GRIDSHIFT — block puzzle game (web page inside the Android app).
   Version, test/release switch and ad unit IDs: build-config.js
-  Ads: bpads.js · Purchases: bpiap.js
+  Ads: bpads.js · Purchases: bpiap.js · Google sign-in: bpaccount.js
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -20,9 +20,6 @@
 <link rel="icon" type="image/png" href="data:image/png;base64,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" />
 <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%20%22GridShift%22%2C%20%22short_name%22%3A%20%22GridShift%22%2C%20%22start_url%22%3A%20%22.%22%2C%20%22scope%22%3A%20%22.%22%2C%20%22display%22%3A%20%22standalone%22%2C%20%22orientation%22%3A%20%22portrait%22%2C%20%22background_color%22%3A%20%22%230f172a%22%2C%20%22theme_color%22%3A%20%22%230f172a%22%2C%20%22icons%22%3A%20%5B%7B%22src%22%3A%20%22data%3Aimage/png%3Bbase64%2CiVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAk0klEQVR42u19eZhcVZn37z3n1q2tq6o7vYV0NprOThbSJBCVaSQZEJBFIDqKOkFBBJ1RlE9GRgEd%2BQBFZXRGZhA/B/BDMbL4QBIkQNJ0IKx%2BIpAECNnTW%2BhOeqnt1j3n/f641Z1OTEJ3p6tTlTq/5%2Bk86Txd6XPu/f3e5SzvSygsEAwKAWwIdfQQwFIC2geMsdE13CoENFgD3lmfGHQ%2BCoPyi/ANAqhiYLk63A%2BV1dbHsHcvgDLDs3xDGRBIItPS8lriyO%2B4sU8MXOwCIKBBZq3EAaSPVcw4BVKUatZzBMn5zEoRaCYTphNYMyAM4/It7CEC0Avm1USCwLobJB4FwKWBihe3b29MHfiRpRJYzlnvUFQC6LME/SFN6dgZkzRwHrGYA/BHAUwlEt74KDtMZjCzoVqeB9VEA2xT9n0x8w6w3sig9RBiRXfrm6/%2Bbbi7fNTDJBp94vfHgwhXz6my2L0IxJeB6QySMug9LJ19cKwOTKqIYCx/AXgCHmDRqc%2BISfLUAWYNYvw/FuIJrbCyp/2NFw/yCqMmBBpF4lNfmBOtnrkQoCsJfCEJWe1Zdt1HeAao7%2BfNqs/xgyypmQGyiIQnBq0AohXQ/Meudud%2BYHN6gBBUoQugj8QaACKVsz5Egr9BRJcQCWKtAWg36ziFIXyxCYL1fjEAzPwmAT/aV5J%2BCJv7hACRyxwhh4Tbr%2BBI1fTThZDXAfgkgfqsvQuQNKQ3IVNfyEQkJEiAtdoIiDu72srv9/LEBitXS%2BA5Ip834Mi46eVCy5sI9M8ggLXOTpakee8Gh/EKPEAIrzFwbXfbhpcPjiZGCiNNxGwYs11FqqefL1g%2BSEJ8nFlpz%2ByTyIY6BgaHMcjkhTysNZGsAfiqQEkFpePvr/W8RYMFbNcj%2BAtHPuSJVc/8BUhcQ2Awaxcgy7xbg2EmzkRCEmv1iiQs62zdsCEbYWQXTPJCAF7IE66eMcuC%2BE8SooG16tvpMxbf4GjThAwJ6WPmNmi%2Bqat9wz0DuHtUIhiBEGipBFaqSNX0RZLkEyTEyazdjElwDUYwMpJgrUAUISEv8IcrE%2Bn4xJeBFpU1sMMWwVEStN4HvJaJVc38Bgnx4/1r%2BSbJNchZkqxJWJZmtbabrY%2Bj7a9xHMVSqRgR8kv5Y2atvEEY8hvkDAIgi7XrCpJnRsl9Yvz48cEs%2BcUoCmCpPID8WrnZ/8vE%2BwajERJZrN2MIHlmdya66oQT6kN9CfMohEAHWX7tmg0tg2OVHLskLEtr1WhlnAs7O2sSQ10dGmq4IoEWNzJmxmnCksu9sMeQ3%2BCYeQIB1o4QvpNcQsSJv7rCM9AtOgcCuFkAjbpk7KwZUtATIA5niW/CHoNjKQIJVhkh5CJfaEyPE3/jeS9E3zAoLzBYy529uFLF0eo3G4WwPszaNas9BnkTCwFgEAnSNHdf%2B5t/xSBXhgYrAAuAG6ua%2BQuS8prsOr/PPHeDPNKABgQBug0pa2ZX1xs9WQEcUQSDCF8aLAButHL62RB0tbfiY8hvkIf5ALQmIcey3/0pANe7ZXZ0HoAAUHn5tLBrWa8SYQp7dxJN3G%2BQr3CJhKWYL%2Bxpe%2BvxD7pY8wFEXioAaFeK20iIqdnNLkN%2Bg3yGYDAT%2BOdVVSdXf5ChP0IS6ykndsLs%2BUR0rznVaVAosRDASghrjAvtS8cbVx3pCPWRQiAJQEWrZz4mSFzIrMwxB4OCyYgBMDOnZIZm7N27YVf23/VgQyAJQEfLp51KRBcxazbkNygwL6CFtELKxjc84jeIIeQASz0VWfJfiQgHlrkwMCgIDUjWShPRFWPGzK3x7hTfLAYhgJsFsFxFq2cuFEQfZ62Vif0NCtULEIloxnJu8Li%2BdjACyP4Q66tBwuov7WVgUJBeQDMRPlddPSeYrSxBRxIAAY2qqurkaiI6z6viYGJ/g0L2AloLktEU3KXZ8F4cQQANEgCnpb6IhDUW0ArmpKdB4UMw%2BCqP78uPFAI1MgCC5kuyVWgN%2BQ0KPwxiDQIWRitn1sIrzykOJQACoMrKZo1nRgOzJhP%2BGBwf8C7OMPP5Hs/r5SEEUG8BQMbHHxPSCnilCw0MjgsvQGAGSVwGgIHX3EMIoIQBkCAsRAH1eDIwGEwOADATRF1s4uyyLL/pIAE0ugCYgAZ44Y859GZw3LgAZtZENBZpPXeg8bcGfKNjJ0yfD6Zx7BX4KagEWAgCkQDRaAybobXXrSYfOtYU89yHMG72%2BhG45wJYCzQQ0NgvAPL%2BoDBAYfYaVYj8J72AEASlNJLJFNKOA86oUeh6QLD9fti2Db/fB2ZAKWXmXhjOoGrgdwcccVCK62WBBD6WZSGRSCIZTyASK0Ft7WSctqAetbUTkE67ObOGQgik02msWduEHTt3o6W5FdKyEItFobUeFatYzHM/CuILZgYI04E6P9CYGSAAzx0AWATyWnXkawRERBBCoGPPHsycNROfuPhcLFn8Ucw%2BeSbC4QD8Vu4zeA0gkfgadu1qxtrG57HyyWewctVqhMMh2LadM4tYzHMficeXPdUzNxq1w93d6MT%2B9otededY5Yz/Isu6OlvsKu8OwAkhoJRCvDeOZcs%2Bg%2B/eeB0m1VQhkQaSqRS01tBaj5IIJfy2D8GQhOsC9/9mOW665XZ0du5FNFoC11Vm7nmWBHh8V52lbdU129GYGiAACKDOF62yGklYp4FV3pU86XO/gUAAv7z7J7jggiVIJFwkkylIKSDE6MduzAylNIQglJWFsHXbbnz5K9/Cs880oryiHK7rmrnnlQDAADka%2Bsyeto0vwSsjAQLAsdjcUg44zQQRzJ4AzZsYiIiglYblk3jwgXtwzlmL0NYR708E8wGZjItIJIRUMolPfuYqNDWtRyQaOeqQoJjnngMNeDvCUFd3tWy4B2iw9p%2BJEBYDSOfrak88Hsc9d9%2BFc85ahJY9PbAsmTcEAACfz0JvPAmfbeOhB3%2BJKVNOQiKROGrrXMxzz5lB5f08P8Rx6Hxb7ZHo3PM%2Brlh2OS68YDHaOuOw7fwsS2RJiWTSQSQSxh233QKl1FGtjBTz3HMbvu3neX9h22BwXIBl5joCBfJFDIIIyVQaU6fW4Z6774SUPmjNo7ThM3yLnUimMWd2HTo7e9C07kWEQsEhk6GY557LRSwiIcD8x3R8z1%2BAySKvV/2FEEjG4/jExedjYk0lEkknb93qweR1HIXPffZTCIWCw4qFi3nuozrefB6cqxRKolEsWdyAhKNhycI4nS2EQCLhYErdiaifPxfJRHLI5C3muRsBZB9kKu1g0sQanDxrJpJJJ68Svw%2BCUgqRsA%2Bnn7YATio1JBIU89yNAPoSECK46TQWLJiPkrCvwM6beON3XMZpC%2BsRDIeGNP5inrsRwICHqFwXtSdOht8nC%2BzkYZbELlBbOxm23z%2Bk8Rfz3I0ADnyScBynYG/nEMEb/3AIUMxzNwI40JoUMo5m/MU8dyMAAwMjAAMDIwADAyMAAwMjAAMDIwADAyMAAwMjAAMDIwADAyMAAwMjAAMDIwADAyMAAwMjAAMDIwADAyMAAwMjAAMDIwADAyMAAwMjAAMDIwADI4B8H6CpClGcczcCyD5Ax3GgdeH27U6n08OqjVPMczcCAKC1hs/vx9rGdUikFGSBFIcdOP6gn/Bc0wvo6eqGZVlm7kYAgwczw7ZtbN%2BxC7t2t8C2fQVVIpCIkHEZr//1LUjLGtLYi3nuRgADSOC3fWhpbsWatesQCllQShcEAZgZfr%2BNnbva8VzTCwgEg0Pq4FjMczcCOOhhSsvCqidXw82ogkkKldIIh314rul5tLS0we%2B3h2wFi3nuo4m8bpHEzAgGg3jzjQ2YOHESPrxoLnriKcg8rjevNcO2JdraOvGFK/8JGVcNq7Z/Mc89l0MsqBZJfQlVKBzCTbfchi3bWhCNhPO1EbM3XtYoLfHjxu/cih07dyMQGL4FLOa5mxDooISwo3Mvrrn2eiQTCQQDdt4RgZnhui6qxoTxw7vuxSOPPo7S0thRjbOY524EcEBcqRCNlOCZZxvxyc9cBSeTRmksDKXUMU%2BwvJevYFkWqstL8KO77sUN3/7eiHVHLOa5F30OcKB7ZZSUhPHuu%2B/h8cefQm3tZMw%2BeQqksJDJuF5fWu%2BtgEfhSykNZsC2bcRiAbS1deDaf/42/vPuXyEaLQGIRowExTz3XOcAlCU6l5XVx5Sd2E4QMYAZedg0GwCklEjEE1Ba45qrl%2BFzn70MU%2BqmIhK24LiA6zJyumCSfTJBPyGjgJ07W/Bc03p8/wd3YsfOXSgtjfUTxcw97wJql4RlsVZXdLVt%2BB%2BgwSo4AQBeF0VmRnd3D0KhEOrnz8ai0xdi4YJ6nFQ7EWnHzdGyIUOQQCqdxnNN6/D6XzegqWk9mlvaEAoF4ff7c94QrpjnbgRwCIuolEIymYSTTCEQDsHvt6E5t4NnZvR090BIiVAoCNu2obUeVctXzHMfSQFYKGD0WZxwOIxIJOLFwszI9dIzEaG8YgyYvaXKY2H5innuI4mCFkB/ZqP1qK%2BI5MsSXzHPfURCShgYFDGMAAyMAAwMjAAMDIwADAyMAAwMjAAMDIwADAyMAAwMjl9Yx42SBYFIjNLdWYbWnDcnHwlgEDG885qjMX%2BRnTYZARxT0gsIQVBKI5lMIe044IzK/Wshgu33w7Zt%2BP0%2BMGPUz8RkSa%2BZWSqtSWmm0RKjzD53IYQGAGYWRgCjPXDLQiKRRDKeQCRWgtrayThtQT1qaycgnXZz5gmEEEin01iztgk7du5GS3MrpGUhFouO2qlIItJKaeEqV/osC5FISev48TXvjauubnUyjo%2BIdE5%2BrRDacRz77Xc2z%2Bnp6a1MptIBQQSfz9LMTIXoEQpOAEQEIQQ69uzBzFkz8YmLz8WSxR/F7JNnIhwOwG/lPg7QABKJr2HXrmasbXweK598BitXrUY4HIJt27n0BkxEnHYyoiwWbZ87b/b6885e8pdP/8Ml28pLAykAmRyTkAEIBfiffualiocefmzWyy%2B9eurW7TvnWVJACMFZIRQOn1BA9wGEEFBKId4bx7Jln8F3b7wOk2qqkEgDyVRq1E5GeiKU8Ns%2BBEMSrgvc/5vluOmW29HZuRfRaMmIn5gkItbMpFyFObNnrrn7Zz/6/dzZJ7UDCOxu3RdIpzNCa01CCNZaUw7fAUuf4KqKcidoIwVAfumr/3rWw48%2B/jnHcQKWZen8DYkK%2BEJMX%2BgRCATwy7t/ggsuWIJEwkUymYL0rM/oP87s/VghCGVlIWzdthtf/sq38OwzjSivKIfruiOVcrBSTFJK59ovX/Eft978jZcdB/aWbbuCkWiJWzO2NN5nnUdlBQDQ8SSCu1ub/UG/X08YV97dtP71sV/88te%2BsntXyzTb9ilmlkYAI2hxtdKwfBIPPnAPzjlrEdo64v1JcD4gk3ERiYSQSibxyc9chaam9YhEIyMRDjEDWhBlbrj%2Baz/9l29e9erO5o4yAJgwrrwn6cB/6%2B13zX1zw8aJmza%2Bc3I298nJnUilFVWWl7fPO2X2hksu%2BvimxQ0LdsWTCLe0NvvrThzX294RD3zkzPNuaG5tn%2BazZB6GQwUqACkluvZ14aHf/h9ceuFitOzpgW378s6%2BuEohGLDhOA4azroIW7ZuQ/Aoa2MSkc5kXPG1a6/66a3f/%2Ba6zVuby8vKxmTKSwPO/7rx9tMeeWzFeW3te%2BqYGSRoVBZCNTNKQsGu0xbWP3P7rTc/NWv6xN7NW5tDJ04cl%2BzoiPtOOf3MO3p6eyuklMgvEfytAPK%2BLIplSXTueR9f/OLn8Y3rrsL7e%2BPw%2BfIzdxdCwHFcxGJh1NbW4ncPPQyfz3dU5E%2BnM2LOnFnrHrzv3x/Zsn1PaSQSUZVjQvHF511%2BxcOPrbg8mUyN8fksLaVkKQRLmfsvS0rtum7w3fe2zXjksSfmn3HGGS/PnnFi95btzeEJ48t74wmnfd36lz8svL2JfPICf1MWJa8FIIiQTKUxdWod7rn7Tkjpg9ac14VihRBIJNOYM7sOnZ09aFr34nALRWmtNcVikfbf/uaen8diY3QmkxEnVEXTi8%2B7/Ir1L716TsBvq2yVCDFgQWM0vgQRse2zdDyeiP3x8VWnLDzt9NemTa2LNzd3BC86/8ytq59ZV7Zrd/NJUkqdRyIorNqgQggk43F84uLzMbGmEomkc0yS3eEI13EUPvfZTyEUCg4rDyAidpWmuXNmvTx35klt27e1BGvGlvZc/%2B3bTn/hxVfO8ds%2Bl5nlMVxxIa1Z2rbldnbuHXftV795ZdBGWnkrUL6rr/rHp6WUrqkNepQxdUk0iiWLG5BwNKwC6ZQihEAi4WBK3Ymonz8XyURyyMJlBvks6Z53ztl/BhCMRMNu0kHg0cdWXGhJyfny7rRmy%2B%2B31bbtu2b//O4HZtVOqozvbO4IXnThuc2VFeU7XaUFEdgIYBgkSqUdTJpYg5NnzUQy6eRbqe0jQimFSNiH009bACeVGpIAiMBKKxEOh7s%2BufSSbbtb9wVqxkbjP7jtp/Pa9rw/yfJWWESezVf8z29%2B9zEAbjLpyKCNZF1t7VveAgBpI4BhLH266TQWLJiPkrCv4OrPEBEcl3HawnoEw6Ehjp9Ya8aE8TWbqsoDqXQ6IwDoN9/aMDkbUnD%2B2SuBjo69NR37UuFwOOwCsE5dMO9ty1sJEkYAwyCQcl3UnjgZfp8sqB5Z/QJ2gdraybD9/qGOn5kZ406oagGQye7syk2b3s3lOv/wFxeZSUqBvXu7alY9uXrs2LFRx1HwLTx1XkvWa5MRwPBYBMdxUKiNQongjX%2BY4s1kXN9A8gghVL7P17IsBgApwb3xhC/f35FplJ3f4z9YOQX1MAQJNgIwMDACMDAwAjAwyDtY5hEYHC538fYueKifE32GlYiElB9kY%2BmY9hcwAjDYHw4MuGPtOBmkUqkhJ/HxeCIpgXjf37u6ej4gy2eEgkH4fBaEENlLTWwEYDC6xAeAeCIBJ5WGPxDAhPHjMG3aScgMsUv9tOlTZiQcVGb/XrFkccMR6S%2BlxBtvbkRb2x446TQCwQBCoWB/1Q0jAIPcEsCykEwm4boKc%2BfMwpLFDfj7JWdi8qSJqKmphFIYUuM9pfClvusP8%2BbOxmMP33ck/oMEsGNHM7Zs3YFVf3oaa9asw1sbNiEYDMK2c38CwAigyMnf2bkXJ4ytxs3fvR6Xf/pS%2BP0WMi7gOBns25cYTtdJJu8eAAZTKYIZqK6qwoQJ47D4o6ejN57C3f99H35458/R3d2NWCw2YldLD%2Bn9DA2Kl/wdHR246IJz8cxTf8CVV3wKiWQGHZ1x9PYmkMm4/Xeth/hFRCSISAgh6IN%2BXkoBJ5NBT08CHXvjcF3GDd%2B8Gk%2BtfAgfXnQaOjs6c3oBygigWMn/fgf%2B4ZOX4re/%2BS%2BMHz8B7e/3QgiCZUkIIUZ1B75vxcmSEkSE9vd7MXv2LDzyh1/jzDPPQGfnPlg56udoBFB05Jfo7NyLiy/6OH79q7sQT6aRSCTz6pqpz2ehqysOKS384Xe/xMIF89Hd1Q2Zg/sgRgBFtdpDSCZTOGFsFW679Ua4roJyVU6INRJCTaUchMMh3HHbzQgE/MhkRr7inxFAMYEJrqtw03e/hal1E9Hbm85L8g8M1fZ2xXHGonm47utfQTKRGPFLUUYARWP9BeKJBObOmYXPfnopOvYm4PPl/xVTS0rs60njmquXYfyEGqRSzoh6ASOAIhJAJp3GksUNsG0e9ebaR5MgO46LMWUhnPGRRUgmk5AjWBjBCKBIoJSCPxjA3y/5KFwlCqK6xkARkJD42NlneT0ZTAhkMHQrmsH4mnGYPGk8HMctqItGRIR0WmHa1DpUVpSPaDJsBFAU4Q8hlUph2rQpGD%2B%2BCul0uqAE4I3fQV1dLSZOHD%2Bi4zcCKCIvkMlk4LpckNdMvSIDLlzXNUmwwVHE0gV8xzoX4zcCKCyweQQoLgEUc1WIvlOVfVBK%2BQxli0gAlK0LNJo3hEYa6XR6%2BHWBnAPqAnFlZcVuQ9kiEYDWGj6/H2sb1yGRUnm9ZX%2B48Qf9hOeaXkBPV/cQTzOykFLg7Xc3z3MU/H6/pQGoObNnbdL5WRrRCGDEg11m2LaN7Tt2YdfuFti2r6DKIxIRMi7j9b%2B%2BBWlZQxo7M0gIwd29PWVr1r5UUV1R7sSTCF12yQUbw6Fgb7ZUohHB8S4Av%2B1DS3Mr1qxdh1DIglKFsX3PzPD7bezc1Y7nml5AYBhtkgSRTibT4d/9/uG5to3k7uaWwOKGBTsXnnrKs07GFfleJtEIYISIJC0Lq55cDXeIl7OPJZTSCId9eK7pebS0tMHvt4flvQQRXn7lzwsAWMGgreJJlPz4jn9bUVFe1uw4GUsIMiI4ngWgtEYsFsWqVU/jgf/7KMrHhJDJ4f3QkYn9GX6/hZ072/H9H/wIoVBoWAfPmFn6fJbavmPXrCu/8u0lE8aVd7e0NvunTx0ff%2BT3999aVhZrSaUcSURMRDqfm1AUkgA4/wilEQqHcNMtt2HLthZEI%2BERb0I9ouNljdISP278zq3YsXM3AgF72LkLMwspBT/62IrLm55/fWzdieN6N29tDi04ZdreB%2B%2B/57YpU2pfVVqT47jCdTUZOg82P9vPc7GfaC4BnHdVIvqS4Y7Ovbjm2uuRTCQQDNh5JwJmhuu6qBoTxg/vuhePPPo4SktjRztOEkIg7WQCX7z269e2d8QDJ544Lrl5a3PJqfVz973%2B0pN3/u/v3fi9GTOmvFA%2BZsz2QuuhcAzfVT/P%2B8tWlJd/qCRj7d1IEDX52CnekhIdHZ0466y/w0MP3oNISQm6uuMDSvgdO%2BIrpeH32ygt8eGHd92LG779PZTGop6pGQFSEpF2nIyoGXfC2%2BvWrrijqjyc3NncEc5kNNVOqowDUB37UqE/Pb2mWkAA0Ad/XsSTqeTUKSfOPGXe3KuSyaTOljAsMMtNWHz2xdi46d1s8ayhhpasSEhi1p/qat3wh75G2QAaLKDRjVbN%2BLWQ1jLWrgtQ3nkDy5Lo7u7B1LqTcPttN%2BFjZ/8dHIeRSKaglAIJMWqq7WvX6vfbCIe9mP/G7/wADz/6BMLhIAAa0WVbItIZV4lYtKT1mi994b7v3HDNnwFYu1v3BZLJhAwGQ2rs2FLncKGuBHoTKdRr4MZUqigFwAARQ%2B%2BzMpFJnZ0vd%2BNvSM6U14WyXFchEongvS3bcMnSZbjm6mX43Gcvw5S6qRhTGoTjInvaMZcm3/ONQT8ho4CdO1vw8CPr8f0f3IkdO3ehtDTmXdoY4XCEmYXPkrqnJz72jjv//YZn1z73py99cdmaSy48p9m2S7sBWAqwJMCqwBppjLLPtpgVDQyB%2Bj1ApGrGz6S0/ilfPUC/OfOaQ6O7uwehUAj182dj0ekLsXBBPU6qnYh0zi58MAQJpNJpPNe0Dq//dQOamtajuaUNoVAQfr8/56X8iIiZmVxXQUqByoqKLVOm1L5RP3/e5lPr57XGe3t92ebUJgQ6tAfY7XPLZnR0vNA7QACQAFSsetZHiehZZq2y/5bXkFJCKYVkMgknmUIgHILfb0Nzbk0gM6OnuwdCSoRCQdi2PeolvolIM7NQSkMpDcs6/DVHKQW6unqwZHEDHnv4PvT0JArqSuTICIBdEpallXtfd/vGZX1G3zqMky8I9FnbcDiMSCQCpRSYGbluJ0xEKK8YA2ZvmfZYtHDtaz1qWYItS%2Brs9yb0%2BeAA9gB%2B95kBBQAhEXiJWbcQkSwkIWit4bruqFpg11X9gju2S3ogZpaG/B9stsAgErTC%2B76RBwoAAERLy2sJAK9nn6U2D83gOLL8xKy7tcuvD4x0BgigXgIg1mgCEQNsBGBw3AjAS/r17p73N77bFzgcJIDXFACGwjOsNeXzKpCBwRD5r0CCmWm1Fyo2WAfnAH2KEN2dzuvM/BYRkfECBsdJ/G8xa9KM5V7o08iHEgCABgFsThPhj/CWiY0Ajic7WOBnhYY3ftZERGC9JWIF/5zlvD6MAKq83yDkw8wqA5CpGnHckN87SlKoNQaYvX2fYexfaJBgBv7oLfI0HND79aD/bbkClsquljf%2BrBWvJZLC21k3KGRozQiFAnjjzY3YsbMFfr%2B/oLyBN34bGze9g/e2bBvK%2BBkgydrNSBG6y/unxgOimkPIqZ0AQAj6bXZl2ZyxPQ5CH5/Ph/b2PXhvy3bYtiyY6tCeADR8PoFNb7%2BLrq5uWJYcpABYEwlixvq9LbW7gaXy4LD%2BEAJodAFQV1vlA6zVJiIhTC5Q%2BBBCwEml8eSTT0MKXXAFBpRSWLlqtde/bPCfBAAmErd40c0hnsuhP9gggUZXa307SIjs/QCDgg6DNPzBINasbUI8UThlZrwCAxba2vZh/YuvIBQKQQ3OeykiIbRWa7va3lrrcf1vRXAYATQqAKInlHyIlfuO5wXMkmihCyAUDOCtDW/j7v/%2BtXd8POPm/bhdpRAJ27jzJ/%2BB1tZ22PZgS8wwGCClxL9hwMWvQ/qIw3gBC2h0S8fO%2BjxI3JfvR6QNBh9KSCnx1MrlmDN7OvZ1JWBZ%2BekNMpkMKisiWPnkc1j6qSsQCAYHmZKyIpJSa7W2u33jWVlDP5QQqM8L3Cz2taYf0tp9nUhaJhc4PpLh3t44rr/hFsQTSQQCdk47sQ%2Bf/C4ikTB27mzDv9z4fRARpBzUEigDBAZnhLRu8r5fevjc6Mj/0QYCNqdJ0zJmOFkBmHyggKGUQiwWRVPTC7jsU1dCuRnEYiXIZNy8SIyZGZmMi8qKEuzZ8z4uvPTzeOfd9xAOhwZ57JwVCSlZ6Z/ta3mjyYtklh/2gx/g%2BzYw0GClE682%2B8MVUkh5Fli7AElDpcLOB8IlYWx6%2Bx081/QiZs6YghnTJsHJ8AHHykerEJnWuv9Ckc/nw5jSIFY%2BuRZfvPLr2PT2u4jFonAHd%2BdCEQnBrDd1t1ddCmwHsF194DrRINaSJDBTRKv5JUFyHrNSRgSFD8uy0NXVjWAggOu%2B/mV8%2BUv/iPIxpSABpNOMVCo9KjvHwUAAPhtQCmhra8ePfvIL/PLeByCIEC4JIZNRgx2HIhJSafdDPe2b1mcN/FELoC9U0mXVM2ZpiLUglIGZYBpsFDyklMhkMkgkkpgwoQZ/95FFOOfsszBtWh2mnDQZGVfn1BMIQdi46R1senszVq5ajfUvvoLW1naUlIQhhBjChh27JKTFSl/f1b7hx4Mh/1AE0L8qFKue8QUS1q9Yuw5APpibSMfF6lBfL4ZEIglmRkVFOSZNrIHr6px5AQYghcB7W7ahq6sbJAjhUAi27YPWQ6mswYqEJbVWz3S3bVji7fguH1TMNMSp1fuA1zKxyuk3kOW7nbWbyYrA4DgRQt9hM9d1kerrxpjT3JgRCAT6N%2BaGXlyAXSJpMetXQiJ4ZktLiZPdx%2BIcCACU3SXW0aoZzwppNZj9gePbK4xWEjxM8WiQEGAk2c00dHe888pQrP9wBJD9zM10wglPBOKcXCFInmk8gcHoo5/8CSJ13r7WTY1DJf9wBdCfFI8fPz7Y7UZXZkXgAGSbF2MwCuR3iYTFQJygzvfI7%2BWow7Dmw0/gAWhUzwlH4a6QwmrQOqOyl2hMYmyQK/IrIimZOQXXPber4%2B21wyU/cHTV3xiAQLzNGROd%2BHuHnQiRXAQwwdsxNiIwGHnyC0sy8ILW7me733%2B76WjIf7QC6BMB9fa2uOnePav8oYoeErQERH01Ws0%2BgcHIxPsgTUJK1np1l6/rPKd161Yv5l95dA0YRmrRAKi3gNcysYrZ81mqx4SQE1j3d7UzQjA4qnjfO%2BCmv9nVuuEnHt%2BWiqEmvLnwAAPQooGlMp1Y02yL8vvhoypBdEq2vIoLbzvFhEUGgw53vLrWlmTNb2rtfqK7fdPv93Now4icTM4FIfuvUMbGzroUwG1EYopXcJr7DtIZIRgcmfgkBIPBrH/c3UY3AhscDPJ4wzHyAAfmBcBSme5d%2B5YMVi6XIIuB6ULIkHeGyJukEYLBAM5oAEQkBRGIGasB98rutk33AHtULsiPUSBg/6BLx86YxJq%2BAaIrSIgIaw1AZydkTpYWKbR335xkX78OZv0nFvTT7pa3/uT9SIM1lKMN%2BSaA7O/wLtkDQKx62mSG9VUCf55IVGYnjQF5gtlHOL4tfbbwMkkQEZEAa50mxvOacUf3nreeGsBNkQurP9oCGPC79mfuY8bURZXPvhTAFQB/iIQl0d9bi9X%2BShR08LFrI47CIDr2k73vvZEkIm91nDWYaSOBn1SW7%2B6e3X95d0AOSbkm/rEkkwCW0sAlrGjlzDoiXATCRQDVEdEJ3vMCPFH07atx1lMY5C%2BI%2BkNaAga2ImPlOiDaSqAVJOSje8OJV7B5c3o0LX4%2BCOBgj9CXAAEAYrHZZQjouWB8DISxAE9l0EyC1gCVkTDpQn7bfoZmtS/ruXvB/DQAFrAecyW/3dvy5qYDP7BUHsyBYhHAQV6hQRwu2YlNnF0meuLatf3TBawZRBnNLMzmWn7ZfWYGgdAr0sHVKAMCSWSyXYcOQoOVLVF%2BzIss5GM8nfUM7dmxNZqQp6DR14yiio%2BlpS8kARxpjAJoMElw3qNRHSIhzkv8f2c66xkFbrf1AAAAAElFTkSuQmCC%22%2C%20%22sizes%22%3A%20%22192x192%22%2C%20%22type%22%3A%20%22image/png%22%7D%5D%7D" />
 <title>GridShift</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   /* =====================================================================
      STYLE INDEX  (search a title to jump). Split across three <style>
@@ -68,7 +65,7 @@
       radial-gradient(100% 60% at 50% 110%, #241c2a 0%, transparent 55%),
       var(--bg);
     color: var(--text);
-    font-family: "Fredoka", system-ui, sans-serif;
+    font-family: system-ui, sans-serif;
     font-weight: 400;
     display: flex;
     flex-direction: column;
@@ -2092,6 +2089,96 @@ body.focus-ui .obj-chip .prog{white-space:nowrap}
 body.focus-ui #obj-rows.compact .obj-chip{flex-direction:column;gap:3px;font-size:16px}
 body.focus-ui .obj-row{min-height:48px;font-size:16px}
 @media(max-height:700px){body.focus-ui #objective-panel{padding:4px 0 8px}body.focus-ui #obj-rows.chips .obj-chip{min-height:44px;font-size:16px}body.focus-ui .obj-chip .pip{width:14px;height:14px}}
+/* CLASSIC + COMBO */
+.combo-dots{display:inline-flex;gap:3px;margin-left:5px}
+.combo-dots i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.22}
+.combo-dots i.on{opacity:1}
+body header #streak{white-space:nowrap}
+body.focus-ui header #streak.active{display:flex!important}
+.clear-splash small{display:block;margin-top:2px;font-size:.6em;text-align:center;letter-spacing:.03em}
+body.classic :is(#hold,#pu-bar,#surge-bar){display:none!important}
+.classic-score{display:flex;flex-direction:column;align-items:center;color:var(--text);font-variant-numeric:tabular-nums}
+.classic-score b{font-size:clamp(30px,6dvh,46px);font-weight:600;line-height:1.1}
+.classic-score>span{color:var(--text-dim);font-size:13px}
+.classic-result{font-size:46px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+.board.no-room .cell{opacity:.45;filter:grayscale(1);transition:opacity .5s,filter .5s}
+.moves.show~.streak .combo-word{display:none}
+.play-buttons{display:flex;flex-direction:column;gap:12px;flex:none}
+@media(max-height:650px){body.focus-ui .journey-action{padding:12px 20px;gap:18px}body.focus-ui:not(.map-expanded) .play-buttons{flex-direction:row;gap:8px}body.focus-ui .play-buttons button{min-width:0;padding:10px 18px}body.focus-ui .focus-map-toggle{margin-bottom:12px}}
+body .play-buttons #map-classic{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+body:not(.focus-ui) .play-buttons,body.map-expanded .play-buttons{flex-direction:row;gap:8px}
+body:not(.focus-ui) .play-buttons button,body.map-expanded .play-buttons button{padding:10px 14px;min-width:0!important}
+/* POLISH: colours that match the goal chips, readable toasts, tidy rows */
+body.minimalist{--tile-mark:#d9b36c;--ice-mark:#a3cbe2;--crate-mark:#c4976a;--stone-mark:#8d918c}
+body.minimalist-dark{--tile-mark:#e6c78d;--ice-mark:#86b9d6;--crate-mark:#b88a5d;--stone-mark:#7d817b}
+body.minimalist .cell.filled.ice{background:var(--ice-mark)!important}
+body.minimalist .cell.filled.crate{background:var(--crate-mark)!important}
+body.minimalist .cell.filled.stone{background:var(--stone-mark)!important}
+body.minimalist .cell.ice.cracked::after{background:linear-gradient(23deg,transparent 46%,#fff 48%,transparent 52%),linear-gradient(-64deg,transparent 55%,#fff 57%,transparent 61%),linear-gradient(78deg,transparent 30%,#fff 32%,transparent 35%)}
+body .toast{text-wrap:balance;bottom:auto;top:max(12px,env(safe-area-inset-top));max-width:calc(100vw - 132px);border:1px solid var(--line)}
+body .map-screen .map-bottom{grid-template-columns:repeat(12,minmax(0,1fr))}
+body .map-screen .map-bottom .iconbtn{grid-column:span 3!important}
+body .map-screen .map-bottom :is(#map-daily,#map-gauntlet,#map-relax){grid-column:span 4!important}
+body :is(.focus-map-toggle,.pu-btn,.modal-btn,.iconbtn){font-family:inherit}
+body.focus-ui .pu-btn{flex-direction:column;align-items:center;justify-content:center}
+#end-buttons{flex-wrap:wrap}
+#end-buttons .modal-btn:nth-child(3):last-child{order:-1;flex:1 0 100%}
+.focus-nav #focus-restart{grid-column:1/-1}
+.focus-nav #focus-restart[hidden]{display:none}
+body #legacy-boosts{width:calc(100% - 32px);max-width:400px;margin:auto}
+body #legacy-boosts .modal-btn{width:100%;margin-top:8px}
+body.minimalist :is(.rk-tab,.rk-row,.rk-name-row input,.ref-row input){background:var(--bg-2)}
+body.minimalist .rk-tab.on{background:var(--panel-hi)}
+body .rk-tab{min-height:42px}
+body.minimalist:not(.minimalist-dark) .shx-dot:not(.active){background:var(--line)}
+body.focus-ui #obj-rows:not(.compact) .obj-chip .chip-name{display:inline;font-size:14px;font-weight:500}
+body.focus-ui .tray-slot .piece{--preview-cell:min(20px,calc((100cqw - 18px)/5),calc((clamp(80px,13dvh,112px) - 26px)/5))}
+.toggle{position:relative}
+.toggle::before{content:"";position:absolute;inset:-9px}
+body:not(.on-map) .toast{top:var(--play-top);translate:0 -50%;max-width:calc(100vw - 28px)}
+body:has(.scrim.open) .toast{top:max(12px,env(safe-area-inset-top));translate:none;max-width:calc(100vw - 132px)}
+.need-rotate #pu-bar .pu-btn:first-child,.need-hold #hold{animation:need 1.3s ease-in-out infinite}
+@keyframes need{50%{box-shadow:0 0 0 4px var(--gold)}}
+.coach{position:fixed;z-index:90;width:46px;height:46px;margin:-23px;border-radius:50%;pointer-events:none;border:3px solid var(--gold);background:color-mix(in srgb,var(--gold) 30%,transparent);animation:coach 2.2s ease-in-out infinite}
+body.minimalist .obj-row .pip{background:var(--tile-mark)}
+@media(max-width:340px){body.focus-ui .map-top .title{font-size:29px}}
+header .title{min-width:0;overflow-wrap:anywhere}
+header .title+div{flex:none}
+@media(max-width:400px){body:not(.focus-ui) header{gap:6px}body:not(.focus-ui) header .title+div{gap:6px!important}body:not(.focus-ui) .combo-dots{display:none}}
+body:not(.focus-ui) .tray-slot .piece{--preview-cell:min(14px,calc((100cqw - 20px)/5))}
+@media(max-width:340px){body:not(.focus-ui) header .title{font-size:10px;letter-spacing:0}}
+body:not(.minimalist){--text-dim:#a9b5cf}
+body:not(.minimalist) .board{background:rgba(6,10,26,.38);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+body:not(.minimalist) .cell:not(.filled){box-shadow:inset 0 1px 2px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.05)}
+body:not(.minimalist) .map-screen{--map-bg:#141b33;--map-surface:#243056;--map-text:#fff;--map-muted:#aebbe0;--map-border:#43528a;--map-route:#5a6bab;--map-accent:#ffd166}
+body:not(.minimalist) .map-screen .map-path{background:none!important}
+body:not(.minimalist) .map-screen .map-node.done{background:#1f8f80;border-color:#35d5bf}
+body #account-dialog .modal-btn-row{margin-top:12px}
+@keyframes coach{0%{transform:scale(1.25);opacity:0}18%{transform:none;opacity:1}70%{transform:translateY(var(--dy));opacity:1}90%,100%{transform:translateY(var(--dy)) scale(1.25);opacity:0}}
+/* COLOURFUL LOOK — the default. Blocks carry the colour; the page stays calm. */
+body:not(.minimalist) :is(.cell.filled,.piece-cell.on,.floating .fc.on){box-shadow:inset 0 .16em 0 rgba(255,255,255,.42),inset .12em 0 0 rgba(255,255,255,.16),inset -.12em 0 0 rgba(0,0,0,.1),inset 0 -.2em 0 rgba(0,0,0,.22);border-radius:22%}
+body:not(.minimalist) .cell.filled{font-size:calc(var(--cell-size)*.5)}
+body:not(.minimalist) .floating .fc.on{font-size:calc(var(--cell-size)*.5)}
+body:not(.minimalist) .piece-cell.on{font-size:9px}
+body:not(.minimalist) .cell:not(.filled){border-radius:18%;box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+body:not(.minimalist) .cell.ghost-bad::after{background:repeating-linear-gradient(45deg,#ff6b6b 0 3px,transparent 3px 7px);outline:2px dashed #ff6b6b;outline-offset:-2px;opacity:.7}
+body:not(.minimalist) .map-screen{background:radial-gradient(90% 50% at 15% 0,#3b2f7a 0,transparent 70%),radial-gradient(90% 55% at 100% 35%,#14506b 0,transparent 70%),radial-gradient(100% 50% at 30% 100%,#5a2a5e 0,transparent 70%),#141b33}
+body:not(.minimalist) .map-screen :is(.map-top,.map-bottom){background:none}
+body:not(.minimalist) .map-eyebrow{color:#ffd166}
+body:not(.minimalist).focus-ui .journey-action button{font-weight:700}
+body:not(.minimalist) .play-buttons #journey-play{background:#35d5bf;border-color:#35d5bf;color:#062a27;box-shadow:0 5px 0 #1f9c8b}
+body:not(.minimalist) .play-buttons #map-classic{background:#ffd166;border-color:#ffd166;color:#3b2a00;box-shadow:0 5px 0 #c99a2e}
+body:not(.minimalist) .play-buttons #map-battle{background:#ff7d74;border-color:#ff7d74;color:#3d0b07;box-shadow:0 5px 0 #c44f47}
+body:not(.minimalist) .play-buttons button:active{transform:translateY(4px);box-shadow:none!important}
+body:not(.minimalist) .map-screen .map-bottom .iconbtn{color:#fff;font-weight:600}
+body:not(.minimalist).focus-ui .map-screen .map-bottom{opacity:1}
+body:not(.minimalist).focus-ui .map-bottom #map-daily{background:#8a6414!important;border-color:#e0ac3c!important}
+body:not(.minimalist).focus-ui .map-bottom #map-gauntlet{background:#8c3a3a!important;border-color:#e6746c!important}
+body:not(.minimalist).focus-ui .map-bottom #map-relax{background:#4f3f93!important;border-color:#a28cf0!important}
+.home-blocks{display:none}
+body.focus-ui:not(.minimalist):not(.map-expanded) .home-blocks{display:grid;grid-template-columns:repeat(4,clamp(20px,3.6dvh,30px));grid-auto-rows:clamp(20px,3.6dvh,30px);gap:4px;font-size:15px}
+.home-blocks i{border-radius:22%;background:var(--c);box-shadow:inset 0 .16em 0 rgba(255,255,255,.42),inset 0 -.2em 0 rgba(0,0,0,.22)}
+@media(max-height:600px){body .home-blocks{display:none!important}}
 </style></head>
 <body>
 <div id="brand-splash" role="status" aria-label="Loading GridShift">
@@ -2121,7 +2208,7 @@ setTimeout(window.dismissBrandSplash, 2500);
     <div style="display:flex;align-items:center;gap:12px;">
       <div class="moves" id="moves-pill"><span id="moves-count">0</span>&nbsp;moves</div>
       <div class="streak" id="streak">
-        <span class="flame"></span><span id="streak-x">x1</span>
+        <span class="flame"></span><span class="combo-word">Combo&nbsp;</span><span id="streak-x">0</span><span class="combo-dots" id="combo-dots" aria-hidden="true"><i></i><i></i><i></i></span>
       </div>
       <div class="coins" id="coins"><span class="dot"></span><span id="coin-count">0</span></div><button class="focus-pause" id="focus-pause" aria-label="Pause menu">Ⅱ</button>
     </div>
@@ -2130,7 +2217,7 @@ setTimeout(window.dismissBrandSplash, 2500);
   <div class="game-toolbar" style="width:100%;max-width:460px;display:flex;gap:8px;">
     <button class="iconbtn" id="open-map" style="flex:1;">Map</button>
     <button class="iconbtn" id="open-shop" style="flex:1;">Shop</button>
-    <button class="iconbtn" id="open-summary" style="flex:1;">Session Stats</button>
+    <button class="iconbtn" id="open-summary" style="flex:1;">Stats</button>
     <button class="iconbtn" id="open-settings" style="flex:0 0 auto;padding:10px 14px;" title="Settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></svg></button>
   </div>
 
@@ -2179,7 +2266,7 @@ setTimeout(window.dismissBrandSplash, 2500);
       </div>
       <div class="coins"><span class="dot"></span><span id="map-coin-count">0</span></div>
     </div>
-    <section class="journey-action" aria-label="Continue your journey"><div><small>Your next chapter</small><strong id="journey-next">Level 1</strong></div><button class="modal-btn primary" id="journey-play">Play</button></section>
+    <section class="journey-action" aria-label="Continue your journey"><div class="home-blocks" aria-hidden="true"><i style="--c:#ff756f;grid-area:1/1"></i><i style="--c:#ff756f;grid-area:1/2"></i><i style="--c:#ffd166;grid-area:1/4"></i><i style="--c:#ff756f;grid-area:2/1"></i><i style="--c:#5ca9ff;grid-area:2/2"></i><i style="--c:#5ca9ff;grid-area:2/3"></i><i style="--c:#ffd166;grid-area:2/4"></i><i style="--c:#35d5bf;grid-area:3/1"></i><i style="--c:#35d5bf;grid-area:3/2"></i><i style="--c:#35d5bf;grid-area:3/3"></i><i style="--c:#b18aff;grid-area:3/4"></i></div><div><small>Your next chapter</small><strong id="journey-next">Level 1</strong></div><div class="play-buttons"><button class="modal-btn primary" id="journey-play">Play</button><button class="modal-btn secondary" id="map-classic">Classic</button></div></section>
     <button class="focus-map-toggle" id="focus-map-toggle">Explore the map</button><div class="map-scroll" id="map-scroll"><div class="map-path" id="map-path"></div></div>
     <button class="invite-banner" id="open-invite"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="9.5" rx="2"/><path d="M3 7.5h18v3.5H3z"/><path d="M12 7.5V20.5"/></svg> Invite friends — you both earn coins</button>
     <div class="map-bottom">
@@ -2234,10 +2321,9 @@ setTimeout(window.dismissBrandSplash, 2500);
   <div class="scrim" id="summary-scrim">
     <div class="modal" id="summary-modal">
       <div class="modal-head">
-        <h2>This Session</h2>
+        <h2>Your stats</h2>
         <button class="close" aria-label="Close" data-close="summary-scrim">&times;</button>
       </div>
-      <p class="modal-sub">Your numbers since you opened the game.</p>
       <div id="summary-body"></div>
     </div>
   </div>
@@ -2249,7 +2335,7 @@ setTimeout(window.dismissBrandSplash, 2500);
         <h2>Settings &amp; pause</h2>
         <button class="close" aria-label="Close" data-close="settings-scrim">&times;</button>
       </div>
-      <div class="focus-nav"><div class="focus-balance" id="focus-balance"></div><button class="modal-btn primary" id="focus-resume">Back to game</button><button class="modal-btn secondary" id="focus-home">Home</button><button class="modal-btn secondary" id="focus-shop">Shop</button><button class="modal-btn secondary" id="focus-stats">Session stats</button></div>
+      <div class="focus-nav"><div class="focus-balance" id="focus-balance"></div><button class="modal-btn primary" id="focus-resume">Back to game</button><button class="modal-btn secondary" id="focus-home">Home</button><button class="modal-btn secondary" id="focus-shop">Shop</button><button class="modal-btn secondary" id="focus-stats">Stats</button><button class="modal-btn secondary" id="focus-restart">Start over</button></div>
       <div class="set-row"><div><div class="set-name">Focus layout</div><div class="set-sub">One clean screen with a bigger board</div></div><button class="toggle" id="set-focus" role="switch" aria-label="Focus layout"><span class="knob"></span></button></div>
       <div class="set-row">
         <div><div class="set-name">Sound effects</div><div class="set-sub">Placements, clears, wins</div></div>
@@ -2260,7 +2346,7 @@ setTimeout(window.dismissBrandSplash, 2500);
         <button class="toggle" id="set-haptics" role="switch" aria-checked="true"><span class="knob"></span></button>
       </div>
       <div class="set-row">
-        <div><div class="set-name" id="minimalist-label">Paper & Ink</div><div class="set-sub">Flat surfaces, focused play</div></div>
+        <div><div class="set-name" id="minimalist-label">Paper & Ink</div><div class="set-sub">Black and white blocks on a plain page</div></div>
         <button class="toggle" id="set-minimalist" role="switch" aria-labelledby="minimalist-label" aria-checked="false"><span class="knob"></span></button>
       </div>
       <div class="set-row" id="minimalist-tones" hidden>
@@ -2345,7 +2431,8 @@ setTimeout(window.dismissBrandSplash, 2500);
         <button class="modal-btn primary" id="rk-name-save" style="flex:0 0 auto;">Save</button>
       </div>
       <div class="rk-tabs">
-        <button class="rk-tab on" data-board="daily">Daily</button>
+        <button class="rk-tab on" data-board="classic">Classic</button>
+        <button class="rk-tab" data-board="daily">Daily</button>
         <button class="rk-tab" data-board="gauntlet">Gauntlet</button>
         <button class="rk-tab" data-board="friends">Friends</button>
       </div>
@@ -2612,6 +2699,7 @@ let COLORS = SKINS.blocks[0].colors.slice();
 
 /* Piece shapes as coordinate lists [row,col], normalized to top-left.
    `w` is a rough rarity weight — higher = appears more often.
+   `share` splits one shape's weight between its orientations.
    All new deals use three or more cells. Medium pieces carry more weight. */
 const PIECES = [
   { name:"d3h",    cells:[[0,0],[0,1],[0,2]],                      w:8 },
@@ -2629,17 +2717,23 @@ const PIECES = [
   { name:"cornS2", cells:[[0,0],[0,1],[1,0]],                      w:5 },
   { name:"cornS3", cells:[[0,1],[1,0],[1,1]],                      w:5 },
   { name:"cornS4", cells:[[0,0],[0,1],[1,1]],                      w:5 },
-  { name:"Tee",    cells:[[0,0],[0,1],[0,2],[1,1]],                w:5 },
-  { name:"Lbig",   cells:[[0,0],[1,0],[2,0],[2,1]],                w:3 },
+  { name:"Tee",    cells:[[0,0],[0,1],[0,2],[1,1]],                w:5, share:.25 },
+  { name:"Tee_R",  cells:[[0,1],[1,0],[1,1],[2,1]],                w:5, share:.25 },
+  { name:"Tee_2",  cells:[[0,1],[1,0],[1,1],[1,2]],                w:5, share:.25 },
+  { name:"Tee_L",  cells:[[0,0],[1,0],[1,1],[2,0]],                w:5, share:.25 },
+  { name:"Lbig",   cells:[[0,0],[1,0],[2,0],[2,1]],                w:3, share:.625 },
   /* The three other rotations of Lbig. Each is the same 4-cell L shape
      turned 90° — added because a corner piece is only useful at the
      corner it points toward, so all four orientations earn their place
      in the deck (this is one of the rare cases where rotation genuinely
      changes the strategic role). Same weight as Lbig itself. */
-  { name:"Lbig_R", cells:[[0,0],[0,1],[0,2],[1,0]],                w:3 },
-  { name:"Lbig_2", cells:[[0,0],[0,1],[1,1],[2,1]],                w:3 },
-  { name:"Lbig_L", cells:[[0,2],[1,0],[1,1],[1,2]],                w:3 },
-  { name:"Jbig",   cells:[[0,1],[1,1],[2,1],[2,0]],                w:3 },
+  { name:"Lbig_R", cells:[[0,0],[0,1],[0,2],[1,0]],                w:3, share:.625 },
+  { name:"Lbig_2", cells:[[0,0],[0,1],[1,1],[2,1]],                w:3, share:.625 },
+  { name:"Lbig_L", cells:[[0,2],[1,0],[1,1],[1,2]],                w:3, share:.625 },
+  { name:"Jbig",   cells:[[0,1],[1,1],[2,1],[2,0]],                w:3, share:.625 },
+  { name:"Jbig_R", cells:[[0,0],[1,0],[1,1],[1,2]],                w:3, share:.625 },
+  { name:"Jbig_2", cells:[[0,0],[0,1],[1,0],[2,0]],                w:3, share:.625 },
+  { name:"Jbig_L", cells:[[0,0],[0,1],[0,2],[1,2]],                w:3, share:.625 },
   { name:"d5h",    cells:[[0,0],[0,1],[0,2],[0,3],[0,4]],          w:2 },
   { name:"d5v",    cells:[[0,0],[1,0],[2,0],[3,0],[4,0]],          w:2 },
   { name:"sq3",    cells:[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]], w:1 },
@@ -2657,7 +2751,10 @@ const PIECES = [
 
   /* S-bend (zig). No straight option — placement is a real decision,
      not a fill-anywhere piece. Adds genuine strategic depth. */
-  { name:"sBend",      cells:[[0,1],[0,2],[1,0],[1,1]],            w:4 },
+  { name:"sBend",      cells:[[0,1],[0,2],[1,0],[1,1]],            w:4, share:.25 },
+  { name:"sBend_v",    cells:[[0,0],[1,0],[1,1],[2,1]],            w:4, share:.25 },
+  { name:"zBend",      cells:[[0,0],[0,1],[1,1],[1,2]],            w:4, share:.25 },
+  { name:"zBend_v",    cells:[[0,1],[1,0],[1,1],[2,0]],            w:4, share:.25 },
 
   /* Plus / cross. Distinctive, useful for stitching the middle of a
      board, visually fun. Five cells, rare (w:2). */
@@ -2665,7 +2762,8 @@ const PIECES = [
 
   /* 2x3 rectangle. Fills the size gap between the 2x2 and 3x3 squares.
      Six cells, so it's a commitment — w:2 keeps it from dominating. */
-  { name:"rect2x3",    cells:[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]], w:2 },
+  { name:"rect2x3",    cells:[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]], w:2, share:.5 },
+  { name:"rect3x2",    cells:[[0,0],[0,1],[1,0],[1,1],[2,0],[2,1]], w:2, share:.5 },
 ];
 
 /* =====================================================================
@@ -2678,6 +2776,32 @@ const PIECES = [
    is the hook for future schema bumps — old saves never break.
    ===================================================================== */
 const SAVE_KEY = "blockpuzzle_save";
+/* ANDROID: localStorage reaches the disk seconds late, so the app keeps its own
+   copy that is written at once (GameStorePlugin.java). At start that copy wins. */
+(() => {
+  const disk = window.GridShiftDisk;
+  if (!disk) return;
+  try {
+    const { setItem, removeItem } = Storage.prototype;
+    const saved = JSON.parse(disk.readAll());
+    for (const key in saved) setItem.call(localStorage, key, saved[key]);
+    // The save goes last: once it is in the copy, the copy is complete.
+    for (const key of Object.keys(localStorage).sort((a, b) => (a === SAVE_KEY) - (b === SAVE_KEY))) {
+      if (key in saved) continue;
+      // Not in the copy: from before the copy existed, or removed just before closing.
+      if (SAVE_KEY in saved) removeItem.call(localStorage, key);
+      else disk.write(key, localStorage.getItem(key));
+    }
+    Storage.prototype.setItem = function (key, value) {
+      setItem.call(this, key, value);
+      if (this === localStorage) disk.write(String(key), String(value));
+    };
+    Storage.prototype.removeItem = function (key) {
+      removeItem.call(this, key);
+      if (this === localStorage) disk.erase(String(key));
+    };
+  } catch (e) { /* localStorage alone still works */ }
+})();
 const SAVE_VERSION = 5;
 const DAILY_BONUS = 50;
 
@@ -2696,6 +2820,7 @@ function defaultSave() {
     totals: { linesCleared: 0, levelsWon: 0, coinsEarned: 0 },
     chests: {},                          // zone index -> chest claimed
     gauntletBest: 0,                     // best endless-run score
+    classicBest: 0,                      // best Classic score
     dailyRun: { lastWin: null, bestScore: 0 },
     session: null,                       // mid-level snapshot (resume on relaunch)
     touch: { lift: 3, offX: 0.75, multX: 2, multY: 1.5 },  // drag-feel tuning
@@ -2758,6 +2883,7 @@ function cleanSave(s, d) {
   s.coins = count(s.coins, 0);
   s.currentLevel = count(s.currentLevel, 1);
   s.gauntletBest = count(s.gauntletBest, 0);
+  s.classicBest = count(s.classicBest, 0);
   s.owned = Array.isArray(s.owned) ? [...new Set([...d.owned, ...s.owned.filter(id => typeof id === "string")])] : d.owned;
   for (const key of ["levelResults", "difficultyResults", "chests", "parked"]) if (!isMap(s[key])) s[key] = {};
   for (const kind in d.equipped) if (!findSkin(s.equipped[kind])) s.equipped[kind] = d.equipped[kind];
@@ -2767,14 +2893,14 @@ function cleanSave(s, d) {
   return s;
 }
 function validSession(v) {
-  return !!v && ["journey", "relax", "gauntlet"].includes(v.mode) &&
+  return !!v && ["journey", "relax", "gauntlet", "classic"].includes(v.mode) &&
     Array.isArray(v.grid) && v.grid.length === GRID_SIZE && v.grid.every(row => Array.isArray(row) && row.length === GRID_SIZE) &&
     Array.isArray(v.tray) && [...v.tray, v.held].every(p => !p || (p.shape && Array.isArray(p.shape.cells))) &&
     (v.mode !== "journey" || (!!v.level && Array.isArray(v.level.objectives) && Array.isArray(v.objectives)));
 }
 const P = loadSave();
 // One-time introduction of the new design; subsequent choices remain saved.
-if (!P.settings.designVersion) { P.settings.minimalist = true; P.settings.designVersion = 1; }
+if ((P.settings.designVersion || 0) < 2) { P.settings.minimalist = false; P.settings.designVersion = 2; }   // colourful blocks; Paper & Ink stays in Settings
 idbRestoreIfNeeded();   // async: restores from the IDB backup if primary is gone
 
 /* IndexedDB BACKUP MIRROR — localStorage stays the primary (synchronous,
@@ -3001,6 +3127,12 @@ let pieceId = 0;
 
 /* streak: how many placements in a row have cleared at least one line */
 let streak = 0;         // 0 = no streak; multiplier = 1 + streak*STREAK_STEP
+/* COMBO: grows with every clear and survives placements that clear nothing,
+   until COMBO_CHANCES of them come in a row. It drives the score, the sound
+   and the headlines. Coins stay on the stricter streak above, so a longer
+   combo never pays out more coins. */
+const COMBO_CHANCES = 3;
+let combo = 0, comboChances = 0;
 
 /* JOURNEY (level) MODE state — relax mode leaves these at rest */
 let mode = "relax";     // "relax" | "journey"
@@ -3106,7 +3238,7 @@ function init() {
   applyBackgroundSkin();
   applyOrbTheme(findSkin(equipped.orbs));
   bindUI();
-  coinCount.textContent = coins;
+  coinCount.textContent = coins.toLocaleString();
   renderPowerupBar();
   updateSurgeHUD();
   render();
@@ -3191,6 +3323,10 @@ function bindUI() {
   document.getElementById('focus-pause').onclick=openSettings;
   const closeFocus=()=>document.getElementById('settings-scrim').classList.remove('open');
   document.getElementById('focus-resume').onclick=closeFocus;
+  document.getElementById('focus-restart').onclick=e=>{
+    if(!e.currentTarget.dataset.sure){e.currentTarget.dataset.sure='1';e.currentTarget.textContent='Tap again to lose this game and start over';return;}
+    closeFocus();restartGame();
+  };
   document.getElementById('focus-home').onclick=()=>{closeFocus();openMap();};
   document.getElementById('focus-shop').onclick=()=>{closeFocus();document.getElementById('open-shop').click();};
   document.getElementById('focus-stats').onclick=()=>{closeFocus();document.getElementById('open-summary').click();};
@@ -3210,6 +3346,7 @@ function bindUI() {
   // --- progression UI --------------------------------------------------
   document.getElementById("open-map").addEventListener("click", openMap);
   document.getElementById("map-relax").addEventListener("click", startRelax);
+  document.getElementById("map-classic").addEventListener("click", startClassic);
   document.getElementById("map-daily").addEventListener("click", startDailyChallenge);
   document.getElementById("map-gauntlet").addEventListener("click", startGauntlet);
   document.getElementById("map-shop").addEventListener("click", () => {
@@ -3349,7 +3486,7 @@ function newObjective() {
 // Opening offers a two-piece line clear; placement remains the player's choice.
 // No board mutation, reward, or automatic placement occurs here.
 function plannedOpeningTray() {
-  if (openingTraysLeft <= 0 || !(mode === "relax" ||
+  if (openingTraysLeft <= 0 || !(mode === "relax" || mode === "classic" ||
       (mode === "journey" && level))) return null;
   openingTraysLeft--;
   const options = [];
@@ -3374,9 +3511,96 @@ function plannedOpeningTray() {
   }
   return result;
 }
+/* FAIR DEALS: three pieces are only dealt if there is an order and a place
+   for all of them, counting the lines they clear on the way. It says nothing
+   about how: the player still has to find it. Rows are 8-bit masks, so a deal
+   costs a few milliseconds; `budget` caps the search on odd boards. */
+function shapeRows(shape) {
+  const rows = [];
+  let width = 0;
+  for (const [r, c] of shape.cells) { rows[r] = (rows[r] || 0) | (1 << c); width = Math.max(width, c + 1); }
+  return { rows, width };
+}
+function boardRows() {
+  return grid.map(row => row.reduce((bits, cell, c) => cell ? bits | (1 << c) : bits, 0));
+}
+/* rows that hold ice with two hits left: a clear does not free those cells */
+function stuckRows() {
+  return grid.map((row, r) => row.reduce((bits, _, c) => iceHP[r + "," + c] > 1 ? bits | (1 << c) : bits, 0));
+}
+function dropOn(rows, stuck, piece, r, c) {
+  const next = rows.slice();
+  piece.rows.forEach((bits, i) => { next[r + i] |= bits << c; });
+  const full = next.map(bits => bits === 255);
+  const cols = next.reduce((a, b) => a & b, 255);
+  let lines = 0;
+  for (let i = 0; i < 8; i++) { if (full[i]) lines++; if (cols >> i & 1) lines++; }
+  if (lines) for (let i = 0; i < 8; i++) next[i] = full[i] ? stuck[i] : next[i] & (~cols | stuck[i]);
+  return { rows: next, lines };
+}
+function fitsAt(rows, piece, r, c) {
+  return piece.rows.every((bits, i) => !(rows[r + i] & (bits << c)));
+}
+function handIsPlayable(hand) {
+  const stuck = stuckRows(), budget = { left: 5000 };
+  const solve = (rows, pieces) => {
+    if (!pieces.length) return true;
+    for (let k = 0; k < pieces.length; k++) {
+      const piece = pieces[k], rest = pieces.filter((_, i) => i !== k);
+      for (let r = 0; r <= 8 - piece.rows.length; r++) for (let c = 0; c <= 8 - piece.width; c++) {
+        if (budget.left-- <= 0) return false;
+        if (fitsAt(rows, piece, r, c) && solve(dropOn(rows, stuck, piece, r, c).rows, rest)) return true;
+      }
+    }
+    return false;
+  };
+  return solve(boardRows(), hand.map(p => shapeRows(p.shape)));
+}
+/* the most lines one piece of this hand could clear right now */
+function handClears(hand) {
+  const rows = boardRows(), stuck = stuckRows();
+  return Math.max(...hand.map(p => {
+    const piece = shapeRows(p.shape);
+    let best = 0;
+    for (let r = 0; r <= 8 - piece.rows.length; r++) for (let c = 0; c <= 8 - piece.width; c++)
+      if (fitsAt(rows, piece, r, c)) best = Math.max(best, dropOn(rows, stuck, piece, r, c).lines);
+    return best;
+  }));
+}
+/* Take the best of a few playable hands: chances to clear when a combo is
+   alive or the board is crowded, bigger pieces while there is plenty of room.
+   Hard levels take the first one, so they stay the harder choice. */
+function fairTray() {
+  const fill = grid.flat().filter(Boolean).length / 64;
+  const wanted = level && level.difficulty === "hard" && mode === "journey" ? 1 : 3;
+  let best = null, found = 0;
+  for (let i = 0; i < 16 && found < wanted; i++) {
+    const hand = [dealPiece(), dealPiece(), dealPiece()];
+    if (!handIsPlayable(hand)) continue;
+    found++;
+    const cells = hand.reduce((sum, p) => sum + p.shape.cells.length, 0);
+    const score = Math.random() * 3 + Math.min(2, handClears(hand)) * (combo || fill > .45 ? 3 : 1) +
+      cells * (fill < .3 ? .4 : fill > .5 ? -.4 : 0);
+    if (!best || score > best.score) best = { hand, score };
+  }
+  return best && best.hand;
+}
 function dealTray() {
+  pickTray();
+  const used = new Set();
+  for (const piece of tray) {
+    const free = COLORS.filter(color => !used.has(color));
+    if (piece && used.has(piece.color) && free.length) piece.color = free[(Math.random() * free.length) | 0];
+    if (piece) used.add(piece.color);
+  }
+}
+function pickTray() {
   const opening = plannedOpeningTray();
-  if (opening) { tray = opening; return; }
+  if (opening && handIsPlayable(opening)) { tray = opening; return; }
+  if (mode !== "gauntlet") {
+    const fair = fairTray();
+    if (fair) { tray = fair; return; }
+  }
   tray = [dealPiece(), dealPiece(), dealPiece()];
   // If none of the three can be placed anywhere, quietly redeal instead
   // of ending the game. (Gauntlet skips this — a dead deal IS the loss.)
@@ -3470,7 +3694,7 @@ function dealPiece() {
   }
   // Keep corners in the forgiving pool, but deal them much less often.
   const difficultyWeight = weightOf;
-  weightOf = p => difficultyWeight(p) * (p.name.startsWith("cornS") ? 0.3 : 1);
+  weightOf = p => difficultyWeight(p) * (p.share || 1) * (p.name.startsWith("cornS") ? 0.3 : 1);
   const total = pool.reduce((s, p) => s + weightOf(p), 0);
   let roll = Math.random() * total;
   let shape = pool[0];
@@ -3490,19 +3714,30 @@ function trayHasMove() {
   return tray.some(p => p && pieceFits(p));
 }
 function hasPlayableRecovery() {
-  // Banking the last tray piece deals a fresh tray without spending a move.
-  if (!held && tray.filter(Boolean).length === 1) return true;
+  if (mode === "classic") return false;   // no Hold or Rotate here
   // Only count Rotate when an alternate orientation actually fits.
   { // Rotation is a free tool, including when checking for a recoverable board.
     for (const piece of [...tray, held].filter(Boolean)) {
       let shape = piece.shape;
       for (let turn = 0; turn < 3; turn++) {
         shape = rotateShape(shape, "cw");
-        if (pieceFits({ ...piece, shape })) return true;
+        if (pieceFits({ ...piece, shape })) return "rotate";
       }
     }
   }
+  // Banking the last tray piece deals a fresh tray without spending a move.
+  if (!held && tray.filter(Boolean).length === 1) return "hold";
   return false;
+}
+/* Nothing fits, but the game isn't over: say what still helps, and light it up. */
+function updateStuckHint() {
+  const stuck = mode !== "relax" && !busy && !levelDone && movesLeft !== 0 && tray.some(Boolean) && !trayHasMove();
+  const help = stuck && hasPlayableRecovery();
+  const was = document.body.classList.contains("need-" + help);
+  document.body.classList.toggle("need-rotate", help === "rotate");
+  document.body.classList.toggle("need-hold", help === "hold");
+  if (!help || was) return;
+  toast(help === "rotate" ? "Nothing fits like this. Try Rotate" : "Nothing fits. Drag the last piece to Hold");
 }
 function pieceFits(piece) {
   for (let r = 0; r < GRID_SIZE; r++)
@@ -3577,8 +3812,9 @@ function placePiece(piece, originR, originC) {
     levelScore += 5;
     gPlacements++;
     updateHUD();
-  } else if (onboardingLeft > 0) {
-    onboardingLeft--;   // tick down onboarding window (relax only)
+  } else {
+    if (onboardingLeft > 0) onboardingLeft--;   // tick down onboarding window
+    if (mode === "classic") addClassicScore(piece.shape.cells.length);
   }
 
   // Clear the placed piece's SLOT in place (set to null) rather than
@@ -3607,7 +3843,7 @@ function placePiece(piece, originR, originC) {
   // normal clearLines path, so coins, score, streak growth, objectives
   // (targets/gems/ice/crates) and the splash tiers all just work.
   let surged = false;
-  if (surgeCharge >= SURGE_REQ) {
+  if (mode !== "classic" && surgeCharge >= SURGE_REQ) {
     surged = true;
     surgeCharge = 0;
     for (const [r] of placed) if (!fullRows.includes(r)) fullRows.push(r);
@@ -3643,12 +3879,17 @@ function placePiece(piece, originR, originC) {
   if (fullRows.length || fullCols.length) {
     // this placement cleared something -> streak grows
     streak = Math.min(streak + 1, STREAK_MAX);
-    stats.bestStreak = Math.max(stats.bestStreak, streak);
+    combo++;
+    comboChances = COMBO_CHANCES;
+    P.totals.bestCombo = Math.max(P.totals.bestCombo || 0, combo);
     clearLines(fullRows, fullCols, placed, surged);
   } else {
-    // placement cleared nothing -> streak breaks
-    if (streak > 0) toast("Streak broken");
+    // placement cleared nothing -> the coin streak ends, the combo loses a chance
     streak = 0;
+    if (combo && --comboChances <= 0) {
+      if (combo > 1) toast("Combo over at " + combo);
+      combo = 0;
+    }
     updateStreakBadge();
     afterTurn();
   }
@@ -3659,14 +3900,25 @@ function streakMult() {
   return 1 + streak * STREAK_STEP;
 }
 
-/* repaint the streak badge to match current multiplier */
+/* score multiplier from the combo: x1.5, x2 ... up to x3.5 */
+function comboMult() {
+  return 1 + Math.min(combo, STREAK_MAX) * STREAK_STEP;
+}
+/* Classic scoring: a point per block, then 10, 20, 60, 120... for 1, 2, 3, 4...
+   lines at once, times the combo. */
+function classicClearScore(lines) {
+  return (lines === 1 ? 10 : 10 * lines * (lines - 1)) * Math.max(1, combo);
+}
+
+/* repaint the combo badge: the count, and one dot per chance left */
 function updateStreakBadge() {
-  const m = streakMult();
-  streakX.textContent = "x" + (m % 1 === 0 ? m : m.toFixed(1));
-  streakEl.classList.toggle("active", streak > 0);
-  // hotter streak -> hotter color
+  streakX.textContent = combo;
+  streakEl.classList.toggle("active", combo > 0);
+  streakEl.setAttribute("aria-label", "Combo " + combo + ", " + comboChances + " placements left to clear a line");
+  Array.from(document.getElementById("combo-dots").children).forEach((dot, i) => dot.classList.toggle("on", i < comboChances));
+  // hotter combo -> hotter color
   const heat = ["#e08a5c","#e8a04c","#ef8f5e","#f06d4e","#ff5d4d","#ff4d6d"];
-  streakEl.style.setProperty("--streak", heat[Math.min(streak, heat.length - 1)]);
+  streakEl.style.setProperty("--streak", heat[Math.min(combo, heat.length - 1)]);
   streakEl.classList.remove("bump");
   void streakEl.offsetWidth;
   streakEl.classList.add("bump");
@@ -3772,9 +4024,14 @@ function clearLines(rows, cols, originCells, surgedClear) {
 
   // SURGE CHARGE — only genuine clears feed the meter (a hot streak
   // feeds it double); surge detonations never recharge themselves
-  if (!surgedClear) {
+  if (!surgedClear && mode !== "classic") {
+    const charging = surgeCharge < SURGE_REQ;
     const gain = streakMult() >= 2 ? lines * 2 : lines;
     surgeCharge = Math.min(SURGE_REQ, surgeCharge + gain);
+    if (charging && surgeCharge >= SURGE_REQ && (P.settings.surgeTips || 0) < 2) {
+      P.settings.surgeTips = (P.settings.surgeTips || 0) + 1;
+      toast("Blast ready! It clears every line it touches");
+    }
     updateSurgeHUD();
   }
 
@@ -3783,18 +4040,16 @@ function clearLines(rows, cols, originCells, surgedClear) {
   const base = lines * COIN_LINE + Math.max(0, lines - 1) * COIN_COMBO;
   awardCoins(Math.round(base * mult));
   if (mode === "journey" || mode === "gauntlet") {
-    levelScore += Math.round((lines * 100 + Math.max(0, lines - 1) * 60) * mult);
+    levelScore += Math.round((lines * 100 + Math.max(0, lines - 1) * 60) * comboMult());
+  } else if (mode === "classic") {
+    addClassicScore(classicClearScore(lines));
   }
 
   updateStreakBadge();
 
-  // feedback: show combo and/or the active multiplier
-  if (lines >= 2 && streak > 1) {
-    toast(lines + " lines · x" + (mult % 1 === 0 ? mult : mult.toFixed(1)) + " streak!");
-  } else if (lines >= 2) {
-    toast(lines + " lines! +" + (lines - 1) + " combo");
-  } else if (streak > 1) {
-    toast("x" + (mult % 1 === 0 ? mult : mult.toFixed(1)) + " streak");
+  // the headline on the board says all this; without motion, a message does
+  if (clearMotionReduced() && (lines >= 2 || combo >= 2)) {
+    toast([lines >= 2 ? lines + " lines" : "", combo >= 2 ? "Combo " + combo : ""].filter(Boolean).join(" \u00b7 "));
   }
 
   finishClearIn(430, () => {
@@ -3834,7 +4089,8 @@ function clearLines(rows, cols, originCells, surgedClear) {
     if (grid.every(row => row.every(cell => !cell))) {
       const bonus = Math.round(COIN_ALLCLEAR * mult);
       awardCoins(bonus);
-      if (mode !== "relax") levelScore += 500;
+      if (mode === "classic") addClassicScore(300);
+      else if (mode !== "relax") levelScore += 500;
       celebratePerfectClear(bonus);
     }
 
@@ -3929,6 +4185,8 @@ function afterTurn(placed = true) {
       gauntletOver();
       return;
     }
+  } else if (mode === "classic") {
+    if (!trayHasMove()) { render(); classicOver(); return; }
   } else if (!trayHasMove()) {
     // relax mode: gentle redeal, no punishment, no game over
     if (!allPlaced) { toast("No room — fresh pieces"); dealTray(); }
@@ -3950,12 +4208,12 @@ function awardCoins(n, reported) {
   const gained = Math.round(n * MODE_MULT);
   coins += gained;
   stats.coinsEarned += gained;
-  coinCount.textContent = coins;
+  coinCount.textContent = coins.toLocaleString();
   coinsEl.classList.remove("bump");
   void coinsEl.offsetWidth;       // restart animation
   coinsEl.classList.add("bump");
   const mapCoins = document.getElementById("map-coin-count");
-  if (mapCoins) mapCoins.textContent = coins;
+  if (mapCoins) mapCoins.textContent = coins.toLocaleString();
   P.totals.coinsEarned += gained;
   // NET: journey earnings are granted server-side at level end; relax /
   // gauntlet earnings batch-flush as capped run-earnings events
@@ -3967,10 +4225,14 @@ function awardCoins(n, reported) {
 let toastTimer = null;
 function toast(msg) {
   toastEl.textContent = msg;
+  // During play it sits between the board and the pieces, clear of the score and combo.
+  const middle = (boardEl.getBoundingClientRect().bottom + trayEl.getBoundingClientRect().top) / 2;
+  toastEl.style.setProperty("--play-top", middle + "px");
   toastEl.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1600);
+  toastTimer = setTimeout(hideToast, Math.max(1600, String(msg).length * 60));
 }
+function hideToast() { clearTimeout(toastTimer); toastEl.classList.remove("show"); }
 
 /* =====================================================================
    RENDER  — paint grid + tray from the model
@@ -4068,6 +4330,7 @@ function render() {
   }
   if (held) updatePieceColor(holdWell.firstChild, held);
   holdEl.classList.toggle("empty", held === null);
+  updateStuckHint();
 }
 
 // Recolour stable tray/hold nodes without replacing drag targets.
@@ -4340,8 +4603,8 @@ function updateDragPosition(e) {
   const boardValid = canPlace(piece.shape, originR, originC);
   const holdBounds = drag.holdRect;
   const inside = rect => e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
-  const overHold = inside(holdBounds) || (!boardValid &&
-    (nearHold(e.clientX, e.clientY) || nearHold(lx, ly - liftPx)));
+  const overHold = mode !== "classic" && (inside(holdBounds) || (!boardValid &&
+    (nearHold(e.clientX, e.clientY) || nearHold(lx, ly - liftPx))));
   drag.overHold = overHold;
   drag.trayTarget = drag.source === "hold"
     ? drag.trayRects.findIndex((rect, i) => !tray[i] && inside(rect)) : -1;
@@ -4584,7 +4847,7 @@ function applyBlockSkin() {
   });
   if (held) held.color = COLORS[(Math.random() * COLORS.length) | 0];
   render();
-  if (P.session) saveSnapshot();
+  if (P.session && !busy) saveSnapshot();
 }
 
 function buySkin(id) {
@@ -4593,9 +4856,9 @@ function buySkin(id) {
   if (s.unlockLevel && P.currentLevel < s.unlockLevel) return;  // level-gated
   netReportEarnings();      // the server must know these coins before it can charge them
   coins -= s.cost;
-  coinCount.textContent = coins;
+  coinCount.textContent = coins.toLocaleString();
   const mapCoins = document.getElementById("map-coin-count");
-  if (mapCoins) mapCoins.textContent = coins;
+  if (mapCoins) mapCoins.textContent = coins.toLocaleString();
   ownedSkins.add(id);
   persist();
   netEconomy("spend", { kind: "skin", id, idemKey: idemKey(), continueIndex: 0 });
@@ -4846,7 +5109,7 @@ function renderShopCards() {
 function renderShop() {
   if (!shopBuilt) buildShopShell();
   const coinEl = document.getElementById("shop-coin");
-  if (coinEl) coinEl.textContent = coins;
+  if (coinEl) coinEl.textContent = coins.toLocaleString();
 
   shopBody.querySelectorAll(".shx-tab").forEach(t => t.classList.toggle("active", t.dataset.cat === shopCat));
   const shopCats = Array.from(shopBody.querySelectorAll(".shx-tab"), t => t.dataset.cat);
@@ -4871,31 +5134,18 @@ function renderShop() {
    sessions, read coins/min, then anchor the SKINS costs to it.
    ===================================================================== */
 function renderSummary() {
-  const mins = (Date.now() - stats.startTime) / 60000;
-  const coinsPerMin = mins > 0 ? stats.coinsEarned / mins : 0;
-  // how long to afford the first paid skin at this rate?
-  const firstPaid = Math.min(
-    ...[...SKINS.blocks, ...SKINS.bg].filter(s => s.cost > 0).map(s => s.cost)
-  );
-  const minsToFirst = coinsPerMin > 0 ? firstPaid / coinsPerMin : Infinity;
-
+  const total = P.totals || {}, results = Object.values(P.levelResults || {});
   const rows = [
-    ["Time played",        mins < 1 ? "<1 min" : mins.toFixed(1) + " min"],
-    ["Coins earned",       stats.coinsEarned, true],
-    ["Coins / minute",     coinsPerMin.toFixed(0), true],
-    ["Pieces placed",      stats.piecesPlaced],
-    ["Tidy placements",    stats.piecesPlaced > 0
-        ? Math.round((stats.piecesPlaced - stats.holesSealed) / stats.piecesPlaced * 100) + "%"
-        : "—"],
-    ["Lines cleared",      stats.linesCleared],
-    ["Objectives done",    stats.objectivesDone],
-    ["Best streak",        "x" + (1 + stats.bestStreak * STREAK_STEP)],
-    ["Cheapest skin",      firstPaid + " coins", true],
-    ["Est. time to afford it",
-      minsToFirst === Infinity ? "—"
-        : minsToFirst < 1 ? "<1 min"
-        : minsToFirst.toFixed(1) + " min"],
-  ];
+    ["Journey level",      P.currentLevel],
+    ["Stars",              results.reduce((sum, r) => sum + (Number(r && r.stars) || 0), 0)],
+    ["Levels won",         Math.max(total.levelsWon || 0, results.length)],
+    ["Lines cleared",      total.linesCleared || 0],
+    ["Coins earned",       total.coinsEarned || 0, true],
+    ["Best combo",         total.bestCombo || 0],
+    ["Best Classic score", P.classicBest || 0],
+    ["Best Gauntlet score", P.gauntletBest || 0],
+    ["Best Daily score",   (P.dailyRun && P.dailyRun.bestScore) || 0],
+  ].map(([name, value, gold]) => [name, Number(value).toLocaleString(), gold]);
 
   summaryBody.innerHTML = "";
   for (const [k, v, gold] of rows) {
@@ -4905,17 +5155,6 @@ function renderSummary() {
                     `<span class="v${gold ? " gold" : ""}">${v}</span>`;
     summaryBody.appendChild(row);
   }
-
-  // a plain-language read on whether the price feels right
-  const note = document.createElement("p");
-  note.style.cssText = "font-size:12px;color:var(--text-dim);margin:14px 0 0;line-height:1.5;";
-  if (minsToFirst === Infinity) {
-    note.textContent = "Play a bit, then reopen this — it'll estimate how long the first skin takes to earn.";
-  } else {
-    note.textContent = "At this pace, the cheapest new look takes about " +
-      (minsToFirst < 1 ? "a minute" : Math.ceil(minsToFirst) + " minutes") + " of play.";
-  }
-  summaryBody.appendChild(note);
 
   // SAVE TRANSFER — copy/paste codes so testers keep progress across builds
   const ioRow = document.createElement("div");
@@ -4952,7 +5191,7 @@ function renderSummary() {
    HUD — mode title, moves pill, objective rows
    ===================================================================== */
 const OBJ_META = {
-  targets: { label: "Clear glowing tiles", short: "Tiles",  color: "var(--mint)" },
+  targets: { label: "Clear glowing tiles", short: "Tiles",  color: "var(--tile-mark, var(--mint))" },
   gems:    { label: "Collect gems",        short: "Gems",   color: "#5db8ff" },
   ice:     { label: "Break the ice",       short: "Ice",    color: "#9fd0f0" },
   crates:  { label: "Break the crates",    short: "Crates", color: "#c98e55" },
@@ -4960,10 +5199,12 @@ const OBJ_META = {
 };
 
 function updateHUD() {
+  document.body.classList.toggle("classic", mode === "classic");   // hides Hold, Rotate, boosts and Surge
   modeTitle.textContent = mode === "journey"
     ? (level && level.isDaily ? "Daily Challenge" : "Level " + level.id + (level.difficulty ? " · " + (level.difficulty === "hard" ? "Hard" : "Easy") : ""))
     : mode === "gauntlet"
     ? "Gauntlet \u00b7 " + levelScore
+    : mode === "classic" ? "Classic"
     : "GridShift · Relax";
   if (mode === "journey" && movesLeft !== null) {
     movesPill.classList.add("show");
@@ -4997,6 +5238,10 @@ function updateObjectiveHUD() {
         `<span class="prog">` + (done ? "✓" : o.progress + "/" + o.target) + `</span>`;
       objRows.appendChild(chip);
     }
+  } else if (mode === "classic") {
+    objRows.classList.remove("chips");
+    objRows.innerHTML = '<div class="classic-score"><b id="classic-score"></b><span>Best <span id="classic-best"></span></span></div>';
+    updateClassicScore();
   } else {
     objRows.classList.remove("chips");
     const row = document.createElement("div");
@@ -5133,6 +5378,7 @@ function startLevel(n, difficulty = P.journeyDifficulty) {
 
 /* start ANY spec — used by the journey map AND the daily challenge */
 function startLevelSpec(spec) {
+  hideToast();
   finishClear();
   returnToResults = false;
   openingTraysLeft = 3;
@@ -5147,7 +5393,7 @@ function startLevelSpec(spec) {
   disarmPowerup();
   levelScore = 0;
   netReportEarnings();               // coins from an attempt that was left unfinished
-  streak = 0;
+  streak = 0; combo = comboChances = 0;
   held = null;
   targets = [];
   objectives = spec.objectives.map(o => ({ ...o }));
@@ -5180,6 +5426,7 @@ function startLevelSpec(spec) {
   surgeCharge = 0;
   updateSurgeHUD();
   saveSnapshot();
+  coachFirstDrag();
 }
 
 /* =====================================================================
@@ -5328,7 +5575,7 @@ function startGauntlet() {
   busy = false;
   disarmPowerup();
   iceHP = {}; gemCells = {}; crateCells = {};
-  streak = 0; held = null;
+  streak = 0; combo = comboChances = 0; held = null;
   levelScore = 0;
   gPlacements = 0; gNextStoneAt = 4;
   openingTraysLeft = 0;
@@ -5376,6 +5623,7 @@ function gauntletOver() {
 }
 
 function startRelax() {
+  hideToast();
   const paused = findSession("relax");
   if (paused) { restoreSnapshot(paused); return; }   // paused board -> pick it back up
   finishClear();
@@ -5388,7 +5636,7 @@ function startRelax() {
   iceHP = {};
   gemCells = {};
   crateCells = {};
-  streak = 0;
+  streak = 0; combo = comboChances = 0;
   held = null;
   openingTraysLeft = 3;
   onboardingLeft = ONBOARDING_LENGTH;
@@ -5404,6 +5652,126 @@ function startRelax() {
   surgeCharge = 0;
   updateSurgeHUD();
   saveSnapshot();
+}
+
+/* =====================================================================
+   CLASSIC — an empty board, three pieces at a time, and your own best
+   score. No goals, moves, stones, Hold, Rotate or boosts; it ends when
+   none of the pieces fits.
+   ===================================================================== */
+function startClassic() {
+  hideToast();
+  const paused = findSession("classic");
+  if (paused) { restoreSnapshot(paused); return; }
+  finishClear();
+  mode = "classic";
+  level = null;
+  movesLeft = null;
+  levelDone = false;
+  busy = false;
+  disarmPowerup();
+  iceHP = {}; gemCells = {}; crateCells = {};
+  targets = []; objectives = [];
+  streak = 0; combo = comboChances = 0; held = null;
+  levelScore = 0;
+  surgeCharge = 0;
+  openingTraysLeft = 1;
+  onboardingLeft = ONBOARDING_LENGTH;
+  grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+  dealTray();
+  updateStreakBadge();
+  updateSurgeHUD();
+  updateHUD();
+  render();
+  document.getElementById("map-screen").classList.remove("open");
+  requestAnimationFrame(sizeBoard);
+  document.body.classList.remove("on-map");
+  saveSnapshot();
+  coachFirstDrag();
+}
+
+function addClassicScore(points) {
+  const best = P.classicBest || 0, before = levelScore;
+  levelScore += points;
+  if (best > 0 && before <= best && levelScore > best) { toast("New best score!"); SFX.coin(); }
+  updateClassicScore();
+}
+function updateClassicScore() {
+  const score = document.getElementById("classic-score");
+  if (!score) return;
+  score.textContent = levelScore.toLocaleString();
+  document.getElementById("classic-best").textContent = Math.max(P.classicBest || 0, levelScore).toLocaleString();
+}
+
+function classicOver() {
+  busy = true;
+  levelDone = true;
+  dropSession("classic");
+  const best = P.classicBest || 0, score = levelScore, record = score > best;
+  P.classicBest = Math.max(best, score);
+  persist();
+  if (record) netClassic(score);
+  netFlushEarnings();
+  if (record && best > 0) SFX.win(); else SFX.fail();
+  haptic(50);
+  boardEl.classList.add("no-room");
+  setTimeout(() => {
+    boardEl.classList.remove("no-room");
+    if (mode !== "classic" || !levelDone || document.body.classList.contains("on-map")) return;   // already left
+    const scrim = document.getElementById("end-scrim");
+    document.getElementById("end-title").textContent = record && best > 0 ? "New best score!" : "No room left";
+    document.getElementById("end-body").innerHTML =
+      '<div class="classic-result">' + score.toLocaleString() + '</div><p class="end-sub">Best ' + P.classicBest.toLocaleString() + "</p>";
+    const btns = document.getElementById("end-buttons");
+    btns.innerHTML = "";
+    const button = (text, look, action) => {
+      const el = document.createElement("button");
+      el.className = "modal-btn " + look;
+      el.textContent = text;
+      el.onclick = () => { scrim.classList.remove("open"); action(); };
+      btns.append(el);
+    };
+    button("Map", "secondary", openMap);
+    button("Play again", "primary", startClassic);
+    scrim.classList.add("open");
+    if (record && best > 0) confettiBurst(scrim.querySelector(".modal"));
+  }, 900);
+}
+
+/* A brand-new player sees one drag shown on the board, until they touch a piece. */
+function coachFirstDrag() {
+  if (P.totals.linesCleared > 0 || stats.piecesPlaced > 0) return;
+  toast("Drag a piece onto the board");
+  if (clearMotionReduced()) return;
+  setTimeout(() => {
+    const old = document.querySelector(".coach");
+    if (old) old.remove();
+    if (stats.piecesPlaced > 0 || drag || document.body.classList.contains("on-map")) return;
+    const from = trayEl.children[1].getBoundingClientRect(), to = boardEl.getBoundingClientRect();
+    const hand = document.createElement("div");
+    hand.className = "coach";
+    hand.setAttribute("aria-hidden", "true");
+    hand.style.left = from.left + from.width / 2 + "px";
+    hand.style.top = from.top + from.height / 2 + "px";
+    hand.style.setProperty("--dy", (to.top + to.height * .7 - from.top - from.height / 2) + "px");
+    document.body.appendChild(hand);
+    const done = () => hand.remove();
+    window.addEventListener("pointerdown", done, { once: true, capture: true });
+    setTimeout(done, 9000);
+  }, 700);
+}
+
+/* "Start over" in the pause menu: the same game again, from the beginning. */
+function restartGame() {
+  if (busy && !pendingClear) return;
+  finishClear();
+  if (levelDone) return;                   // that last clear ended it
+  if (mode === "journey") { startLevelSpec(level); return; }
+  if (mode === "classic" && levelScore > (P.classicBest || 0)) { P.classicBest = levelScore; netClassic(levelScore); }
+  if (mode === "gauntlet" && levelScore > (P.gauntletBest || 0)) { P.gauntletBest = levelScore; netGauntlet(levelScore); }
+  netFlushEarnings();
+  dropSession(mode);
+  ({ classic: startClassic, gauntlet: startGauntlet, relax: startRelax })[mode]();
 }
 
 /* ---- level intro (pre-play modal: objectives, moves, tutorial tip) --- */
@@ -5479,7 +5847,7 @@ function showLevelIntro(n) {
     el.className = "intro-obj";
     el.style.opacity = ".7";
     el.innerHTML =
-      `<div class="pip" style="background:${STONE_COLOR};"></div>` +
+      `<div class="pip" style="background:var(--stone-mark, ${STONE_COLOR});"></div>` +
       `<span>Stone blocks on the board</span><span class="count">${spec.stoneCount}</span>`;
     list.appendChild(el);
   }
@@ -5584,7 +5952,6 @@ function levelWin() {
   netEconomy("level-complete", { level: level.id, stars, score: levelScore, runCoins, difficulty: level.difficulty || "legacy", idemKey: idemKey() });
   awardCoins(reward, true);                        // optimistic; server balance adopted on reply
   celebrateBoard();                                // gold wave across the board...
-  setTimeout(maybePromptName, 900);                // after ~2 wins, invite a name
   const won = level;
   setTimeout(() => level === won && levelDone &&   // ...then the results modal
     showLevelEnd(true, { stars, reward, firstClear, best: P.levelResults[level.id].highScore }), 750);
@@ -5620,12 +5987,12 @@ function closeLevelIntro() {
   }
 }
 function showLevelEnd(won, info) {
+  document.querySelectorAll(".confetti").forEach(el => el.remove());
   returnToResults = false;
   const completedLevelId = level.id;
   const doubleRewardKey = idemKey();
   let doubleClaimed = false;
   let doublePending = false;
-  adsMaybeInterstitial();
   const title = document.getElementById("end-title");
   const body  = document.getElementById("end-body");
   const btns  = document.getElementById("end-buttons");
@@ -5721,6 +6088,7 @@ function showLevelEnd(won, info) {
     }
   }
   scrim.classList.add("open");
+  adsMaybeInterstitial();   // last: while an ad shows, no other ad counts as ready
 }
 
 /* =====================================================================
@@ -5730,6 +6098,7 @@ function showLevelEnd(won, info) {
 const NODE_SPACING = 96;
 
 function openMap() {
+  document.querySelectorAll(".coach").forEach(el => el.remove());
   cancelDrag();
   finishClear();
   const paused = findSession("journey");
@@ -5740,14 +6109,17 @@ function openMap() {
   play.onclick = () => showLevelIntro(nextLevel);
   disarmPowerup();
   renderMap();
-  document.getElementById("map-coin-count").textContent = coins;
+  document.getElementById("map-coin-count").textContent = coins.toLocaleString();
   document.getElementById("map-sub").textContent =
     "Level " + P.currentLevel + " · " + zoneFor(P.currentLevel).name +
     (P.gauntletBest ? " · best run " + P.gauntletBest : "");
+  document.getElementById("map-classic").textContent = (findSession("classic") ? "Resume Classic" : "Classic") +
+    (P.classicBest ? " \u00b7 " + P.classicBest.toLocaleString() : "");
   document.getElementById("map-daily").textContent =
     Number(P.dailyRun.lastWin) >= dailySeed() ? "Daily \u2713" : "Daily";
   document.getElementById("map-screen").classList.add("open");
   document.body.classList.add("on-map");
+  setTimeout(maybePromptName, 600);                // after ~2 wins, invite a name
   const cur = document.querySelector(".map-node.current");
   if (cur) cur.scrollIntoView({ block: "center" });
 }
@@ -5870,7 +6242,7 @@ function renderMap() {
       const gift = 150 + z * 50;
       const sent = netEconomy("chest", { zone: z });   // server re-verifies stars + grants
       awardCoins(gift, true);
-      document.getElementById("map-coin-count").textContent = coins;
+      document.getElementById("map-coin-count").textContent = coins.toLocaleString();
       renderMap();
       const show = result => {               // the server picks the power-up; offline, we do
         const picked = result && String(result.note || "").replace("powerup:", "");
@@ -6043,6 +6415,8 @@ function renderSettings() {
   document.getElementById('focus-balance').textContent=document.getElementById('coin-count').textContent+' coins';
   document.getElementById('focus-resume').textContent=document.body.classList.contains('on-map')?'Close settings':'Back to game';
 
+  const again=document.getElementById('focus-restart');
+  again.hidden=document.body.classList.contains('on-map');again.textContent='Start over';delete again.dataset.sure;
   document.getElementById("minimalist-tones").hidden = !P.settings.minimalist;
   for (const tone of ["light", "dark"]) {
     const selected = (P.settings.minimalistTone || "light") === tone;
@@ -6146,6 +6520,7 @@ function openSettings() {
   if (stamp) stamp.textContent = "build " + BUILD;
   const restoreRow = document.getElementById("set-restore-row");
   if (restoreRow) restoreRow.style.display = iapAvailable() ? "" : "none";
+  if (window.bpAccountRefresh) window.bpAccountRefresh();
   renderSettings();
   document.getElementById("settings-scrim").classList.add("open");
 }
@@ -6169,7 +6544,7 @@ function renderPowerupBar() {
   if (POWERUPS.some(p => p.id !== "rotate" && (P.items[p.id] || 0) > 0)) {
     const legacy = document.createElement("button");
     legacy.className = "pu-btn";
-    legacy.textContent = "Previously owned boosts";
+    legacy.innerHTML = `<span class="ico">${POWERUPS.find(p => p.id !== "rotate").icon}</span><span>My boosts</span>`;
     legacy.onclick = openLegacyBoosts;
     bar.appendChild(legacy);
   }
@@ -6178,7 +6553,7 @@ function renderPowerupBar() {
 function openLegacyBoosts() {
   let dialog = document.getElementById("legacy-boosts");
   if (!dialog) { dialog = document.createElement("dialog"); dialog.id="legacy-boosts"; dialog.className="modal"; document.body.appendChild(dialog); }
-  dialog.innerHTML='<div class="modal-head"><h2>Previously owned boosts</h2><button class="close" aria-label="Close">×</button></div><p>These are yours to keep using. New levels are balanced for free Hold and Rotate.</p>';
+  dialog.innerHTML='<div class="modal-head"><h2>My boosts</h2><button class="close" aria-label="Close">×</button></div><p>These are yours to keep using. New levels are balanced for free Hold and Rotate.</p>';
   dialog.querySelector('.close').onclick=()=>dialog.close();
   for (const pu of POWERUPS.filter(p=>p.id!=="rotate" && (P.items[p.id]||0)>0)) {
     const button=document.createElement('button'); button.className='modal-btn secondary';
@@ -6320,9 +6695,9 @@ function continueCost() { return RESCUE_COST * (continuesUsed + 1); }
 function acceptRescue() {
   if (!levelDone || continuesUsed > 0) return;
   continuesUsed++;
-  coinCount.textContent = coins;
+  coinCount.textContent = coins.toLocaleString();
   const mapCoins = document.getElementById("map-coin-count");
-  if (mapCoins) mapCoins.textContent = coins;
+  if (mapCoins) mapCoins.textContent = coins.toLocaleString();
   persist();
   resumeAttempt();
 }
@@ -6373,7 +6748,7 @@ function updateSurgeHUD() {
    single-file build). Voices are short osc+envelope blips routed through
    one master gain. Everything is gated by P.settings and unlocked on the
    first user gesture (mobile autoplay policy). Clears rise in pitch with
-   the line count and the live streak, so a big combo sounds bigger.
+   the line count and the live combo, so a big combo sounds bigger.
    ===================================================================== */
 let audioCtx = null, masterGain = null;
 function initAudio() {
@@ -6419,8 +6794,8 @@ const SFX = {
   place() { tone(170 + Math.random() * 24, 0.055, "triangle", 0.16); },
   clear(lineCount) {
     const n = Math.max(1, Math.min(lineCount || 1, 5));
-    const mult = 1 + (typeof streak === "number" ? streak : 0) * STREAK_STEP; // streak brightens pitch
-    const base = 392 * Math.min(2, mult);          // G4 up, capped an octave
+    const steps = [0, 2, 4, 5, 7, 9, 11, 12];       // each clear of a combo climbs one note of the scale
+    const base = 392 * Math.pow(2, steps[Math.min(Math.max(combo - 1, 0), 7)] / 12);
     for (let i = 0; i < n + 1; i++) {
       const semi = PENTA[Math.min(i, PENTA.length - 1)];
       tone(base * Math.pow(2, semi / 12), 0.19, "triangle", 0.2, i * 0.05);
@@ -6491,7 +6866,7 @@ function triggerClearEffects(lineCount, cellKeys, originCells, rows, cols) {
   });
   if (!reduced) {
     spawnLineScans(cells, rows || [], cols || []);
-    if (lineCount >= 2) showClearSplash(lineCount);
+    showClearSplash(lineCount);
   }
 }
 
@@ -6543,17 +6918,22 @@ function spawnLineScans(cells, rows, cols) {
 
 /* tiered headline in the middle of the board */
 function showClearSplash(lineCount) {
-  if (lineCount < 2) return;
+  if (lineCount < 2 && combo < 2) return;
   const tier =
       lineCount >= 5 ? { text: "MONSTER CLEAR!", color: "#c45dff",     size: 34 }
     : lineCount === 4 ? { text: "MEGA CLEAR!",   color: "#f06d4e",     size: 32 }
-    : lineCount === 3 ? { text: "TRIPLE COMBO!", color: "var(--gold)", size: 28 }
-    :                   { text: "DOUBLE!",       color: "var(--mint)", size: 25 };
+    : lineCount === 3 ? { text: "TRIPLE!",       color: "var(--gold)", size: 28 }
+    : lineCount === 2 ? { text: "DOUBLE!",       color: "var(--mint)", size: 25 }
+    :                   { text: "COMBO " + combo, color: "var(--gold)", size: Math.min(34, 23 + combo) };
   const el = document.createElement("div");
   el.className = "clear-splash";
   el.textContent = tier.text;
   el.style.color = tier.color;
-  el.style.fontSize = Math.round(tier.size * .7) + "px";
+  el.style.fontSize = Math.round(tier.size * .85) + "px";
+  const detail = [lineCount >= 2 && combo >= 2 ? "Combo " + combo : "",
+    mode === "classic" ? "+" + classicClearScore(lineCount).toLocaleString() : ""].filter(Boolean).join(" \u00b7 ");
+  if (detail) { const small = document.createElement("small"); small.textContent = detail; el.appendChild(small); }
+  boardEl.querySelectorAll(".clear-splash").forEach(old => old.remove());   // the newest one wins
   boardEl.appendChild(el);                 // absolute -> doesn't join the grid
   setTimeout(() => el.remove(), 1100);
 }
@@ -6631,22 +7011,24 @@ function confettiBurst(container) {
    snapshot (from a previous date) is discarded silently — yesterday's
    daily board must not leak into today.
    ===================================================================== */
+const copyOf = o => JSON.parse(JSON.stringify(o));
 function saveSnapshot() {
   if (levelDone) return;
-  if (mode !== "journey" && mode !== "relax" && mode !== "gauntlet") return;
-  setSession({
+  if (!["journey", "relax", "gauntlet", "classic"].includes(mode)) return;
+  setSession(copyOf({   // a copy: a later save in the middle of a turn must not change it
     mode, level, savedAt: new Date().toDateString(),
     grid, iceHP, gemCells, crateCells, targets, objectives,
-    movesLeft, levelScore, streak, tray, held, objCleared,
+    movesLeft, levelScore, streak, combo, comboChances, tray, held, objCleared,
     openingTraysLeft, onboardingLeft, gPlacements, gNextStoneAt, bossTick, rescueOffered, continuesUsed,
     surgeCharge, pieceId,
-  });
+  }));
   persist();
 }
 
 function restoreSnapshot(snap) {
   finishClear();
   setSession(snap);
+  snap = copyOf(snap);
   mode = snap.mode;
   level = snap.level || null;
   grid = snap.grid;
@@ -6658,6 +7040,8 @@ function restoreSnapshot(snap) {
   movesLeft = snap.movesLeft === undefined ? null : snap.movesLeft;
   levelScore = snap.levelScore || 0;
   streak = snap.streak || 0;
+  combo = snap.combo === undefined ? streak : snap.combo;      // saved by a build without combos
+  comboChances = snap.comboChances === undefined ? (combo ? COMBO_CHANCES : 0) : snap.comboChances;
   tray = snap.tray || [null, null, null];
   held = snap.held || null;
   objCleared = snap.objCleared || 0;
@@ -6680,6 +7064,7 @@ function restoreSnapshot(snap) {
   document.getElementById("map-screen").classList.remove("open");
   requestAnimationFrame(sizeBoard);   // chrome above/below the board changed
   document.body.classList.remove("on-map");
+  if (!tray.some(Boolean)) afterTurn(false);   // older versions could save an empty tray
 }
 
 /* boot-time prompt; returns true if it took over the screen */
@@ -6696,6 +7081,7 @@ function maybeOfferResume() {
   document.getElementById("end-title").textContent = "Welcome back!";
   const what = snap.mode === "relax" ? "a Relax session"
     : snap.mode === "gauntlet" ? "a Gauntlet run (score " + (snap.levelScore || 0) + ")"
+    : snap.mode === "classic" ? "a Classic game (score " + (snap.levelScore || 0) + ")"
     : snap.level && snap.level.isDaily ? "today's Daily Challenge"
     : "Level " + (snap.level ? snap.level.id : "?");
   document.getElementById("end-body").innerHTML =
@@ -6710,6 +7096,7 @@ function maybeOfferResume() {
       P.gauntletBest = snap.levelScore;
       netGauntlet(snap.levelScore);
     }
+    if (snap.mode === "classic" && snap.levelScore > (P.classicBest || 0)) { P.classicBest = snap.levelScore; netClassic(snap.levelScore); }
     P.session = null;
     persist();
     scrim.classList.remove("open");
@@ -7149,6 +7536,7 @@ async function netBoot() {
     NET.online = true;
     const server = await netSync(true);
     if (server && (P.gauntletBest || 0) > (server.gauntletBest || 0)) netGauntlet(P.gauntletBest);   // an offline best
+    if (server && (P.classicBest || 0) > (server.classicBest || 0)) netClassic(P.classicBest);
     netEquip();
     netReferralSync();
     if (typeof window.bpIapRetry === "function") window.bpIapRetry();   // purchases the store reported before we were online
@@ -7235,6 +7623,7 @@ async function netMigrateIfNeeded(server) {
         items: P.items || {},
         chests: P.chests || {},
         gauntletBest: P.gauntletBest || 0,
+        classicBest: P.classicBest || 0,
       }),
     });
     if (res.ok) {
@@ -7252,7 +7641,7 @@ async function netMigrateIfNeeded(server) {
    (fair by construction); Gauntlet = lifetime bests; Friends = the
    referral graph. All server truth; display names are server-validated.
    ===================================================================== */
-const RANKS = { board: "daily" };
+const RANKS = { board: "classic" };
 
 async function openRanks() {
   document.getElementById("ranks-scrim").classList.add("open");
@@ -7279,6 +7668,7 @@ async function renderRanksBoard() {
   try {
     const res = await netFetch("/leaderboards/" + requestedBoard);
     if (request !== ranksRequest) return;
+    if (res.status === 404) { sub.textContent = "This leaderboard opens soon."; return; }
     if (!res.ok) { sub.textContent = "Couldn't load \u2014 try again."; return; }
     const data = await res.json();
     if (request !== ranksRequest) return;
@@ -7304,18 +7694,20 @@ async function renderRanksBoard() {
       row.innerHTML =
         `<span class="rk-rank r${r.rank}">${r.rank}</span>` +
         `<span class="rk-name">${escapeHtml(r.name)}</span>` +
-        `<span class="rk-score">${r.score}</span>`;
+        `<span class="rk-score">${Number(r.score).toLocaleString()}</span>`;
       list.appendChild(row);
     }
     if (!data.top.length) {
       sub.textContent = RANKS.board === "daily"
         ? "Nobody has played today's challenge yet \u2014 be first!"
+        : RANKS.board === "classic" ? "No scores yet \u2014 play a Classic game!"
         : "No runs yet \u2014 survive a Gauntlet!";
     } else if (data.myRank != null && data.myRank > data.top.length) {
       sub.textContent = "You: #" + data.myRank + " \u00b7 " + data.myScore;
     } else if (data.myRank == null) {
       sub.textContent = RANKS.board === "daily"
         ? "Play today's Daily Challenge to get ranked."
+        : RANKS.board === "classic" ? "Finish a Classic game to get ranked."
         : "Finish a Gauntlet run to get ranked.";
     } else {
       sub.textContent = "";
@@ -7333,7 +7725,7 @@ function escapeHtml(x) {
    guest; this just attaches an identity for the social features. */
 function maybePromptName() {
   if (P.name) return;
-  if (!NET.online) return;
+  if (!NET.online || !document.body.classList.contains("on-map") || document.querySelector(".scrim.open, dialog[open]")) return;
   if ((P.totals && P.totals.levelsWon || 0) < 2) return;   // let them play first
   try { if (localStorage.getItem("bp_name_prompted")) return; } catch (e) {}
   document.getElementById("name-scrim").classList.add("open");
@@ -7496,12 +7888,13 @@ function mergeServerSave(server) {
   if (server.chests) P.chests = server.chests;
   if (server.name) P.name = server.name;
   if (typeof server.gauntletBest === "number") P.gauntletBest = Math.max(P.gauntletBest || 0, server.gauntletBest);
+  if (typeof server.classicBest === "number") P.classicBest = Math.max(P.classicBest || 0, server.classicBest);
   P.noAds = !!server.noAds;
   persist();
   // repaint everything the merge may have changed
-  coinCount.textContent = coins;
+  coinCount.textContent = coins.toLocaleString();
   const mapCoins = document.getElementById("map-coin-count");
-  if (mapCoins) mapCoins.textContent = coins;
+  if (mapCoins) mapCoins.textContent = coins.toLocaleString();
   const bs = findSkin(equipped.blocks);
   if (bs && bs.colors) COLORS = bs.colors.slice();
   applyBackgroundSkin();
@@ -7518,9 +7911,9 @@ function adoptBalance(result) {
   if (!result || typeof result.coins !== "number") return;
   coins = result.coins + unsentCoins();
   P.coins = coins;
-  coinCount.textContent = coins;
+  coinCount.textContent = coins.toLocaleString();
   const mapCoins = document.getElementById("map-coin-count");
-  if (mapCoins) mapCoins.textContent = coins;
+  if (mapCoins) mapCoins.textContent = coins.toLocaleString();
   persist();
 }
 
@@ -7619,6 +8012,10 @@ function netGauntlet(score) {
   if (!NET.online) return;
   netFetch("/economy/gauntlet-score", { method: "POST", body: JSON.stringify({ score }) }).catch(() => {});
 }
+function netClassic(score) {
+  if (!NET.online || !(score > 0)) return;
+  netFetch("/economy/classic-score", { method: "POST", body: JSON.stringify({ score }) }).catch(() => {});
+}
 function netPushBlob() {
   if (!NET.online) return;
   clearTimeout(NET.blobTimer);
@@ -7638,5 +8035,6 @@ setTimeout(window.dismissBrandSplash, 650);
 </script>
 <script src="bpads.js"></script>
 <script src="bpiap.js"></script>
+<script src="bpaccount.js"></script>
 </body>
 </html>

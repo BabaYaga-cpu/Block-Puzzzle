@@ -30,6 +30,12 @@ function play(name, options, body) {
 const synced = page => page.waitForFunction('NET.online && !NET.booting && !NET.draining && !NET.queue.length');
 const player = (over = {}) => { const s = new Server(); s.bonusClaimed = true; Object.assign(s.save, over); return s; };
 
+// ---------- starting --------------------------------------------------------
+test('opening the game waits for nothing on the internet', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(process.env.GAME_DIR || `${__dirname}/..`, 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /<(link|script)[^>]+(href|src)="https?:/);
+});
+
 // ---------- never stuck ----------------------------------------------------
 play('tapping beside "Welcome back" does not leave an empty board', {}, async d => {
   let page = await d.open();
@@ -319,10 +325,276 @@ play('a purchase the store reports before the server answers is delivered', { se
   assert.strictEqual(server.save.coins, 500);
 });
 
+// ---------- Classic, combos and fair deals ------------------------------------
+play('a combo survives two placements without a clear, and ends on the third', {}, async d => {
+  const page = await d.open();
+  const r = await page.evaluate(`startClassic(); const seen = [];
+    const miss = () => { emptyBoard(); give(LINE3, LINE3, LINE3); placePiece(tray[0], 0, 0); seen.push(combo); };
+    const hit = () => { emptyBoard(); clearRow(); finishClear(); seen.push(combo); };
+    hit(); hit(); miss(); miss(); hit(); miss(); miss(); miss(); hit(); seen`);
+  assert.deepStrictEqual(r, [1, 2, 2, 2, 3, 3, 3, 0, 1]);
+});
+
+play('a longer combo raises the score, not the coins', { server: player({ currentLevel: 5 }) }, async d => {
+  const page = await d.open();
+  const r = await page.evaluate(`startLevel(3); busy = false; const run = kept => { emptyBoard(); streak = 0; combo = kept; comboChances = 1;
+    grid[0][0] = '#fff'; const c = coins, s = levelScore; clearRow(); return [coins - c, levelScore - s]; }; const a = run(0); finishClear(); const b = run(4); [a, b]`);
+  assert.strictEqual(r[0][0], r[1][0]);
+  assert.ok(r[1][1] > r[0][1]);
+});
+
+play('Classic scores blocks, lines and combos, and keeps the best score', {}, async d => {
+  let page = await d.open();
+  const r = await page.evaluate(`startClassic(); const seen = []; grid[0][0] = '#fff'; clearRow(); seen.push(levelScore); finishClear();
+    grid[0][0] = '#fff'; clearRow(); seen.push(levelScore); finishClear();
+    for (let c = 0; c < 8; c++) if (c !== 3) grid[6][c] = grid[7][c] = '#fff';
+    give({ name: 'two', cells: [[0, 0], [1, 0]], w: 5 }, LINE3); placePiece(tray[0], 6, 3); seen.push(levelScore); finishClear(); seen`);
+  assert.deepStrictEqual(r, [11, 32, 94]);          // 1+10, 1+10x2, 2+20x3
+  assert.strictEqual(await page.textContent('#classic-score'), '94');
+  await page.evaluate('saveSnapshot(); openMap()');
+  assert.match(await page.textContent('#map-classic'), /Resume/);
+  page = await d.open();
+  await page.evaluate('document.getElementById("end-scrim").classList.remove("open"); startClassic()');
+  assert.deepStrictEqual(await page.evaluate('[mode, levelScore, combo]'), ['classic', 94, 3]);
+  await page.evaluate('holesOnly(); give(LINE3); afterTurn()');
+  await page.waitForSelector('#end-scrim.open');
+  assert.match(await page.textContent('#end-body'), /94/);
+  assert.deepStrictEqual(await page.evaluate('[P.classicBest, findSession("classic")]'), [94, null]);
+  page = await d.open();
+  assert.strictEqual(await page.evaluate('P.classicBest'), 94);
+});
+
+play('Classic has no Hold, Rotate, boosts or Surge, and other modes keep them', {}, async d => {
+  const page = await d.open();
+  const shown = () => page.evaluate('["hold", "pu-bar", "surge-bar"].map(id => getComputedStyle(document.getElementById(id)).display !== "none")');
+  await page.evaluate('startClassic(); surgeCharge = SURGE_REQ; give(LINE3, LINE3); placePiece(tray[0], 0, 0)');
+  assert.strictEqual(await page.evaluate('grid.flat().filter(Boolean).length'), 3);
+  assert.deepStrictEqual(await shown(), [false, false, false]);
+  await page.evaluate('openMap(); startRelax()');
+  assert.deepStrictEqual(await shown(), [true, true, true]);
+});
+
+play('every deal can be placed completely, on empty and on crowded boards', {}, async d => {
+  const page = await d.open();
+  const r = await page.evaluate(`(() => {
+    // plain search on the real rules, independent of the game's own check
+    const solve = list => !list.length || list.some((piece, k) => {
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (canPlace(piece.shape, r, c)) {
+        const before = grid.map(row => row.slice());
+        piece.shape.cells.forEach(([y, x]) => grid[r + y][c + x] = '#fff');
+        const rows = grid.map(row => row.every(Boolean)), cols = grid[0].map((_, x) => grid.every(row => row[x]));
+        grid = grid.map((row, y) => row.map((cell, x) => rows[y] || cols[x] ? null : cell));
+        const done = solve(list.filter((_, i) => i !== k));
+        grid = before;
+        if (done) return true;
+      }
+      return false;
+    });
+    startClassic(); openingTraysLeft = 0; let bad = 0, fallback = 0, slowest = 0;
+    for (let n = 0; n < 120; n++) {
+      emptyBoard(); onboardingLeft = n % 2 ? 15 : 0;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (Math.random() < (n % 6) / 10) grid[r][c] = '#fff';
+      const t = performance.now(), hand = fairTray(); slowest = Math.max(slowest, performance.now() - t);
+      if (!hand) fallback++; else if (!solve(hand)) bad++;
+    }
+    return { bad, fallback, slowest };
+  })()`);
+  console.log('deals', JSON.stringify(r));
+  assert.strictEqual(r.bad, 0);
+  assert.ok(r.fallback < 30);
+});
+
+play('every shape is dealt in all of its orientations', {}, async d => {
+  const page = await d.open();
+  assert.deepStrictEqual(await page.evaluate(`(() => {
+    const key = shape => shape.cells.map(String).sort().join(' '), known = new Set(PIECES.map(key)), missing = [];
+    if (known.size !== PIECES.length) missing.push('duplicate');
+    for (const shape of PIECES) for (let turn = 0, s = shape; turn < 3; turn++) { s = rotateShape(s, 'cw'); if (!known.has(key(s))) missing.push(shape.name); }
+    return missing; })()`), []);
+});
+
+// ---------- colours, Classic leaderboard, account -------------------------------
+play('blocks are colourful by default, and Paper & Ink stays a choice', { storage: { blockpuzzle_save: { version: 5, coins: 5, settings: { sound: true, haptics: true, minimalist: true, designVersion: 1 } } } }, async d => {
+  let page = await d.open();
+  assert.strictEqual(await page.evaluate('document.body.classList.contains("minimalist")'), false);
+  const same = await page.evaluate('startRelax(); let same = 0; for (let i = 0; i < 200; i++) { dealTray(); if (new Set(tray.map(p => p.color)).size < 3) same++; } same');
+  assert.strictEqual(same, 0);
+  await page.evaluate('document.getElementById("set-minimalist").click()');
+  page = await d.open();
+  assert.strictEqual(await page.evaluate('document.body.classList.contains("minimalist")'), true);
+});
+
+play('Classic scores reach the leaderboard, also ones made offline', { server: player({ classicBest: 200 }) }, async (d, server) => {
+  let page = await d.open();
+  assert.strictEqual(await page.evaluate('P.classicBest'), 200);
+  await page.evaluate('startClassic(); levelScore = 300; classicOver()');
+  await page.waitForTimeout(300);
+  assert.strictEqual(server.save.classicBest, 300);
+  server.up = false;
+  await page.evaluate('NET.online = false; startClassic(); levelScore = 450; classicOver()');
+  server.up = true;
+  page = await d.open();
+  await page.waitForTimeout(300);
+  assert.strictEqual(server.save.classicBest, 450);
+});
+
+const googlePhone = () => {
+  window.Capacitor = { Plugins: { GoogleSignIn: { signIn: async () => { if (window.cancel) throw { code: 'CANCELLED' }; return { idToken: 'token' }; } } } };
+  let config;
+  Object.defineProperty(window, 'GRIDSHIFT_CONFIG', { get: () => config, set: v => { config = { ...v, googleClientId: 'test-client' }; } });
+};
+play('the Google button stays hidden until it is set up', {}, async d => {
+  const page = await d.open();
+  await page.evaluate('openSettings()');
+  assert.strictEqual(await page.isVisible('#set-account-row'), false);
+});
+
+play('signing in with Google keeps the game on this phone', { server: player({ coins: 70, currentLevel: 4 }), init: googlePhone }, async (d, server) => {
+  const page = await d.open();
+  await page.evaluate('window.cancel = true; openSettings()');
+  await page.click('#account-google');
+  assert.strictEqual(server.count('/auth/link'), 0);
+  await page.evaluate('window.cancel = false');
+  await page.click('#account-google');
+  await page.waitForFunction('document.getElementById("account-google").hidden');
+  assert.deepStrictEqual([server.google, await page.evaluate('[P.currentLevel, coins]')], [true, [4, 70]]);
+});
+
+play('switching to an older Google game replaces this one, and nothing leaks across', { server: player({ coins: 70, currentLevel: 4 }), init: googlePhone }, async (d, server) => {
+  server.other = { ...new Server().save, coins: 900, currentLevel: 30, gauntletBest: 5000, classicBest: 800 };
+  let page = await d.open();
+  const before = await page.evaluate('P.classicBest = 9999; localStorage.getItem("bp_device_key")');
+  await page.evaluate('openSettings()');
+  await page.click('#account-google');
+  await page.waitForSelector('#account-dialog[open]');
+  assert.match(await page.textContent('#account-dialog'), /Level 30.*900 coins.*Level 4.*70 coins/);
+  await page.click('#account-keep');
+  assert.strictEqual(await page.evaluate('P.currentLevel'), 4);
+  await page.evaluate('startRelax(); awardCoins(25); openMap(); openSettings()');
+  await page.click('#account-google');
+  await page.click('#account-switch');
+  await page.waitForFunction('typeof P !== "undefined" && P.currentLevel === 30 && NET.online && !NET.booting');
+  assert.deepStrictEqual(await page.evaluate('[coins, P.classicBest, P.gauntletBest, P.session]'), [900, 800, 5000, null]);
+  assert.strictEqual(server.oldSave.coins, 95);
+  const key = await page.evaluate('localStorage.getItem("bp_device_key")');
+  assert.ok(key !== before && key === server.deviceKey);
+  page = await d.open();
+  assert.strictEqual(await page.evaluate('coins'), 900);
+});
+
+// ---------- menus -----------------------------------------------------------
+play('Start over asks twice, and a Classic score still counts', {}, async d => {
+  const page = await d.open();
+  await page.evaluate('startClassic(); levelScore = 500; saveSnapshot(); openSettings()');
+  await page.click('#focus-restart');
+  assert.strictEqual(await page.evaluate('levelScore'), 500);
+  await page.click('#focus-restart');
+  assert.deepStrictEqual(await page.evaluate('[mode, levelScore, P.classicBest, P.session.levelScore]'), ['classic', 0, 500, 0]);
+  await page.evaluate('startLevel(24); busy = false; movesLeft = 5; restartGame()');
+  assert.deepStrictEqual(await page.evaluate('[level.id, movesLeft === level.moveLimit]'), [24, true]);
+  await page.evaluate('openMap(); openSettings()');
+  assert.strictEqual(await page.isVisible('#focus-restart'), false);
+});
+
+play('the name question waits for the map instead of covering the results', { server: player({ currentLevel: 3 }) }, async d => {
+  const page = await d.open();
+  await page.evaluate('P.name = ""; P.totals.levelsWon = 5; startLevel(3); busy = false; winLevel()');
+  await page.waitForSelector('#end-scrim.open');
+  await page.waitForTimeout(700);
+  assert.strictEqual(await page.locator('.scrim.open').count(), 1);
+  await page.evaluate('document.getElementById("end-scrim").classList.remove("open"); openMap()');
+  await page.waitForSelector('#name-scrim.open');
+});
+
+play('a new player is shown one drag, until they touch the screen', {}, async d => {
+  const page = await d.open();
+  await page.waitForSelector('#brand-splash', { state: 'detached' });
+  await page.evaluate('startLevel(1)');
+  await page.waitForSelector('.coach');
+  await page.touchscreen.tap(200, 300);
+  assert.strictEqual(await page.locator('.coach').count(), 0);
+  await page.evaluate('P.totals.linesCleared = 3; startLevel(1)');
+  await page.waitForTimeout(900);
+  assert.strictEqual(await page.locator('.coach').count(), 0);
+});
+
+play('a full-screen ad does not take away the 2x coins button', {}, async d => {
+  const page = await d.open();
+  await page.evaluate(`
+    let showing = false;
+    window.BPAdsBridge = { isReady: () => !showing, showInterstitial() { showing = window.adShown = true; }, showRewarded: async () => false };
+    ADS.endsSinceInterstitial = 99; ADS.lastInterstitialAt = 0;
+    startLevel(5); levelDone = true; showLevelEnd(true, { stars: 3, reward: 50, firstClear: true, best: 0 });`);
+  assert.strictEqual(await page.evaluate('window.adShown'), true);
+  assert.match(await page.textContent('#end-buttons'), /2× coins/);
+});
+
+play('when only Rotate or Hold can help, the game says so', {}, async d => {
+  const page = await d.open();
+  const state = () => page.evaluate('[document.body.classList.contains("need-rotate"), document.body.classList.contains("need-hold"), toastEl.textContent]');
+  // One free column strip, three cells tall: a flat bar fits only after turning it.
+  await page.evaluate(`startGauntlet();
+    grid = grid.map((row, r) => row.map((_, c) => c === 0 && r < 3 ? null : COLORS[0]));
+    const flat = { cells: [[0,0],[0,1],[0,2]], w: 3, h: 1, name: "flat" };
+    tray = [{ id: 901, shape: flat, color: COLORS[1] }, { id: 902, shape: flat, color: COLORS[2] }, null]; held = null; render();`);
+  assert.deepStrictEqual(await state(), [true, false, 'Nothing fits like this. Try Rotate']);
+  await page.evaluate('grid[1][0] = COLORS[0]; tray[1] = null; render()');
+  assert.deepStrictEqual((await state()).slice(0, 2), [false, true]);
+  await page.evaluate('startGauntlet()');
+  assert.deepStrictEqual((await state()).slice(0, 2), [false, false]);
+});
+
+play('messages during play stay clear of the title and combo', {}, async d => {
+  const page = await d.open();
+  for (const start of ['startClassic()', 'startRelax()', 'startGauntlet()', 'startLevel(3)']) {
+    await page.evaluate(start + '; toast("Combo over at 5")');
+    const [top, header] = await page.evaluate('[toastEl.getBoundingClientRect().top, document.querySelector(".board").getBoundingClientRect().bottom - 30]');
+    assert.ok(top > header, start);
+  }
+});
+
+play('closing the app while the last piece clears a line never loses the pieces', {}, async d => {
+  let page = await d.open();
+  await page.evaluate(`startClassic();
+    grid = grid.map((row, r) => row.map((_, c) => r === 7 && c > 0 ? COLORS[0] : null));
+    tray = [{ id: 901, shape: { cells: [[0,0]], w: 1, h: 1, name: 'dot' }, color: COLORS[1] }, null, null]; render(); saveSnapshot();
+    const p = tray[0]; tray[0] = null; placePiece(p, 7, 0); persist();`);
+  page = await d.open();
+  await page.evaluate('startClassic()');
+  assert.ok(await page.evaluate('tray.some(Boolean)'));
+  // a save already broken by an older version
+  await page.evaluate('P.session.tray = [null, null, null]; restoreSnapshot(P.session)');
+  assert.strictEqual(await page.evaluate('tray.filter(Boolean).length'), 3);
+});
+
+play('Android: moves made just before an abrupt close are kept', { init: () => {
+  // The app's own copy, kept by Playwright's window.name so it outlives the page's localStorage.
+  const all = () => JSON.parse(window.name || '{}');
+  const save = o => { window.name = JSON.stringify(o); };
+  window.GridShiftDisk = {
+    readAll: () => window.name || '{}',
+    write: (k, v) => save({ ...all(), [k]: v }),
+    erase: k => { const o = all(); delete o[k]; save(o); },
+  };
+} }, async d => {
+  const page = await d.open();
+  await page.evaluate('localStorage.setItem("bp_gone", "1"); startClassic(); levelScore = 322; saveSnapshot()');
+  const late = await page.evaluate('JSON.stringify(localStorage)');
+  await page.evaluate('levelScore = 329; awardCoins(40); saveSnapshot(); netEconomy("test", {}); localStorage.removeItem("bp_gone")');
+  const coins = await page.evaluate('coins');
+  // The last seconds never reached localStorage.
+  await page.evaluate(`restoringBackup = true; const s = Object.getOwnPropertyNames(${late}); const old = ${late};
+    const f = document.createElement('iframe'); document.body.append(f);
+    for (const k of s) f.contentWindow.Storage.prototype.setItem.call(localStorage, k, old[k]);`);
+  await page.reload();
+  await page.waitForFunction('typeof P !== "undefined"');
+  assert.deepStrictEqual(await page.evaluate('[P.session.levelScore, coins, localStorage.getItem("bp_gone")]'), [329, coins, null]);
+});
+
 // ---------- long play ----------------------------------------------------------
 for (const [name, start, over] of [
   ['easy levels', 'startLevel(n, "easy")'], ['hard levels', 'startLevel(n, "hard")'],
-  ['relax', 'startRelax()'], ['gauntlet', 'startGauntlet()'],
+  ['relax', 'startRelax()'], ['gauntlet', 'startGauntlet()'], ['classic', 'startClassic()'],
 ]) play('long play: ' + name, { server: player({ currentLevel: 200 }) }, async d => {
   const page = await d.open();
   const result = await page.evaluate(`(async () => {
@@ -334,7 +606,7 @@ for (const [name, start, over] of [
       busy = false;
       for (let i = 0; i < 400 && !levelDone && performance.now() < until; i++) {
         let best = null;
-        for (const piece of [...tray, held].filter(Boolean)) for (let turn = 0, shape = piece.shape; turn < 4; turn++, shape = rotateShape(shape, 'cw'))
+        for (const piece of [...tray, held].filter(Boolean)) for (let turn = 0, shape = piece.shape; turn < (mode === 'classic' ? 1 : 4); turn++, shape = rotateShape(shape, 'cw'))
           for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (canPlace(shape, r, c)) {
             shape.cells.forEach(([y, x]) => grid[r + y][c + x] = '#fff');
             let score = Math.random();
@@ -348,7 +620,7 @@ for (const [name, start, over] of [
           best.piece.shape = best.shape;
           if (best.piece === held) held = null;
           placePiece(best.piece, best.r, best.c); finishClear(); moves++;
-        } else if (!held && tray.filter(Boolean).length) {
+        } else if (mode !== 'classic' && !held && tray.filter(Boolean).length) {
           const k = tray.findIndex(Boolean); held = tray[k]; tray[k] = null; render(); afterTurn(false);
         } else { problems.add('stuck with nothing to play'); break; }
         if (mode !== 'gauntlet' && !levelDone && !busy && !trayHasMove() && !hasPlayableRecovery()) problems.add('no move and no end');

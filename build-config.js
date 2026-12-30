@@ -15,6 +15,10 @@
     interstitial: 'ca-app-pub-5271941408411418/9292821641'   // Break Ad
   };
 
+  // Google sign-in: the ID of the OAuth client of type "Web application" (public, not secret).
+  // Blank hides the sign-in button. The server needs the same ID in Auth__Google__ClientId.
+  var GOOGLE_CLIENT_ID = '';
+
   // Your own phones: they get test ads even in a release build, so you never
   // tap a live ad. The ID is printed in the Android log on the first ad request.
   var TEST_DEVICES = [];
@@ -34,6 +38,7 @@
   window.GRIDSHIFT_CONFIG = {
     release: release,
     label: version + ' (' + code + ')' + (release ? '' : ' · Internal test'),
+    googleClientId: GOOGLE_CLIENT_ID,
     ads: {
       testing: !release,
       units: release

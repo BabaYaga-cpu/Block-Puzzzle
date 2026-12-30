@@ -33,9 +33,20 @@ class Server {
     const s = this.save, ok = v => [200, v];
     if (p === '/auth/guest') return ok(this.pair());
     if (p === '/auth/refresh') return body.refreshToken === this.refresh ? ok(this.pair()) : [401, {}];
+    if (p === '/auth/external') return ok({ accessToken: 'other', refreshToken: 'other-refresh', playerId: 'player-2' });
+    if (token === 'other' && p === '/save') return ok(this.other);
+    if (token === 'other' && p === '/auth/device') {   // from here on this phone is the other player
+      this.deviceKey = body.deviceKey; this.oldSave = s; this.save = this.other; this.other = null;
+      this.google = true; this.refresh = 'other-refresh'; return [204];
+    }
     if (token !== this.access) return [401, {}];
     if (this.reject[p]) return [this.reject[p], { error: 'rejected' }];
-    if (p === '/save') return ok(s);
+    if (p === '/auth/link') {
+      if (this.other) return [409, { error: 'identity_in_use' }];
+      this.google = true; return [204];
+    }
+    if (p === '/auth/device') { this.deviceKey = body.deviceKey; return [204]; }
+    if (p === '/save') return ok({ ...s, linked: this.google ? ['google'] : [] });
     if (p === '/save/client-blob') return [204];
     if (p === '/save/equip') {
       if (!s.owned.includes(body.id)) return [409, {}];
@@ -79,6 +90,7 @@ class Server {
         if (!this.keys.has(body.idemKey)) { this.keys.add(body.idemKey); s.items[body.id] = Math.max(0, s.items[body.id] - 1); }
         return ok({ coins: s.coins, granted: 0 });
       case '/economy/gauntlet-score': s.gauntletBest = Math.max(s.gauntletBest, body.score); return ok(s.gauntletBest);
+      case '/economy/classic-score': s.classicBest = Math.max(s.classicBest || 0, body.score); return ok({ best: s.classicBest });
       case '/economy/daily-run': return ok({ top: [] });
       case '/economy/migrate':
         s.currentLevel = body.currentLevel; s.levelResults = body.levelResults; s.owned = body.owned; s.items = body.items;
