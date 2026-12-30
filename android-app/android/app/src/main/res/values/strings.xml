@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GridShift</string>
+    <string name="title_activity_main">GridShift</string>
+    <string name="package_name">com.ysgames.gridshift</string>
+    <string name="custom_url_scheme">com.ysgames.gridshift</string>
+</resources>
