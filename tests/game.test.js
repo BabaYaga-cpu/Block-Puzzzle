@@ -413,6 +413,75 @@ play('every shape is dealt in all of its orientations', {}, async d => {
     return missing; })()`), []);
 });
 
+// ---------- colours, Classic leaderboard, account -------------------------------
+play('blocks are colourful by default, and Paper & Ink stays a choice', { storage: { blockpuzzle_save: { version: 5, coins: 5, settings: { sound: true, haptics: true, minimalist: true, designVersion: 1 } } } }, async d => {
+  let page = await d.open();
+  assert.strictEqual(await page.evaluate('document.body.classList.contains("minimalist")'), false);
+  const same = await page.evaluate('startRelax(); let same = 0; for (let i = 0; i < 200; i++) { dealTray(); if (new Set(tray.map(p => p.color)).size < 3) same++; } same');
+  assert.strictEqual(same, 0);
+  await page.evaluate('document.getElementById("set-minimalist").click()');
+  page = await d.open();
+  assert.strictEqual(await page.evaluate('document.body.classList.contains("minimalist")'), true);
+});
+
+play('Classic scores reach the leaderboard, also ones made offline', { server: player({ classicBest: 200 }) }, async (d, server) => {
+  let page = await d.open();
+  assert.strictEqual(await page.evaluate('P.classicBest'), 200);
+  await page.evaluate('startClassic(); levelScore = 300; classicOver()');
+  await page.waitForTimeout(300);
+  assert.strictEqual(server.save.classicBest, 300);
+  server.up = false;
+  await page.evaluate('NET.online = false; startClassic(); levelScore = 450; classicOver()');
+  server.up = true;
+  page = await d.open();
+  await page.waitForTimeout(300);
+  assert.strictEqual(server.save.classicBest, 450);
+});
+
+const googlePhone = () => {
+  window.Capacitor = { Plugins: { GoogleSignIn: { signIn: async () => { if (window.cancel) throw { code: 'CANCELLED' }; return { idToken: 'token' }; } } } };
+  let config;
+  Object.defineProperty(window, 'GRIDSHIFT_CONFIG', { get: () => config, set: v => { config = { ...v, googleClientId: 'test-client' }; } });
+};
+play('the Google button stays hidden until it is set up', {}, async d => {
+  const page = await d.open();
+  await page.evaluate('openSettings()');
+  assert.strictEqual(await page.isVisible('#set-account-row'), false);
+});
+
+play('signing in with Google keeps the game on this phone', { server: player({ coins: 70, currentLevel: 4 }), init: googlePhone }, async (d, server) => {
+  const page = await d.open();
+  await page.evaluate('window.cancel = true; openSettings()');
+  await page.click('#account-google');
+  assert.strictEqual(server.count('/auth/link'), 0);
+  await page.evaluate('window.cancel = false');
+  await page.click('#account-google');
+  await page.waitForFunction('document.getElementById("account-google").hidden');
+  assert.deepStrictEqual([server.google, await page.evaluate('[P.currentLevel, coins]')], [true, [4, 70]]);
+});
+
+play('switching to an older Google game replaces this one, and nothing leaks across', { server: player({ coins: 70, currentLevel: 4 }), init: googlePhone }, async (d, server) => {
+  server.other = { ...new Server().save, coins: 900, currentLevel: 30, gauntletBest: 5000, classicBest: 800 };
+  let page = await d.open();
+  const before = await page.evaluate('P.classicBest = 9999; localStorage.getItem("bp_device_key")');
+  await page.evaluate('openSettings()');
+  await page.click('#account-google');
+  await page.waitForSelector('#account-dialog[open]');
+  assert.match(await page.textContent('#account-dialog'), /Level 30.*900 coins.*Level 4.*70 coins/);
+  await page.click('#account-keep');
+  assert.strictEqual(await page.evaluate('P.currentLevel'), 4);
+  await page.evaluate('startRelax(); awardCoins(25); openMap(); openSettings()');
+  await page.click('#account-google');
+  await page.click('#account-switch');
+  await page.waitForFunction('typeof P !== "undefined" && P.currentLevel === 30 && NET.online && !NET.booting');
+  assert.deepStrictEqual(await page.evaluate('[coins, P.classicBest, P.gauntletBest, P.session]'), [900, 800, 5000, null]);
+  assert.strictEqual(server.oldSave.coins, 95);
+  const key = await page.evaluate('localStorage.getItem("bp_device_key")');
+  assert.ok(key !== before && key === server.deviceKey);
+  page = await d.open();
+  assert.strictEqual(await page.evaluate('coins'), 900);
+});
+
 // ---------- menus -----------------------------------------------------------
 play('Start over asks twice, and a Classic score still counts', {}, async d => {
   const page = await d.open();
