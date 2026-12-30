@@ -1461,26 +1461,25 @@
   }
   .orb {
     position: absolute;
-    width: 46vmax; height: 46vmax;
+    width: 62vmax; height: 62vmax;   /* soft from the gradient alone: a blur costs every frame */
     border-radius: 50%;
-    filter: blur(80px);
     opacity: .5;
     will-change: transform;
   }
   .orb.o1 {
-    background: radial-gradient(circle at 35% 35%, var(--orb1), transparent 70%);
-    top: -12%; left: -14%;
+    background: radial-gradient(closest-side, var(--orb1), color-mix(in srgb, var(--orb1) 62%, transparent) 35%, color-mix(in srgb, var(--orb1) 18%, transparent) 70%, transparent);
+    top: calc(-12% - 8vmax); left: calc(-14% - 8vmax);
     animation: drift1 26s ease-in-out infinite alternate;
   }
   .orb.o2 {
-    background: radial-gradient(circle at 60% 40%, var(--orb2), transparent 70%);
-    bottom: -18%; right: -16%;
+    background: radial-gradient(closest-side, var(--orb2), color-mix(in srgb, var(--orb2) 62%, transparent) 35%, color-mix(in srgb, var(--orb2) 18%, transparent) 70%, transparent);
+    bottom: calc(-18% - 8vmax); right: calc(-16% - 8vmax);
     animation: drift2 32s ease-in-out infinite alternate;
   }
   .orb.o3 {
-    background: radial-gradient(circle at 50% 50%, var(--orb3), transparent 70%);
-    top: 34%; left: 22%;
-    width: 34vmax; height: 34vmax;
+    background: radial-gradient(closest-side, var(--orb3), color-mix(in srgb, var(--orb3) 62%, transparent) 35%, color-mix(in srgb, var(--orb3) 18%, transparent) 70%, transparent);
+    top: calc(34% - 8vmax); left: calc(22% - 8vmax);
+    width: 50vmax; height: 50vmax;
     opacity: .35;
     animation: drift3 40s ease-in-out infinite alternate;
   }
@@ -2268,6 +2267,9 @@ body:not(.minimalist) .map-screen{background:radial-gradient(90% 50% at 15% 0,#3
 body:not(.minimalist) .map-screen :is(.map-top,.map-bottom){background:none}
 #zone-scene{position:absolute;left:0;bottom:0;width:100%;height:min(48vh,440px);opacity:.34}
 .board-wrap{will-change:translate}
+body:not(.minimalist).focus-ui .hold:not(.drop-ok){border:1.5px dashed rgba(255,255,255,.5);background:rgba(8,12,30,.5)}
+body:not(.minimalist) .hold:not(.drop-ok).empty .hold-well::after{border-color:rgba(255,255,255,.45)}
+body:not(.minimalist) .hold .hold-label{color:#fff}
 body:not(.minimalist) .map-eyebrow{color:#ffd166}
 body:not(.minimalist).focus-ui .journey-action button{font-weight:700}
 body:not(.minimalist) .play-buttons #journey-play{background:#35d5bf;border-color:#35d5bf;color:#062a27;box-shadow:0 5px 0 #1f9c8b}
@@ -4979,7 +4981,7 @@ const zonePlayed = () => mode === "journey" && level && !level.isDaily ? zoneFor
 let zoneShown = null;
 function applyZoneLook() {
   const zone = zoneShown = zonePlayed(), themed = zone && equipped.bg === "bg_default";
-  const lights = zone && equipped.orbs === "orbs_cosmic" ? zone.lights : [];
+  const lights = themed && equipped.orbs === "orbs_cosmic" ? zone.lights : [];
   [0, 1, 2].forEach(i => lights[i] ? document.body.style.setProperty("--orb" + (i + 1), lights[i]) : document.body.style.removeProperty("--orb" + (i + 1)));
   const scene = document.getElementById("zone-scene");
   if (!scene) return;
@@ -6157,6 +6159,8 @@ function showLevelEnd(won, info) {
       '<p class="end-sub">Score ' + levelScore +
         (info.firstClear ? "" : " · best " + info.best + " · replay reward") + "</p>";
     tickUp(document.getElementById("end-reward-num"), info.reward, 900);
+    for (let i = 0; i < info.stars; i++)             // a note as each star lands
+      setTimeout(() => { if (scrim.classList.contains("open") && !document.hidden) SFX.star(i); }, 550 + i * 280);
     if (info.stars === 3 || level.type === "boss") {
       const modalEl = scrim.querySelector ? scrim.querySelector(".modal") : null;
       if (modalEl) confettiBurst(modalEl);
@@ -6942,14 +6946,16 @@ function tone(freq, dur, type, vol, when, glideTo) {
 }
 const CLEAR_SOUND = "impact";          // outside the zones; one of CLEAR_SOUNDS in clear.js
 const OVERDRIVE_SOUND = "thunder";     // one of OVERDRIVE_SOUNDS
+const WIN_SOUND = "fanfare";           // one of RESULT_SOUNDS
 const SFX = {
   place() { tone(170 + Math.random() * 24, 0.055, "triangle", 0.16); },
   clear(lineCount) {
     if (audioReady()) playClearSound(audioCtx, masterGain, zonePlayed()?.sound || CLEAR_SOUND, lineCount, combo);
   },
   surge() { if (audioReady()) playClearSound(audioCtx, masterGain, OVERDRIVE_SOUND); },
-  win() { [0, 4, 7, 12].forEach((semi, i) => tone(523.25 * Math.pow(2, semi / 12), 0.3, "triangle", 0.24, i * 0.1)); },
-  fail() { tone(330, 0.5, "sine", 0.2, 0, 150); },
+  win() { if (audioReady()) playClearSound(audioCtx, masterGain, WIN_SOUND); },
+  star(i) { if (audioReady()) playStarSound(audioCtx, masterGain, WIN_SOUND, i); },
+  fail() { if (audioReady()) playClearSound(audioCtx, masterGain, "fail"); },
   coin() { tone(880, 0.07, "square", 0.18); tone(1320, 0.09, "square", 0.16, 0.05); },
   boom() { tone(95, 0.32, "sine", 0.32, 0, 42); tone(220, 0.18, "sawtooth", 0.1, 0, 70); },
   tick(when) { tone(480 + Math.random() * 160, 0.045, "triangle", 0.09, when); },

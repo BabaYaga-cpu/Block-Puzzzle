@@ -1,5 +1,5 @@
 /* =====================================================================
-   LINE CLEARS — the sounds, and the burst of blocks.
+   LINE CLEARS AND RESULTS — the sounds, and the burst of blocks.
    ---------------------------------------------------------------------
    Every sound is computed here, so there are no audio files. `lines` is how
    many lines cleared at once; `combo` lifts the pitch one step per clear.
@@ -98,6 +98,48 @@ const CLEAR_SOUNDS = (() => {
     } },
   };
 
+  /* Finishing a level. play() starts with the board's celebration; star(i) lands with
+     each star about a second later, climbing in the same key (C). */
+  const STARS = [783.99, 1046.5, 1318.51];
+  const bell = (ctx, out, f, at, vol, dur) => {
+    voice(ctx, out, f, { at, dur, vol });
+    voice(ctx, out, f * 2.76, { at, dur: dur * .4, vol: vol * .35 });
+    voice(ctx, out, f * 5.4, { at, dur: dur * .14, vol: vol * .2 });
+  };
+  window.RESULT_SOUNDS = {
+    fanfare: { gain: 1, name: "Fanfare", about: "Bright synth brass, up to a big chord", play(ctx, out) {
+      const bus = room(ctx, out, .4);
+      [[392, 0], [523.25, .12], [659.25, .24]].forEach(([f, at]) => swell(ctx, bus, [f, f / 2], { at, dur: .2, vol: .13, from: 500, peak: 3800 }));
+      swell(ctx, bus, [261.63, 392, 523.25, 659.25, 783.99], { at: .37, dur: 1.15, vol: .13, from: 450, peak: 5200 });
+      voice(ctx, out, 130.81, { at: .37, dur: .9, vol: .3 }); thud(ctx, out, .4, .37);
+      puff(ctx, bus, { at: .37, dur: .7, vol: .07, from: 7000, kind: "highpass" });
+    }, star(ctx, out, i) { bell(ctx, room(ctx, out, .4), STARS[i], 0, .24, .7); puff(ctx, out, { dur: .05, vol: .08, from: 6000 }); } },
+    musicbox: { gain: 1.1, name: "Music box", about: "Tiny bells tumbling upwards", play(ctx, out) {
+      const bus = room(ctx, out, .5);
+      [523.25, 659.25, 783.99, 1046.5, 987.77, 1174.66, 1318.51, 1567.98].forEach((f, i) => bell(ctx, bus, f, i * .085, .2, .9));
+      [261.63, 392].forEach(f => voice(ctx, bus, f, { at: .6, dur: 1, vol: .14, attack: .02 }));
+    }, star(ctx, out, i) { const bus = room(ctx, out, .5); bell(ctx, bus, STARS[i] * 2, 0, .16, .8); bell(ctx, bus, STARS[i], .05, .14, .8); } },
+    bloom: { gain: .85, name: "Warm bloom", about: "A soft chord that opens up, to go with the music", play(ctx, out) {
+      const bus = room(ctx, out, .45);
+      swell(ctx, bus, [130.81, 196, 329.63, 493.88, 587.33], { dur: 1.7, vol: .14, from: 220, peak: 2600, type: "triangle" });
+      swell(ctx, bus, [261.63, 392], { at: .1, dur: 1.4, vol: .05, from: 250, peak: 1900 });
+      [659.25, 783.99, 987.77, 1174.66].forEach((f, i) => voice(ctx, bus, f, { at: .22 + i * .1, dur: .9, vol: .1, attack: .01 }));
+      voice(ctx, out, 65.41, { dur: 1.1, vol: .3, attack: .03 });
+    }, star(ctx, out, i) { const bus = room(ctx, out, .45); voice(ctx, bus, STARS[i], { dur: .8, vol: .22, attack: .006 }); voice(ctx, bus, STARS[i] / 2, { dur: .6, vol: .14, attack: .006 }); voice(ctx, bus, STARS[i] * 7, { dur: .06, vol: .03 }); } },
+    drums: { gain: 1, name: "Drum roll", about: "A quick roll, then a crash and a cheer of notes", play(ctx, out) {
+      const bus = room(ctx, out, .35);
+      for (let i = 0; i < 8; i++) { const at = i * .052, vol = .16 + i * .03; puff(ctx, out, { at, dur: .06, vol, from: 1700, q: .8 }); voice(ctx, out, 170 + i * 14, { at, to: 90 + i * 8, glide: .05, dur: .08, vol }); }
+      thud(ctx, out, .6, .44);
+      puff(ctx, bus, { at: .44, dur: 1.1, vol: .2, from: 5200, kind: "highpass" });
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { voice(ctx, bus, f, { at: .44 + i * .045, dur: .8, vol: .14, type: "triangle" }); voice(ctx, bus, f * 2, { at: .44 + i * .045, dur: .4, vol: .05 }); });
+    }, star(ctx, out, i) { thud(ctx, out, .34); puff(ctx, out, { dur: .16, vol: .1, from: 6000, kind: "highpass" }); bell(ctx, out, STARS[i], .01, .2, .5); } },
+    fail: { gain: 1.3, name: "Soft landing", about: "Three mellow notes stepping down", play(ctx, out) {
+      const bus = room(ctx, out, .35);
+      [329.63, 293.66, 220].forEach((f, i) => { const at = i * .17, dur = i === 2 ? 1 : .45; voice(ctx, bus, f, { at, dur, vol: .24, attack: .008 }); voice(ctx, bus, f * 2, { at, dur: dur * .5, vol: .06, attack: .008 }); });
+      voice(ctx, out, 110, { at: .34, dur: .9, vol: .2, attack: .01 });
+    } },
+  };
+
   return {
     marimba: { gain: 0.68, name: "Marimba", about: "Warm wooden notes running up", play(ctx, out, lines, combo) {
       const bus = room(ctx, out, .22), root = note(261.63, lift(combo));
@@ -164,11 +206,19 @@ const CLEAR_SOUNDS = (() => {
   };
 })();
 
+/* Plays any of the sounds above by its id. */
 function playClearSound(ctx, out, id, lines, combo) {
-  const sound = CLEAR_SOUNDS[id] || OVERDRIVE_SOUNDS[id], level = ctx.createGain();
+  const sound = CLEAR_SOUNDS[id] || OVERDRIVE_SOUNDS[id] || RESULT_SOUNDS[id], level = ctx.createGain();
   level.gain.value = sound.gain;
   level.connect(out);
   sound.play(ctx, level, Math.max(1, Math.min(lines || 1, 5)), combo || 1);
+}
+/* the ping of star i, 0 to 2 */
+function playStarSound(ctx, out, id, i) {
+  const level = ctx.createGain();
+  level.gain.value = RESULT_SOUNDS[id].gain;
+  level.connect(out);
+  RESULT_SOUNDS[id].star(ctx, level, i);
 }
 
 /* The burst: blocks flash, swell and break apart along a beam of light. All of

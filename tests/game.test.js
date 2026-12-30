@@ -756,7 +756,7 @@ play('each zone has its own clear sound and look, and bought looks win', {}, asy
     const scene = () => document.getElementById('zone-scene').innerHTML !== '', light = () => document.body.style.getPropertyValue('--orb1');
     const zones = [0, 1, 2, 3, 4, 5].map(z => { startLevel(z * 10 + 1); emptyBoard(); clearRow(); finishClear(); return scene() && light(); });
     const same = ZONES.some((z, i) => z.sound === ZONES[(i + 1) % ZONES.length].sound), known = ZONES.every(z => CLEAR_SOUNDS[z.sound] && ZONE_SCENES[z.sound]);
-    startLevel(11); equipped.bg = 'bg_dusk'; equipped.orbs = 'orbs_sunset'; applyBackgroundSkin();
+    startLevel(11); equipped.bg = 'bg_dusk'; applyBackgroundSkin();
     const bought = [scene(), light()];
     equipped.bg = 'bg_default'; equipped.orbs = 'orbs_cosmic'; startClassic(); emptyBoard(); clearRow();
     return { heard, zones, same, known, bought, classic: [scene(), light()] };
@@ -764,6 +764,18 @@ play('each zone has its own clear sound and look, and bought looks win', {}, asy
   assert.deepStrictEqual(r.heard, ['marimba', 'keys', 'impact', 'tiles', 'bubbles', 'crystal', 'impact']);
   assert.strictEqual(new Set(r.zones).size, 6);
   assert.deepStrictEqual([r.same, r.known, r.bought, r.classic], [false, true, [false, ''], [false, '']]);
+});
+
+play('winning a level plays the win sound, then a note for each star', { server: player({ currentLevel: 3 }) }, async d => {
+  const page = await d.open();
+  await page.evaluate(`window.heard = []; playClearSound = (ctx, out, id) => heard.push(id); playStarSound = (ctx, out, id, i) => heard.push(i);
+    startLevel(3); busy = false; winLevel(); window.stars = P.levelResults[3].stars;`);
+  await page.waitForSelector('#end-scrim.open');
+  await page.waitForTimeout(1600);
+  const { heard, stars } = await page.evaluate('({ heard, stars })');
+  assert.deepStrictEqual(heard.slice(heard.indexOf('fanfare')), ['fanfare', 0, 1, 2].slice(0, stars + 1));
+  await page.evaluate('heard.length = 0; startLevel(3); levelFail("No moves left")');
+  assert.deepStrictEqual(await page.evaluate('heard'), ['fail']);
 });
 
 play('changing the song moves nothing in Settings', { init: fakeAudio }, async d => {
@@ -815,7 +827,7 @@ play('every clear and overdrive sound plays, for any number of lines and combo',
   const page = await d.open();
   const loud = await page.evaluate(async () => {
     const out = {};
-    for (const id of [...Object.keys(CLEAR_SOUNDS), ...Object.keys(OVERDRIVE_SOUNDS)]) for (const [lines, combo] of [[1, 1], [5, 9]]) {
+    for (const id of [...Object.keys(CLEAR_SOUNDS), ...Object.keys(OVERDRIVE_SOUNDS), ...Object.keys(RESULT_SOUNDS)]) for (const [lines, combo] of [[1, 1], [5, 9]]) {
       const ctx = new OfflineAudioContext(2, 48000, 48000);
       playClearSound(ctx, ctx.destination, id, lines, combo);
       out[id + lines] = Math.max(...(await ctx.startRendering()).getChannelData(0).map(Math.abs));
@@ -823,7 +835,7 @@ play('every clear and overdrive sound plays, for any number of lines and combo',
     return out;
   });
   for (const [id, peak] of Object.entries(loud)) assert.ok(peak > .1 && peak <= 1, id + ' ' + peak);
-  assert.ok(await page.evaluate('CLEAR_SOUND in CLEAR_SOUNDS && OVERDRIVE_SOUND in OVERDRIVE_SOUNDS'));
+  assert.ok(await page.evaluate('CLEAR_SOUND in CLEAR_SOUNDS && OVERDRIVE_SOUND in OVERDRIVE_SOUNDS && WIN_SOUND in RESULT_SOUNDS'));
 });
 
 test('every music track is there', async () => {
