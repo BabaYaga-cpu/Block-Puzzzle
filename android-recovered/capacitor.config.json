@@ -1,0 +1,9 @@
+{
+	"appId": "com.ysgames.gridshift",
+	"appName": "GridShift",
+	"webDir": "www",
+	"android": {
+		"allowMixedContent": false,
+		"adjustMarginsForEdgeToEdge": "disable"
+	}
+}
