@@ -2,7 +2,7 @@
 <!--
   GRIDSHIFT — block puzzle game (web page inside the Android app).
   Version, test/release switch and ad unit IDs: build-config.js
-  Ads: bpads.js · Purchases: bpiap.js · Google sign-in: bpaccount.js
+  Battles: battle.js · Ads: bpads.js · Purchases: bpiap.js · Google sign-in: bpaccount.js
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -2266,7 +2266,7 @@ setTimeout(window.dismissBrandSplash, 2500);
       </div>
       <div class="coins"><span class="dot"></span><span id="map-coin-count">0</span></div>
     </div>
-    <section class="journey-action" aria-label="Continue your journey"><div class="home-blocks" aria-hidden="true"><i style="--c:#ff756f;grid-area:1/1"></i><i style="--c:#ff756f;grid-area:1/2"></i><i style="--c:#ffd166;grid-area:1/4"></i><i style="--c:#ff756f;grid-area:2/1"></i><i style="--c:#5ca9ff;grid-area:2/2"></i><i style="--c:#5ca9ff;grid-area:2/3"></i><i style="--c:#ffd166;grid-area:2/4"></i><i style="--c:#35d5bf;grid-area:3/1"></i><i style="--c:#35d5bf;grid-area:3/2"></i><i style="--c:#35d5bf;grid-area:3/3"></i><i style="--c:#b18aff;grid-area:3/4"></i></div><div><small>Your next chapter</small><strong id="journey-next">Level 1</strong></div><div class="play-buttons"><button class="modal-btn primary" id="journey-play">Play</button><button class="modal-btn secondary" id="map-classic">Classic</button></div></section>
+    <section class="journey-action" aria-label="Continue your journey"><div class="home-blocks" aria-hidden="true"><i style="--c:#ff756f;grid-area:1/1"></i><i style="--c:#ff756f;grid-area:1/2"></i><i style="--c:#ffd166;grid-area:1/4"></i><i style="--c:#ff756f;grid-area:2/1"></i><i style="--c:#5ca9ff;grid-area:2/2"></i><i style="--c:#5ca9ff;grid-area:2/3"></i><i style="--c:#ffd166;grid-area:2/4"></i><i style="--c:#35d5bf;grid-area:3/1"></i><i style="--c:#35d5bf;grid-area:3/2"></i><i style="--c:#35d5bf;grid-area:3/3"></i><i style="--c:#b18aff;grid-area:3/4"></i></div><div><small>Your next chapter</small><strong id="journey-next">Level 1</strong></div><div class="play-buttons"><button class="modal-btn primary" id="journey-play">Play</button><button class="modal-btn secondary" id="map-classic">Classic</button><button class="modal-btn secondary" id="map-battle">Battle</button></div></section>
     <button class="focus-map-toggle" id="focus-map-toggle">Explore the map</button><div class="map-scroll" id="map-scroll"><div class="map-path" id="map-path"></div></div>
     <button class="invite-banner" id="open-invite"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="9.5" rx="2"/><path d="M3 7.5h18v3.5H3z"/><path d="M12 7.5V20.5"/></svg> Invite friends — you both earn coins</button>
     <div class="map-bottom">
@@ -3132,6 +3132,8 @@ let streak = 0;         // 0 = no streak; multiplier = 1 + streak*STREAK_STEP
    and the headlines. Coins stay on the stricter streak above, so a longer
    combo never pays out more coins. */
 const COMBO_CHANCES = 3;
+/* Modes with only the board and three pieces: no Hold, Rotate, boosts or Surge. */
+const plainMode = () => mode === "classic" || mode === "battle";
 let combo = 0, comboChances = 0;
 
 /* JOURNEY (level) MODE state — relax mode leaves these at rest */
@@ -3404,7 +3406,7 @@ function celebratePerfectClear(bonus) {
   const effect = document.createElement('div');
   effect.className = 'perfect-clear';
   effect.setAttribute('role', 'status');
-  effect.innerHTML = '<span class="perfect-clear-wave"></span><span class="perfect-clear-label">PERFECT CLEAR<small>+' + Math.max(0, Math.round(bonus)) + ' coins</small></span>';
+  effect.innerHTML = '<span class="perfect-clear-wave"></span><span class="perfect-clear-label">PERFECT CLEAR<small>' + (mode === 'battle' ? 'Extra stones' : '+' + Math.max(0, Math.round(bonus)) + ' coins') + '</small></span>';
   wrap.appendChild(effect);
   haptic([45, 35, 65], 'HEAVY');
   [0, 4, 7, 12].forEach((note, i) => tone(523.25 * Math.pow(2, note / 12), .18, 'triangle', .14, i * .065));
@@ -3595,6 +3597,7 @@ function dealTray() {
   }
 }
 function pickTray() {
+  if (mode === "battle") { tray = Battle.deal(); return; }
   const opening = plannedOpeningTray();
   if (opening && handIsPlayable(opening)) { tray = opening; return; }
   if (mode !== "gauntlet") {
@@ -3714,7 +3717,7 @@ function trayHasMove() {
   return tray.some(p => p && pieceFits(p));
 }
 function hasPlayableRecovery() {
-  if (mode === "classic") return false;   // no Hold or Rotate here
+  if (plainMode()) return false;   // no Hold or Rotate here
   // Only count Rotate when an alternate orientation actually fits.
   { // Rotation is a free tool, including when checking for a recoverable board.
     for (const piece of [...tray, held].filter(Boolean)) {
@@ -3843,7 +3846,7 @@ function placePiece(piece, originR, originC) {
   // normal clearLines path, so coins, score, streak growth, objectives
   // (targets/gems/ice/crates) and the splash tiers all just work.
   let surged = false;
-  if (mode !== "classic" && surgeCharge >= SURGE_REQ) {
+  if (!plainMode() && surgeCharge >= SURGE_REQ) {
     surged = true;
     surgeCharge = 0;
     for (const [r] of placed) if (!fullRows.includes(r)) fullRows.push(r);
@@ -4024,7 +4027,7 @@ function clearLines(rows, cols, originCells, surgedClear) {
 
   // SURGE CHARGE — only genuine clears feed the meter (a hot streak
   // feeds it double); surge detonations never recharge themselves
-  if (!surgedClear && mode !== "classic") {
+  if (!surgedClear && !plainMode()) {
     const charging = surgeCharge < SURGE_REQ;
     const gain = streakMult() >= 2 ? lines * 2 : lines;
     surgeCharge = Math.min(SURGE_REQ, surgeCharge + gain);
@@ -4155,6 +4158,7 @@ function afterTurn(placed = true) {
   if (allPlaced) {
     dealTray();                       // full set used -> deal the next three
   }
+  if (mode === "battle") { Battle.afterTurn(); return; }
   if (mode === "journey") {
     // journey is win-or-lose: out of moves, or nothing fits -> level failed
     if (!levelDone) {
@@ -4202,6 +4206,7 @@ function afterTurn(placed = true) {
 /* `reported`: this amount goes to the server as an event of its own (level
    reward, chest...), so it must not be counted as in-run earnings too. */
 function awardCoins(n, reported) {
+  if (mode === "battle") return;           // battles pay no coins
   // MODE_MULT is the per-mode flat multiplier (Relax=1). Applying it here
   // means every coin source — tidy, line, combo, objective — respects the
   // mode automatically, with no caller needing to know about it.
@@ -4603,7 +4608,7 @@ function updateDragPosition(e) {
   const boardValid = canPlace(piece.shape, originR, originC);
   const holdBounds = drag.holdRect;
   const inside = rect => e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
-  const overHold = mode !== "classic" && (inside(holdBounds) || (!boardValid &&
+  const overHold = !plainMode() && (inside(holdBounds) || (!boardValid &&
     (nearHold(e.clientX, e.clientY) || nearHold(lx, ly - liftPx))));
   drag.overHold = overHold;
   drag.trayTarget = drag.source === "hold"
@@ -5199,12 +5204,13 @@ const OBJ_META = {
 };
 
 function updateHUD() {
-  document.body.classList.toggle("classic", mode === "classic");   // hides Hold, Rotate, boosts and Surge
+  document.body.classList.toggle("classic", plainMode());   // hides Hold, Rotate, boosts and Surge
   modeTitle.textContent = mode === "journey"
     ? (level && level.isDaily ? "Daily Challenge" : "Level " + level.id + (level.difficulty ? " · " + (level.difficulty === "hard" ? "Hard" : "Easy") : ""))
     : mode === "gauntlet"
     ? "Gauntlet \u00b7 " + levelScore
     : mode === "classic" ? "Classic"
+    : mode === "battle" ? "Battle"
     : "GridShift · Relax";
   if (mode === "journey" && movesLeft !== null) {
     movesPill.classList.add("show");
@@ -5216,6 +5222,7 @@ function updateHUD() {
 }
 
 function updateObjectiveHUD() {
+  if (mode === "battle") { Battle.hud(); return; }
   objRows.innerHTML = "";
   objRows.classList.toggle("compact", mode === "journey" && objectives.length > 2);
   if (mode === "journey") {
@@ -5766,6 +5773,7 @@ function restartGame() {
   if (busy && !pendingClear) return;
   finishClear();
   if (levelDone) return;                   // that last clear ended it
+  if (mode === "battle") { Battle.restart(); return; }
   if (mode === "journey") { startLevelSpec(level); return; }
   if (mode === "classic" && levelScore > (P.classicBest || 0)) { P.classicBest = levelScore; netClassic(levelScore); }
   if (mode === "gauntlet" && levelScore > (P.gauntletBest || 0)) { P.gauntletBest = levelScore; netGauntlet(levelScore); }
@@ -6101,6 +6109,7 @@ function openMap() {
   document.querySelectorAll(".coach").forEach(el => el.remove());
   cancelDrag();
   finishClear();
+  if (mode === "battle") Battle.stop();
   const paused = findSession("journey");
   const nextLevel = paused ? paused.level.id : P.currentLevel;
   document.getElementById("journey-next").textContent = "Level " + nextLevel;
@@ -8033,6 +8042,7 @@ function netPushBlob() {
 init();
 setTimeout(window.dismissBrandSplash, 650);
 </script>
+<script src="battle.js"></script>
 <script src="bpads.js"></script>
 <script src="bpiap.js"></script>
 <script src="bpaccount.js"></script>
