@@ -75,6 +75,13 @@ class Server {
         const base = 25 + body.level * 2;
         return paid(body.idemKey, (first ? base : Math.max(5, Math.round(base * .25))) + body.runCoins);
       }
+      case '/economy/mission': {
+        const slots = s.missions[body.day] = s.missions[body.day] || [];
+        if (slots.includes(body.slot)) return ok({ coins: s.coins, applied: 0 });
+        slots.push(body.slot);
+        s.coins += [20, 30, 50][body.slot];
+        return ok({ coins: s.coins, applied: [20, 30, 50][body.slot] });
+      }
       case '/economy/chest':
         if (s.chests[body.zone]) return ok({ coins: s.coins, granted: 0, note: 'already_claimed' });
         s.chests[body.zone] = true; s.items.bomb++;

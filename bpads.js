@@ -113,7 +113,7 @@
       if(!allowed()||!S.ready.rewarded||S.showing||serverVerification===null)return false;
       S.ready.rewarded=false;S.showing=true;
       var token=null;
-      if(serverVerification) {
+      if(serverVerification&&placement==='double') {   // only coins need proof
         try {
           var response=await window.netFetch('/ads/intent',{method:'POST',body:JSON.stringify({level:level})});
           if(!response.ok)throw new Error('Reward intent unavailable');

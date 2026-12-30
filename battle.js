@@ -472,7 +472,7 @@ const Battle = {
     clearInterval(this.ticker);
     m.phase = "done";
     busy = true; levelDone = true;
-    if (won) { record.wins[kind] = (record.wins[kind] || 0) + 1; persist(); }
+    if (won) { window.Missions?.add("battle"); record.wins[kind] = (record.wins[kind] || 0) + 1; persist(); }
     document.querySelectorAll(".bt-call").forEach(el => el.remove());
     const scrim = document.getElementById("end-scrim"), buttons = document.getElementById("end-buttons");
     document.getElementById("end-title").textContent = title;
