@@ -13,8 +13,8 @@
   var row = document.createElement('div');
   row.className = 'set-row';
   row.id = 'set-account-row';
-  row.innerHTML = '<div><div class="set-name">Your account</div><div class="set-sub" id="account-note"></div></div>' +
-    '<button class="modal-btn secondary" id="account-google" style="flex:0 0 auto;padding:9px 14px;">Sign in with Google</button>';
+  row.innerHTML = '<span class="set-icon" style="--c:#5ca9ff"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></span><div class="set-text"><div class="set-name">Your account</div><div class="set-sub" id="account-note"></div></div>' +
+    '<button class="modal-btn secondary" id="account-google">Sign in with Google</button>';
   document.getElementById('set-restore-row').before(row);
   var note = row.querySelector('#account-note'), button = row.querySelector('#account-google');
 

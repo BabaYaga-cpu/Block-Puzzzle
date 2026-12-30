@@ -2,6 +2,7 @@ package com.babayaga.gridshift;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.media.AudioManager;
 import android.webkit.JavascriptInterface;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.annotation.CapacitorPlugin;
@@ -31,6 +32,13 @@ public class GameStorePlugin extends Plugin {
     @JavascriptInterface
     public void write(String key, String value) {
         store.edit().putString(key, value).apply();
+    }
+
+    /** Is another app playing music? Asked while the game itself is silent. */
+    @JavascriptInterface
+    public boolean musicPlaying() {
+        AudioManager audio = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        return audio != null && audio.isMusicActive();
     }
 
     @JavascriptInterface

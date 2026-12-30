@@ -12,6 +12,7 @@
   var ADS = window.GRIDSHIFT_CONFIG.ads;
   var UNITS = ADS.units, TESTING = ADS.testing; // An empty unit keeps that ad type off.
   var S = {allowed:false, stopped:false, checking:false, ready:{rewarded:false,interstitial:false}, loading:{rewarded:false,interstitial:false}, timers:{}, resolve:null, gotReward:false, showing:false, privacy:'UNKNOWN', status:'Ads are off until privacy checks finish.'};
+  function setShowing(on){S.showing=on;if(window.Music)window.Music.adShowing(on);}   // no music over an ad
   var serverVerification = null;
   async function verificationMode() {
     try {
@@ -60,12 +61,12 @@
       onRewardedVideoAdLoaded:function(){S.loading.rewarded=false;S.ready.rewarded=allowed();},
       onRewardedVideoAdFailedToLoad:function(){S.loading.rewarded=false;S.ready.rewarded=false;retry('rewarded');},
       onRewardedVideoAdReward:function(){if(S.resolve&&allowed())S.gotReward=true;},
-      onRewardedVideoAdDismissed:function(){S.showing=false;settle(S.gotReward);S.ready.rewarded=false;load('rewarded');},
-      onRewardedVideoAdFailedToShow:function(){S.showing=false;settle(false);S.ready.rewarded=false;load('rewarded');},
+      onRewardedVideoAdDismissed:function(){setShowing(false);settle(S.gotReward);S.ready.rewarded=false;load('rewarded');},
+      onRewardedVideoAdFailedToShow:function(){setShowing(false);settle(false);S.ready.rewarded=false;load('rewarded');},
       interstitialAdLoaded:function(){S.loading.interstitial=false;S.ready.interstitial=allowed();},
       interstitialAdFailedToLoad:function(){S.loading.interstitial=false;S.ready.interstitial=false;retry('interstitial');},
-      interstitialAdDismissed:function(){S.showing=false;S.ready.interstitial=false;if(allowed()&&typeof window.bpInterstitialDismissed==='function')window.bpInterstitialDismissed();load('interstitial');},
-      interstitialAdFailedToShow:function(){S.showing=false;S.ready.interstitial=false;load('interstitial');}
+      interstitialAdDismissed:function(){setShowing(false);S.ready.interstitial=false;if(allowed()&&typeof window.bpInterstitialDismissed==='function')window.bpInterstitialDismissed();load('interstitial');},
+      interstitialAdFailedToShow:function(){setShowing(false);S.ready.interstitial=false;load('interstitial');}
     };
     await Promise.all(Object.keys(events).map(function(name){return AdMob.addListener(name,events[name]);}));
   }
@@ -111,28 +112,28 @@
     isReady:function(t){return allowed()&&!S.showing&&!!S.ready[t]&&(t!=='rewarded'||serverVerification!==null);},
     showRewarded:async function(placement,level){
       if(!allowed()||!S.ready.rewarded||S.showing||serverVerification===null)return false;
-      S.ready.rewarded=false;S.showing=true;
+      S.ready.rewarded=false;setShowing(true);
       var token=null;
       if(serverVerification&&placement==='double') {   // only coins need proof
         try {
           var response=await window.netFetch('/ads/intent',{method:'POST',body:JSON.stringify({level:level})});
           if(!response.ok)throw new Error('Reward intent unavailable');
           var intent=await response.json();
-          if(intent.redeemed){S.showing=false;load('rewarded');if(typeof window.netResync==='function')window.netResync();return false;}
+          if(intent.redeemed){setShowing(false);load('rewarded');if(typeof window.netResync==='function')window.netResync();return false;}
           token=intent.token;
           if(!allowed())throw new Error('Ads disabled');
           await AdMob.prepareRewardVideoAd({adId:UNITS.rewarded,npa:true,isTesting:TESTING,immersiveMode:true,ssv:{customData:token}});
           if(!allowed())throw new Error('Ads disabled');
           S.ready.rewarded=false;
-        }catch(_){S.showing=false;S.ready.rewarded=false;load('rewarded');return false;}
+        }catch(_){setShowing(false);S.ready.rewarded=false;load('rewarded');return false;}
       }
-      var earned=await new Promise(function(resolve){S.resolve=resolve;S.gotReward=false;AdMob.showRewardVideoAd().catch(function(){S.showing=false;settle(false);load('rewarded');});});
+      var earned=await new Promise(function(resolve){S.resolve=resolve;S.gotReward=false;AdMob.showRewardVideoAd().catch(function(){setShowing(false);settle(false);load('rewarded');});});
       return earned&&token ? verifiedResult(token) : earned;
     },
     showInterstitial:function(){
       if(!allowed()||!S.ready.interstitial||S.showing)return false;
-      S.ready.interstitial=false;S.showing=true;
-      AdMob.showInterstitial().catch(function(){S.showing=false;load('interstitial');});return true;
+      S.ready.interstitial=false;setShowing(true);
+      AdMob.showInterstitial().catch(function(){setShowing(false);load('interstitial');});return true;
     },
     privacyStatus:function(){return S.status;},
     showPrivacyOptions:privacyOptions,

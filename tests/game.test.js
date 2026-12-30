@@ -4,6 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { chromium } = require('playwright');
 const { Server, phone } = require('./browser.js');
+const fs = require('node:fs'), path = require('node:path');
+const ROOT = process.env.GAME_DIR || path.join(__dirname, '..');
 
 let browser;
 test.before(async () => { browser = await chromium.launch(); });
@@ -662,6 +664,85 @@ play('missions: every goal is counted by real play', { server: player({ missions
   })()`);
   const wanted = await page.evaluate('[...new Set(MISSION_POOL.flat().map(m => m[0]))].filter(k => k !== "battle")');
   assert.deepStrictEqual(wanted.filter(k => !kinds.includes(k)), []);
+});
+
+// ---------- line preview, menus, music ------------------------------------------
+play('a held piece lights up every line it would clear', {}, async d => {
+  const page = await d.open();
+  await page.evaluate(`startClassic();
+    grid = grid.map((row, r) => row.map((_, c) => (r === 6 || c === 3) && !(r === 6 && c === 3) ? COLORS[0] : null));
+    tray = [{ id: 901, shape: { cells: [[0,0]], w: 1, h: 1, name: 'dot' }, color: COLORS[1] }, null, null]; render();`);
+  const [from] = await page.evaluate(`[trayEl.children[0]].map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })`);
+  await page.waitForSelector('#brand-splash', { state: 'detached' });
+  await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move(from[0] + 5, from[1] - 20);
+  const lit = () => page.evaluate('document.querySelectorAll(".will-clear").length');
+  await page.evaluate('paintGhost(drag.piece.shape, 6, 3, drag.piece.color)');
+  assert.strictEqual(await lit(), 15);
+  await page.evaluate('paintGhost(drag.piece.shape, 0, 0, drag.piece.color)');
+  assert.strictEqual(await lit(), 0);
+  await page.evaluate('paintGhost(drag.piece.shape, 6, 3, drag.piece.color); cancelDrag()');
+  assert.strictEqual(await lit(), 0);
+  await page.mouse.up();
+});
+
+play('menus slide away, and a closing menu does not block the game', {}, async d => {
+  const page = await d.open();
+  await page.click('#map-settings');
+  await page.waitForSelector('#settings-scrim .modal');
+  await page.click('[data-close="settings-scrim"]');
+  assert.strictEqual(await page.evaluate('getComputedStyle(document.getElementById("settings-scrim")).pointerEvents'), 'none');
+  await page.waitForSelector('#settings-scrim', { state: 'hidden' });
+  await page.click('#map-settings');                       // pulled down by its header
+  await page.waitForTimeout(600);
+  const box = await page.locator('#settings-title').boundingBox();
+  await page.mouse.move(box.x + 20, box.y + 10); await page.mouse.down();
+  await page.mouse.move(box.x + 20, box.y + 150, { steps: 4 }); await page.mouse.up();
+  await page.waitForSelector('#settings-scrim', { state: 'hidden' });
+});
+
+const fakeAudio = () => {
+  window.Audio = class { constructor() { this.paused = true; this.volume = 1; this.on = {}; window.player = this; }
+    addEventListener(k, f) { this.on[k] = f; } play() { this.paused = false; return Promise.resolve(); } pause() { this.paused = true; } };
+};
+play('music: starts after a tap, can be chosen, and stops for ads and when away', { init: fakeAudio }, async d => {
+  let page = await d.open();
+  assert.strictEqual(await page.evaluate('!!window.player'), false);
+  await page.click('#map-settings');
+  await page.waitForFunction('window.player && !player.paused');       // the default is a mix
+  await page.click('[data-track="night-bus"]');
+  assert.deepStrictEqual(await page.evaluate('[player.src, player.paused]'), ['music/night-bus.mp3', false]);
+  await page.evaluate('Music.adShowing(true)');
+  assert.strictEqual(await page.evaluate('player.paused'), true);
+  await page.evaluate('Music.adShowing(false)');
+  assert.strictEqual(await page.evaluate('player.paused'), false);
+  await page.evaluate('Object.defineProperty(document, "hidden", { configurable: true, value: true }); document.dispatchEvent(new Event("visibilitychange"))');
+  assert.strictEqual(await page.evaluate('player.paused'), true);
+  await page.evaluate('delete document.hidden; document.dispatchEvent(new Event("visibilitychange"))');
+  assert.strictEqual(await page.evaluate('player.paused'), false);
+  await page.evaluate('player.on.ended()');                              // one track plays again
+  assert.strictEqual(await page.evaluate('player.src'), 'music/night-bus.mp3');
+  await page.click('#set-music');
+  assert.strictEqual(await page.evaluate('player.paused'), true);
+  page = await d.open();
+  await page.click('#map-settings');
+  assert.deepStrictEqual(await page.evaluate('[Music.choice, !!window.player, P.settings.sound]'), ['off', false, true]);
+});
+
+play('music: another app keeps playing until the player picks a track', { init: () => {
+  window.GridShiftDisk = { readAll: () => '{}', write() {}, erase() {}, musicPlaying: () => true };
+} }, async d => {
+  const page = await d.open();
+  await page.evaluate(fakeAudio);
+  await page.click('#map-settings');
+  assert.strictEqual(await page.evaluate('!!window.player'), false);
+  await page.click('[data-track="mix"]');
+  assert.strictEqual(await page.evaluate('player.paused'), false);
+});
+
+test('every music track is there', async () => {
+  const list = [...fs.readFileSync(path.join(ROOT, 'music.js'), 'utf8').matchAll(/\["([a-z-]+)", "[A-Z]/g)].map(m => m[1]).filter(id => id !== 'mix');
+  assert.strictEqual(list.length, 4);
+  for (const id of list) assert.ok(fs.statSync(path.join(ROOT, 'music', id + '.mp3')).size > 200000, id);
 });
 
 // ---------- long play ----------------------------------------------------------
