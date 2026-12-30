@@ -1840,6 +1840,10 @@ body .pu-bar { border-top:1px solid var(--line);padding-top:8px;gap:5px; }
 body .pu-btn { background:transparent!important;border:0;border-radius:5px;font-size:9px;min-height:44px;padding:4px; }
 body .pu-btn .ico { font-size:18px; }
 body .pu-btn .cnt { right:1px;top:0;font-size:9px;padding:1px 4px;background:var(--panel-hi);color:var(--text); }
+body .pu-btn .cnt.num { right:10px;top:50%;translate:0 -50%;min-width:30px;height:30px;padding:0 8px;border-radius:15px;background:var(--gold);color:#2a1c08;font-size:16px;font-weight:700;line-height:30px;text-align:center;font-variant-numeric:tabular-nums; }
+body.minimalist .pu-btn .cnt.num { background:var(--text);color:var(--bg); }
+.pu-btn .cnt.bump { animation:bump .4s ease; }
+body .pu-btn.none .cnt.num { background:var(--line);color:var(--text-dim); }
 body .modal { border-radius:14px; }
 body .modal-title { font-size:20px;font-weight:650; }
 body .modal-btn { border-radius:7px;min-height:44px;font-size:13px;box-shadow:none; }
@@ -2594,7 +2598,7 @@ setTimeout(window.dismissBrandSplash, 2500);
         <h2>Rotate piece</h2>
         <button class="close" aria-label="Close" data-close="rotate-scrim">&times;</button>
       </div>
-      <p class="modal-sub">Turn the piece however you like, then Apply. Rotation is always free.</p>
+      <p class="modal-sub" id="rotate-cost">Turn the piece however you like, then Apply.</p>
       <div id="rotate-preview" class="rotate-preview"></div>
       <div class="rotate-turn-row">
         <button class="rotate-turn" id="rotate-ccw" title="Rotate left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5"/><path d="M3.7 10a8.5 8.5 0 1 1-.7 4"/></svg></button>
@@ -3871,8 +3875,8 @@ function trayHasMove() {
 function hasPlayableRecovery() {
   if (plainMode()) return false;   // no Hold or Rotate here
   // Only count Rotate when an alternate orientation actually fits.
-  { // Rotation is a free tool, including when checking for a recoverable board.
-    for (const piece of [...tray, held].filter(Boolean)) {
+  {
+    for (const piece of [...tray, held].filter(canTurn)) {
       let shape = piece.shape;
       for (let turn = 0; turn < 3; turn++) {
         shape = rotateShape(shape, "cw");
@@ -4174,6 +4178,8 @@ function clearLines(rows, cols, originCells, surgedClear) {
   window.Missions?.add("lines", lines);
   if (lines >= 2) window.Missions?.add("multi");
   if (lines >= 3) window.Missions?.add("triple");
+
+  if (lines >= 2) earnRotates(1);
 
   // SURGE CHARGE — only genuine clears feed the meter (a hot streak
   // feeds it double); surge detonations never recharge themselves
@@ -5461,7 +5467,7 @@ function journeySpec(n, difficulty = P.journeyDifficulty) {
   if (spec.moveLimit !== null) spec.moveLimit = Math.max(10, Math.ceil(spec.moveLimit * (spec.difficulty === "easy" ? 1.4 : 1.1)));
   spec.stoneCount = Math.floor(spec.stoneCount * (spec.difficulty === "easy" ? 0.4 : 0.85));
   if (spec.difficulty === "easy") {
-    if (spec.type === "boss") spec.tip = "A bigger puzzle, without falling stones. Hold and Rotate are always free.";
+    if (spec.type === "boss") spec.tip = "A bigger puzzle, without falling stones. Hold is always free.";
     spec.patternCells = Math.max(spec.gemCount, Math.floor(spec.patternCells * 0.8));
     for (const kind of ["ice", "crates"]) {
       const key = kind === "ice" ? "iceCount" : "crateCount";
@@ -5522,6 +5528,8 @@ function startLevelSpec(spec) {
     else cObj.target = placed.placedCrates; // must break exactly the crates on the board
   }
   movesLeft = spec.moveLimit;        // null = no limit (pre-intro levels)
+  rotatesLeft = levelRotates(spec);
+  renderPowerupBar();
   spawnTargets();
   dealTray();
   updateStreakBadge();
@@ -5677,6 +5685,8 @@ function startGauntlet() {
   if (paused) { restoreSnapshot(paused); return; }   // paused run -> continue it
   finishClear();
   mode = "gauntlet";
+  rotatesLeft = null;
+  renderPowerupBar();
   level = null;
   movesLeft = null;
   levelDone = false;
@@ -5736,6 +5746,8 @@ function startRelax() {
   if (paused) { restoreSnapshot(paused); return; }   // paused board -> pick it back up
   finishClear();
   mode = "relax";
+  rotatesLeft = null;
+  renderPowerupBar();
   level = null;
   movesLeft = null;
   levelDone = false;
@@ -5773,6 +5785,8 @@ function startClassic() {
   if (paused) { restoreSnapshot(paused); return; }
   finishClear();
   mode = "classic";
+  rotatesLeft = null;
+  renderPowerupBar();
   level = null;
   movesLeft = null;
   levelDone = false;
@@ -5948,7 +5962,7 @@ function showLevelIntro(n) {
       ? ' <span class="level-badge ' + spec.type + '">' + (spec.type === "hard" ? "Challenge" : spec.type) + "</span>"
       : "");
   document.getElementById("intro-moves").textContent =
-    spec.moveLimit ? spec.moveLimit + " moves" : "No move limit — take your time";
+    (spec.moveLimit ? spec.moveLimit + " moves" : "No move limit") + " \u00b7 " + levelRotates(spec) + " rotates";
   document.getElementById("intro-tip-wrap").innerHTML =
     spec.tip ? '<p class="intro-tip">' + spec.tip + "</p>" : "";
 
@@ -6494,7 +6508,42 @@ function renderMap() {
    ===================================================================== */
 let rotateChoice = null;   // { piece, shape } while the chooser is open
 
+/* How many rotates are left in this attempt. Levels have a few: more on Easy, one
+   back for clearing several lines at once, two with a second chance. Every set of
+   pieces fits without turning any (see fairTray), so a level never needs them.
+   The Daily gives everyone the same few. null: no limit (Relax, Gauntlet). */
+let rotatesLeft = null;
+const ROTATES = { easy: 5, hard: 3, daily: 3 }, ROTATES_SECOND_CHANCE = 2;
+const levelRotates = spec => spec.isDaily ? ROTATES.daily : spec.difficulty === "hard" ? ROTATES.hard : ROTATES.easy;
+/* rotates the player owns (from chests or bought long ago) are used last, and not in the Daily */
+const ownedRotates = () => level && !level.isDaily ? P.items.rotate || 0 : 0;
+const rotatesAvailable = () => rotatesLeft === null ? Infinity : rotatesLeft + ownedRotates();
+/* a piece that was turned once can be turned again at no cost */
+const canTurn = piece => !!piece && (piece.turned || rotatesAvailable() > 0);
+function earnRotates(n) {
+  if (mode !== "journey" || level.isDaily || rotatesLeft === null) return;
+  rotatesLeft += n;
+  renderPowerupBar();
+  const count = document.querySelector("#pu-bar .cnt");
+  if (count) replay(count, "bump");
+}
+function spendRotate(piece) {
+  if (piece.turned || rotatesLeft === null) return;
+  if (rotatesLeft > 0) rotatesLeft--;
+  else {
+    P.items.rotate--;
+    netEconomy("use-item", { id: "rotate", idemKey: idemKey() });
+    persist();
+  }
+  piece.turned = true;
+}
+const NO_ROTATES = () => level.isDaily ? "No rotates left today" : "No rotates left. Clear 2 lines at once to earn one";
+
 function openRotateChooser(piece) {
+  if (!canTurn(piece)) { disarmPowerup(); toast(NO_ROTATES()); return; }
+  const left = rotatesAvailable();
+  document.getElementById("rotate-cost").textContent = left === Infinity ? "Turn the piece however you like, then Apply."
+    : piece.turned ? "You already turned this piece, so turning it again is free." : "Applying uses 1 of your " + left + " rotate" + (left === 1 ? "." : "s.");
   // detached copy of the shape so nothing commits until Apply
   rotateChoice = {
     piece,
@@ -6540,7 +6589,7 @@ function applyRotateChoice() {
   const { piece, shape } = rotateChoice;
   // net-zero rotation: treat as cancel, never burn the item
   if (sameCells(shape.cells, piece.shape.cells)) { closeRotateChooser(); return; }
-  // Rotation is free. Preserve any legacy inventory without consuming it.
+  spendRotate(piece);
   disarmPowerup();
   piece.shape = shape;
   // render() only rebuilds a slot when the piece ID changes.
@@ -6548,6 +6597,8 @@ function applyRotateChoice() {
   render();
   closeRotateChooser();
   toast("Rotated");
+  // that was the last one, and still nothing fits
+  if (mode === "journey" && !levelDone && !trayHasMove() && !hasPlayableRecovery()) { levelFail("No room left on the board"); return; }
   saveSnapshot();
 }
 
@@ -6683,10 +6734,11 @@ function renderPowerupBar() {
     const n = P.items[pu.id] || 0;
     if (pu.id !== "rotate") continue;
     const btn = document.createElement("button");
-    btn.className = "pu-btn" +
-      (armedPowerup === pu.id ? " armed" : "");
+    const left = rotatesAvailable(), usable = left > 0 || [...tray, held].some(piece => piece && piece.turned);
+    btn.className = "pu-btn" + (armedPowerup === pu.id ? " armed" : "") + (usable ? "" : " none");
+    btn.setAttribute("aria-label", left === Infinity ? "Rotate, no limit" : "Rotate, " + left + " left");
     btn.innerHTML = `<span class="ico">${pu.icon}</span><span>${pu.name}</span>` +
-      '<span class="cnt">Free</span>';
+      '<span class="cnt' + (left === Infinity ? "" : " num") + '">' + (left === Infinity ? "Free" : left) + "</span>";
     btn.addEventListener("pointerdown", e => { if(e.isPrimary===false || e.button>0)return; e.preventDefault(); armPowerup(pu.id); });
     btn.addEventListener("click", e => { if(e.detail===0)armPowerup(pu.id); });
     bar.appendChild(btn);
@@ -6703,7 +6755,7 @@ function renderPowerupBar() {
 function openLegacyBoosts() {
   let dialog = document.getElementById("legacy-boosts");
   if (!dialog) { dialog = document.createElement("dialog"); dialog.id="legacy-boosts"; dialog.className="modal"; document.body.appendChild(dialog); }
-  dialog.innerHTML='<div class="modal-head"><h2>My boosts</h2><button class="close" aria-label="Close">×</button></div><p>These are yours to keep using. New levels are balanced for free Hold and Rotate.</p>';
+  dialog.innerHTML='<div class="modal-head"><h2>My boosts</h2><button class="close" aria-label="Close">×</button></div><p>These are yours to keep using. New levels are balanced without them.</p>';
   dialog.querySelector('.close').onclick=()=>dialog.close();
   for (const pu of POWERUPS.filter(p=>p.id!=="rotate" && (P.items[p.id]||0)>0)) {
     const button=document.createElement('button'); button.className='modal-btn secondary';
@@ -6737,6 +6789,7 @@ function armPowerup(id) {
     return;
   }
   if (armedPowerup === id) { disarmPowerup(); return; }
+  if (id === "rotate" && ![...tray, held].some(canTurn)) { toast(NO_ROTATES()); return; }
   armedPowerup = id;
   document.documentElement.classList.add("targeting");
   renderPowerupBar();
@@ -6812,7 +6865,7 @@ function destroyCells(cells) {
 }
 
 function buyPowerup(id) {
-  toast("Boosts are no longer sold. Hold and Rotate are free.");
+  toast("Boosts are no longer sold.");
 }
 
 /* =====================================================================
@@ -6857,6 +6910,7 @@ function resumeAttempt() {
   levelDone = false;
   busy = false;
   if (movesLeft !== null) movesLeft += RESCUE_MOVES;
+  earnRotates(ROTATES_SECOND_CHANCE);
   if (!trayHasMove()) {
     dealTray();
     if (!trayHasMove()) { makeRoom(); dealTray(); }     // a second chance must be playable
@@ -7143,7 +7197,7 @@ function saveSnapshot() {
   if (!["journey", "relax", "gauntlet", "classic"].includes(mode)) return;
   setSession(copyOf({   // a copy: a later save in the middle of a turn must not change it
     mode, level, savedAt: new Date().toDateString(),
-    grid, iceHP, gemCells, crateCells, targets, objectives,
+    grid, iceHP, gemCells, crateCells, targets, objectives, rotatesLeft,
     movesLeft, levelScore, streak, combo, comboChances, tray, held, objCleared,
     openingTraysLeft, onboardingLeft, gPlacements, gNextStoneAt, bossTick, rescueOffered, continuesUsed,
     surgeCharge, pieceId,
@@ -7169,6 +7223,7 @@ function restoreSnapshot(snap) {
   combo = snap.combo === undefined ? streak : snap.combo;      // saved by a build without combos
   comboChances = snap.comboChances === undefined ? (combo ? COMBO_CHANCES : 0) : snap.comboChances;
   tray = snap.tray || [null, null, null];
+  rotatesLeft = mode !== "journey" ? null : Number.isInteger(snap.rotatesLeft) ? snap.rotatesLeft : levelRotates(level);   // older saves have no count
   held = snap.held || null;
   objCleared = snap.objCleared || 0;
   openingTraysLeft = Number.isInteger(snap.openingTraysLeft) ? Math.max(0, Math.min(3, snap.openingTraysLeft)) : 0;

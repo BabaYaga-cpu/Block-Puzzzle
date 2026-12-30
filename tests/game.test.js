@@ -1001,6 +1001,62 @@ play('the Relax board sits between the top bar and the pieces', {}, async d => {
   }
 });
 
+play('levels have a few rotates, which can be earned back; Relax and Gauntlet have no limit', { server: player({ currentLevel: 20, items: { hammer: 0, bomb: 0, shuffle: 0, rotate: 1 } }) }, async d => {
+  let page = await d.open();
+  await synced(page);
+  const label = () => page.textContent('#pu-bar .cnt');
+  const turn = i => page.evaluate(`busy = false; armPowerup('rotate'); openRotateChooser(tray[${i}]); turnRotatePreview('cw'); applyRotateChoice(); disarmPowerup()`);
+  const flat = 'give(LINE3, LINE3, LINE3)';
+  await page.evaluate(`startLevel(3, 'hard'); ${flat}`);
+  assert.strictEqual(await label(), '4');                                      // 3, and 1 owned
+  await turn(0);
+  await turn(0);                                                               // the same piece again is free
+  assert.deepStrictEqual([await label(), await page.evaluate('rotatesLeft')], ['3', 2]);
+  await turn(1); await turn(2);
+  assert.deepStrictEqual(await page.evaluate('[rotatesLeft, P.items.rotate]'), [0, 1]);
+  // it is still so after closing the app
+  page = await d.open();
+  await synced(page);
+  await page.evaluate('restoreSnapshot(P.session)');
+  assert.deepStrictEqual([await label(), await page.evaluate('[rotatesLeft, tray.every(p => p.turned)]')], ['1', [0, true]]);
+  // the owned one goes last, and the server hears of it
+  await page.evaluate(flat); await turn(0);
+  await synced(page);
+  assert.deepStrictEqual([await label(), await page.evaluate('P.items.rotate')], ['0', 0]);
+  assert.strictEqual(d.server.log.filter(r => r.path === '/economy/use-item' && r.body.id === 'rotate').length, 1);
+  await page.evaluate(`${flat}; armPowerup('rotate')`);
+  assert.deepStrictEqual(await page.evaluate('[armedPowerup, toastEl.textContent]'), [null, 'No rotates left. Clear 2 lines at once to earn one']);
+  // two lines at once give one back, one line does not
+  await page.evaluate('objectives.forEach(o => o.target = 99); emptyBoard(); clearRow(); finishClear()');
+  assert.strictEqual(await label(), '0');
+  await page.evaluate(`emptyBoard(); for (let c = 0; c < 7; c++) grid[6][c] = grid[7][c] = '#fff'; give({ name: 'two', cells: [[0, 0], [1, 0]], w: 5 }, LINE3, LINE3); placePiece(tray[0], 6, 7); finishClear()`);
+  assert.strictEqual(await label(), '1');
+  await page.evaluate('levelDone = busy = true; acceptRescue()');
+  assert.strictEqual(await label(), '3');
+  // other modes
+  await page.evaluate("startLevel(3, 'easy')");
+  assert.strictEqual(await label(), '5');
+  await page.evaluate("P.items.rotate = 2; startLevelSpec({ ...journeySpec(3, 'easy'), isDaily: true }); earnRotates(1)");
+  assert.strictEqual(await label(), '3');
+  for (const start of ['startRelax()', 'startGauntlet()']) {
+    await page.evaluate(`${start}; ${flat}`); await turn(0); await turn(1);
+    assert.strictEqual(await label(), 'Free');
+  }
+  assert.strictEqual(await page.evaluate('P.items.rotate'), 2);
+});
+
+play('with no rotates left, a level ends when nothing fits, also right after the last one', { server: player({ currentLevel: 20 }) }, async d => {
+  const page = await d.open();
+  await page.evaluate(`startLevel(3); busy = false; emptyBoard(); grid = grid.map((row, r) => row.map((_, c) => c === 0 && r < 3 ? null : (r + c) % 7 || r === 3 ? '#fff' : null));
+    const flat = PIECES.find(p => p.name === 'd3h'), other = { name: 'x', cells: [[0,0],[0,1],[0,2],[0,3],[1,0]], w: 1 };
+    var pieces = () => { tray = [flat, other, null].map(shape => shape && { id: ++pieceId, shape: { ...shape }, color: '#35d5bf' }); held = { id: ++pieceId, shape: { ...other }, color: '#35d5bf' }; render(); }; pieces()`);
+  assert.deepStrictEqual(await page.evaluate('[trayHasMove(), hasPlayableRecovery()]'), [false, 'rotate']);
+  assert.strictEqual(await page.evaluate('rotatesLeft = 0; hasPlayableRecovery()'), false);
+  await page.evaluate("rotatesLeft = 1; render(); openRotateChooser(tray[1]); turnRotatePreview('cw'); applyRotateChoice()");      // wasted on the wrong piece
+  await page.waitForSelector('#end-scrim.open');
+  assert.strictEqual(await page.evaluate('levelDone'), true);
+});
+
 play('the results show stars, score and coins, or how close it was', { server: player({ currentLevel: 3 }) }, async d => {
   const page = await d.open();
   await page.evaluate('startLevel(3); levelScore = 1234; showLevelEnd(true, { stars: 2, reward: 86, firstClear: true, best: 1234 })');
