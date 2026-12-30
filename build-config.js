@@ -11,8 +11,8 @@
 
   // From AdMob > Apps > GridShift > Ad units. These IDs are public, not secret.
   var LIVE_UNITS = {
-    rewarded: '',
-    interstitial: ''
+    rewarded: 'ca-app-pub-5271941408411418/6199789836',      // rewarded_main
+    interstitial: 'ca-app-pub-5271941408411418/9292821641'   // Break Ad
   };
 
   // Your own phones: they get test ads even in a release build, so you never
