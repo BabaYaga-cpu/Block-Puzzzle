@@ -739,6 +739,33 @@ play('music: another app keeps playing until the player picks a track', { init: 
   assert.strictEqual(await page.evaluate('player.paused'), false);
 });
 
+play('overdrive plays its own sound with the clear', {}, async d => {
+  const page = await d.open();
+  const played = await page.evaluate(`(() => {
+    const real = playClearSound, seen = []; playClearSound = (ctx, out, id) => { seen.push(id); real(ctx, out, id, 1, 1); };
+    startLevel(3); emptyBoard(); surgeCharge = SURGE_REQ; give(DOT, LINE3, LINE3); placePiece(tray[0], 4, 4);
+    return seen;
+  })()`);
+  assert.deepStrictEqual(played, await page.evaluate('[OVERDRIVE_SOUND, ZONES[0].sound]'));
+});
+
+play('each zone has its own clear sound and look, and bought looks win', {}, async d => {
+  const page = await d.open();
+  const r = await page.evaluate(`(() => {
+    const heard = []; playClearSound = (ctx, out, id) => heard.push(id);
+    const scene = () => document.getElementById('zone-scene').innerHTML !== '', light = () => document.body.style.getPropertyValue('--orb1');
+    const zones = [0, 1, 2, 3, 4, 5].map(z => { startLevel(z * 10 + 1); emptyBoard(); clearRow(); finishClear(); return scene() && light(); });
+    const same = ZONES.some((z, i) => z.sound === ZONES[(i + 1) % ZONES.length].sound), known = ZONES.every(z => CLEAR_SOUNDS[z.sound] && ZONE_SCENES[z.sound]);
+    startLevel(11); equipped.bg = 'bg_dusk'; equipped.orbs = 'orbs_sunset'; applyBackgroundSkin();
+    const bought = [scene(), light()];
+    equipped.bg = 'bg_default'; equipped.orbs = 'orbs_cosmic'; startClassic(); emptyBoard(); clearRow();
+    return { heard, zones, same, known, bought, classic: [scene(), light()] };
+  })()`);
+  assert.deepStrictEqual(r.heard, ['marimba', 'keys', 'impact', 'tiles', 'bubbles', 'crystal', 'impact']);
+  assert.strictEqual(new Set(r.zones).size, 6);
+  assert.deepStrictEqual([r.same, r.known, r.bought, r.classic], [false, true, [false, ''], [false, '']]);
+});
+
 play('changing the song moves nothing in Settings', { init: fakeAudio }, async d => {
   const page = await d.open();
   await page.click('#map-settings');
@@ -776,18 +803,19 @@ play('a tap right after a menu is swiped closed still counts', {}, async d => {
 play('a line clear bursts, cleans up after itself, and stays still with reduced motion', {}, async d => {
   const page = await d.open();
   await page.evaluate('startClassic(); emptyBoard(); clearRow()');
-  assert.deepStrictEqual(await page.evaluate('["canvas.clear-burst", ".clear-line", ".cell.clearing"].map(s => document.querySelectorAll(s).length)'), [1, 1, 8]);
-  await page.waitForFunction('!document.querySelector(".clear-burst, .clear-batch, .cell.clearing")', null, { timeout: 4000 });
+  assert.deepStrictEqual(await page.evaluate('[burst.live.length, burst.live[0].tiles.length, burst.live[0].lines.length, document.querySelectorAll(".cell.clearing").length]'), [1, 8, 1, 8]);
+  await page.waitForFunction('!burst.running && !document.querySelector(".cell.clearing")', null, { timeout: 4000 });
+  assert.strictEqual(await page.evaluate('burst.g.getImageData(0, 0, burst.canvas.width, burst.canvas.height).data.some(Boolean)'), false);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate('emptyBoard(); clearRow()');
-  assert.strictEqual(await page.evaluate('document.querySelectorAll(".clear-burst, .clear-batch").length'), 0);
+  assert.strictEqual(await page.evaluate('burst.live.length'), 0);
 });
 
-play('every clear sound plays, for any number of lines and combo', {}, async d => {
+play('every clear and overdrive sound plays, for any number of lines and combo', {}, async d => {
   const page = await d.open();
   const loud = await page.evaluate(async () => {
     const out = {};
-    for (const id of Object.keys(CLEAR_SOUNDS)) for (const [lines, combo] of [[1, 1], [5, 9]]) {
+    for (const id of [...Object.keys(CLEAR_SOUNDS), ...Object.keys(OVERDRIVE_SOUNDS)]) for (const [lines, combo] of [[1, 1], [5, 9]]) {
       const ctx = new OfflineAudioContext(2, 48000, 48000);
       playClearSound(ctx, ctx.destination, id, lines, combo);
       out[id + lines] = Math.max(...(await ctx.startRendering()).getChannelData(0).map(Math.abs));
@@ -795,7 +823,7 @@ play('every clear sound plays, for any number of lines and combo', {}, async d =
     return out;
   });
   for (const [id, peak] of Object.entries(loud)) assert.ok(peak > .1 && peak <= 1, id + ' ' + peak);
-  assert.ok(await page.evaluate('CLEAR_SOUND in CLEAR_SOUNDS'));
+  assert.ok(await page.evaluate('CLEAR_SOUND in CLEAR_SOUNDS && OVERDRIVE_SOUND in OVERDRIVE_SOUNDS'));
 });
 
 test('every music track is there', async () => {

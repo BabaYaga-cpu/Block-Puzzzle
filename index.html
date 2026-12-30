@@ -249,17 +249,9 @@
     background: var(--invalid);
     opacity: .4;
   }
-  /* Cleared tiles flash white, swell and break apart, starting where the piece landed. */
-  .cell.clearing {
-    animation: clearpop .28s cubic-bezier(.3,.1,.5,1) both;
-    z-index: 3;
-  }
-  @keyframes clearpop {
-    0%   { transform: scale(1); filter: none; opacity: 1; }
-    30%  { transform: scale(1.2); filter: brightness(1.9) saturate(.5); opacity: 1; }
-    55%  { transform: scale(1.08); filter: brightness(2.4) saturate(.3); opacity: 1; }
-    100% { transform: scale(0) rotate(var(--clear-turn, 40deg)); filter: brightness(1.6); opacity: 0; }
-  }
+  /* A cleared tile hides when its turn comes; clear.js draws it breaking apart. */
+  .cell.clearing { animation: clearhide .01s both; }
+  @keyframes clearhide { from { visibility: visible; } to { visibility: hidden; } }
 
   /* ---- TRAY + HOLD ------------------------------------------------ */
   /* The tray row holds: [HOLD slot] [ tray: 3 slots ]. The hold slot is
@@ -1309,29 +1301,6 @@
   /* ---- LINE SCAN ------------------------------------------------------ */
   #fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
   .clear-batch { position:absolute; inset:0; pointer-events:none; }
-  .clear-line {
-    position:absolute; border-radius:12px; color:var(--beam,#fff);
-    background:linear-gradient(90deg,transparent,currentColor 22%,#fff 50%,currentColor 78%,transparent);
-    box-shadow:0 0 26px 2px currentColor;
-    animation:beam-x .46s cubic-bezier(.15,.75,.3,1) both;
-  }
-  .clear-line.vertical {
-    background:linear-gradient(transparent,currentColor 22%,#fff 50%,currentColor 78%,transparent);
-    animation-name:beam-y;
-  }
-  @keyframes beam-x {
-    0% { transform:scale(.1,.5); opacity:0; } 25% { transform:scale(1.02,1.1); opacity:.85; }
-    100% { transform:scale(1.18,.04); opacity:0; }
-  }
-  @keyframes beam-y {
-    0% { transform:scale(.5,.1); opacity:0; } 25% { transform:scale(1.1,1.02); opacity:.85; }
-    100% { transform:scale(.04,1.18); opacity:0; }
-  }
-  .clear-ring {
-    position:absolute; width:120px; height:120px; margin:-60px; border-radius:50%;
-    border:5px solid var(--beam,#fff); animation:clearring .55s ease-out both;
-  }
-  @keyframes clearring { 0% { transform:scale(.2); opacity:.9; } 100% { transform:scale(var(--ring,2.6)); opacity:0; } }
   /* Power-up and level-win fragments share the geometric language. */
   .shard {
     position:absolute; width:9px; height:3px; border-radius:1px;
@@ -1341,11 +1310,7 @@
     0% { transform:translate(0,0) rotate(0); opacity:.8; }
     100% { transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--rot,45deg)) scale(.35); opacity:0; }
   }
-  body.minimalist .clear-line { background:var(--mono-tile); box-shadow:none; }
-  body.minimalist .clear-ring { border-width:2px; }
-  body.minimalist .cell.clearing { animation-name:clearpop-ink; }
-  @keyframes clearpop-ink { 0% { transform:scale(1); } 35% { transform:scale(1.16); } 100% { transform:scale(0) rotate(var(--clear-turn,40deg)); opacity:0; } }
-  body.minimalist .clear-splash { color:var(--mono-ink) !important; text-shadow:none; }
+  body.minimalist .clear-splash { color:var(--mono-ink) !important; text-shadow:none; padding:.3em .7em; border-radius:12px; background:var(--bg); box-shadow:0 0 0 2px var(--mono-ink); }
   @media(prefers-reduced-motion:reduce) {
     .clear-batch,.clear-burst,.shard,.screen-flash { display:none !important; }
     .cell.clearing { animation:none !important; opacity:.5; transform:none; }
@@ -2170,6 +2135,7 @@ body .set-name{font-size:15px;font-weight:600}body .set-sub{font-size:12px;line-
 .set-icon{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;color:var(--c,var(--text));background:color-mix(in srgb,var(--c,var(--text)) 18%,transparent)}
 .set-icon .icon{width:20px;height:20px}
 body.minimalist .set-icon,body.minimalist .stat-tile{--c:var(--text)!important}
+#ad-privacy-status{margin:0}
 body .set-row>.modal-btn{flex:none;min-height:40px;padding:8px 14px;font-size:13px}
 body .modal .set-row>.modal-btn.secondary{background:var(--sheet)}
 #support-details{display:block;width:calc(100% - 28px);margin:12px 14px;min-height:130px;padding:10px;background:var(--sheet);color:var(--text);border:1px solid var(--card-line);border-radius:10px}
@@ -2300,6 +2266,8 @@ body:not(.minimalist) .cell:not(.filled){border-radius:18%;box-shadow:inset 0 1p
 body:not(.minimalist) .cell.ghost-bad::after{background:repeating-linear-gradient(45deg,#ff6b6b 0 3px,transparent 3px 7px);outline:2px dashed #ff6b6b;outline-offset:-2px;opacity:.7}
 body:not(.minimalist) .map-screen{background:radial-gradient(90% 50% at 15% 0,#3b2f7a 0,transparent 70%),radial-gradient(90% 55% at 100% 35%,#14506b 0,transparent 70%),radial-gradient(100% 50% at 30% 100%,#5a2a5e 0,transparent 70%),#141b33}
 body:not(.minimalist) .map-screen :is(.map-top,.map-bottom){background:none}
+#zone-scene{position:absolute;left:0;bottom:0;width:100%;height:min(48vh,440px);opacity:.34}
+.board-wrap{will-change:translate}
 body:not(.minimalist) .map-eyebrow{color:#ffd166}
 body:not(.minimalist).focus-ui .journey-action button{font-weight:700}
 body:not(.minimalist) .play-buttons #journey-play{background:#35d5bf;border-color:#35d5bf;color:#062a27;box-shadow:0 5px 0 #1f9c8b}
@@ -2340,6 +2308,7 @@ setTimeout(window.dismissBrandSplash, 2500);
     <div class="orb o1"></div>
     <div class="orb o2"></div>
     <div class="orb o3"></div>
+    <svg id="zone-scene" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" fill="currentColor"></svg>
   </div>
 
   <header>
@@ -3633,6 +3602,8 @@ function sizeBoard() {
   const size = Math.min(maxW, maxH);
   const cell = Math.max(18, Math.floor((size - gap * (GRID_SIZE + 1)) / GRID_SIZE));
   document.documentElement.style.setProperty("--cell-size", cell + "px");
+  const fx = document.getElementById("fx-layer");
+  if (fx && window.prepareBurst) prepareBurst(fx);   // so the first clear does not wait for its canvas
 }
 window.addEventListener("resize", () => { sizeBoard(); });
 if (window.visualViewport)
@@ -4248,7 +4219,6 @@ function clearLines(rows, cols, originCells, surgedClear) {
       const [r, c] = key.split(",").map(Number);
       const el = cellAt(r, c);
       el.style.animationDelay = "";
-      el.style.removeProperty("--clear-turn");
       if (iceHP[key]) {
         iceHP[key]--;
         if (iceHP[key] <= 0) {
@@ -5003,9 +4973,28 @@ function applyOrbTheme(s) {
   document.body.className = keep.join(" ");
 }
 
+/* The zone being played, or null. Its lights and scenery replace the free
+   background and ambience only: anything the player chose stays. */
+const zonePlayed = () => mode === "journey" && level && !level.isDaily ? zoneFor(level.id) : null;
+let zoneShown = null;
+function applyZoneLook() {
+  const zone = zoneShown = zonePlayed(), themed = zone && equipped.bg === "bg_default";
+  const lights = zone && equipped.orbs === "orbs_cosmic" ? zone.lights : [];
+  [0, 1, 2].forEach(i => lights[i] ? document.body.style.setProperty("--orb" + (i + 1), lights[i]) : document.body.style.removeProperty("--orb" + (i + 1)));
+  const scene = document.getElementById("zone-scene");
+  if (!scene) return;
+  scene.innerHTML = themed ? ZONE_SCENES[zone.sound] : "";
+  scene.style.color = themed ? zone.lights[0] : "";
+}
+
 function applyBackgroundSkin() {
-  const s = findSkin(equipped.bg);
+  let s = findSkin(equipped.bg);
   if (!s) return;
+  applyZoneLook();
+  if (zoneShown && s.id === "bg_default") {
+    const { page, lights } = zoneShown, mix = (color, part) => `color-mix(in srgb, ${color} ${part}%, ${page})`;
+    s = { page, well: `color-mix(in srgb, #fff 7%, ${page})`, glow1: mix(lights[0], 38), glow2: mix(lights[1], 42) };
+  }
   const root = document.documentElement.style;
   root.setProperty("--cell", s.well);
   // `split` skins paint the page as two horizontal bands (flag-style);
@@ -5066,7 +5055,7 @@ function equipSkin(id) {
   persist();
   netEquip();
   if (kind === "bg") applyBackgroundSkin();
-  else if (kind === "orbs") applyOrbTheme(s);
+  else if (kind === "orbs") { applyOrbTheme(s); applyZoneLook(); }
   else applyBlockSkin();
   renderShop();             // refresh button states
 }
@@ -5321,6 +5310,7 @@ const OBJ_META = {
 };
 
 function updateHUD() {
+  if (zonePlayed() !== zoneShown) applyBackgroundSkin();
   document.body.classList.toggle("classic", plainMode());   // hides Hold, Rotate, boosts and Surge
   modeTitle.textContent = mode === "journey"
     ? (level && level.isDaily ? "Daily Challenge" : "Level " + level.id + (level.difficulty ? " · " + (level.difficulty === "hard" ? "Hard" : "Easy") : ""))
@@ -6276,29 +6266,40 @@ function openMap() {
 
 /* ZONES — every 10 levels the journey enters a new region with its own
    name, sky and scenery, saga-map style. Cycles forever, so the
-   procedurally infinite levels always have a themed backdrop. */
+   procedurally infinite levels always have a themed backdrop.
+   While you play, a zone also has its own clear sound (which picks the
+   scenery, see ZONE_SCENES) and lights. */
 const ZONE_SIZE = 10;
 const ZONES = [
   /* Five connected regions per art world = a major visual change every
      50 levels. Neighbouring shades make each boundary fade naturally. */
-  { name:"Ember Meadow",  sky:"#241812", glow:"#f0a04b", world:"ember" },
-  { name:"Lantern Vale",  sky:"#291a13", glow:"#ffb55d", world:"ember" },
-  { name:"Cinder Falls",  sky:"#25151a", glow:"#f07845", world:"ember" },
-  { name:"Autumn Ruins",  sky:"#20151a", glow:"#dc8747", world:"ember" },
-  { name:"Sunset Crown",  sky:"#261711", glow:"#ffc06a", world:"ember" },
+  { name:"Ember Meadow",  sky:"#241812", glow:"#f0a04b", world:"ember", sound:"marimba", page:"#1c1a2e", lights:["#ff9a3d","#e0563f","#ffd166"] },
+  { name:"Lantern Vale",  sky:"#291a13", glow:"#ffb55d", world:"ember", sound:"keys", page:"#1f1630", lights:["#ffb84d","#b0469a","#ff7a59"] },
+  { name:"Cinder Falls",  sky:"#25151a", glow:"#f07845", world:"ember", sound:"impact", page:"#210f18", lights:["#ff4d3d","#a3203f","#ff9a3d"] },
+  { name:"Autumn Ruins",  sky:"#20151a", glow:"#dc8747", world:"ember", sound:"tiles", page:"#1f1a18", lights:["#d9853b","#8c4a2f","#b8a03c"] },
+  { name:"Sunset Crown",  sky:"#261711", glow:"#ffc06a", world:"ember", sound:"bubbles", page:"#24122c", lights:["#ff6f91","#ff9671","#8a4fff"] },
 
-  { name:"Crystal Gate",  sky:"#101a35", glow:"#62dbff", world:"crystal" },
-  { name:"Azure Chasm",   sky:"#11183b", glow:"#69bfff", world:"crystal" },
-  { name:"Violet Reach",  sky:"#17133a", glow:"#a77bff", world:"crystal" },
-  { name:"Aurora Falls",  sky:"#101c3d", glow:"#69f0dc", world:"crystal" },
-  { name:"Starforge",     sky:"#151136", glow:"#c48cff", world:"crystal" },
+  { name:"Crystal Gate",  sky:"#101a35", glow:"#62dbff", world:"crystal", sound:"crystal", page:"#0c1a33", lights:["#38c8ff","#5b6cff","#9be8ff"] },
+  { name:"Azure Chasm",   sky:"#11183b", glow:"#69bfff", world:"crystal", sound:"bubbles", page:"#0a1738", lights:["#2f80ff","#19c2d8","#5aa2ff"] },
+  { name:"Violet Reach",  sky:"#17133a", glow:"#a77bff", world:"crystal", sound:"keys", page:"#1a1038", lights:["#8b5cff","#d14fd1","#5f7bff"] },
+  { name:"Aurora Falls",  sky:"#101c3d", glow:"#69f0dc", world:"crystal", sound:"marimba", page:"#0b2030", lights:["#27e0a8","#2f9bff","#a4ff8a"] },
+  { name:"Starforge",     sky:"#151136", glow:"#c48cff", world:"crystal", sound:"impact", page:"#170d30", lights:["#c04dff","#ff4fa0","#5a6bff"] },
 
-  { name:"Cloud Foundry", sky:"#17283a", glow:"#e9b65d", world:"clockwork" },
-  { name:"Brass Gardens", sky:"#1d2934", glow:"#f0c46e", world:"clockwork" },
-  { name:"Gearwind Pass", sky:"#162638", glow:"#67d8d1", world:"clockwork" },
-  { name:"Aether Docks",  sky:"#182c42", glow:"#8fe7e2", world:"clockwork" },
-  { name:"Sky Citadel",   sky:"#1b263b", glow:"#ffd47d", world:"clockwork" },
+  { name:"Cloud Foundry", sky:"#17283a", glow:"#e9b65d", world:"clockwork", sound:"tiles", page:"#16243a", lights:["#e9b65d","#5f9fd0","#c8d8ea"] },
+  { name:"Brass Gardens", sky:"#1d2934", glow:"#f0c46e", world:"clockwork", sound:"marimba", page:"#1a2620", lights:["#d8b04a","#4fae6e","#f0d07a"] },
+  { name:"Gearwind Pass", sky:"#162638", glow:"#67d8d1", world:"clockwork", sound:"bubbles", page:"#0d2230", lights:["#2fd4c4","#3f86c9","#9af0e0"] },
+  { name:"Aether Docks",  sky:"#182c42", glow:"#8fe7e2", world:"clockwork", sound:"crystal", page:"#0f2438", lights:["#7de8e0","#4fa0ff","#d0fff8"] },
+  { name:"Sky Citadel",   sky:"#1b263b", glow:"#ffd47d", world:"clockwork", sound:"impact", page:"#1a1f42", lights:["#ffc94d","#6a7dff","#ff8f6b"] },
 ];
+/* Scenery behind the board, one per clear sound. 390 x 300, standing on the bottom edge. */
+const ZONE_SCENES = {
+  marimba: '<path d="M0 190Q90 120 190 175T390 140V300H0z" opacity=".35"/><path d="M0 235Q110 175 220 225T390 200V300H0z" opacity=".55"/><path d="M52 205V120M52 120q-34-6-34-38 34 4 34 38 0-40 32-48 2 40-32 48M330 205v-70m0 0q-26-4-28-32 28 2 28 32 2-34 28-40 0 36-28 40" fill="none" stroke="currentColor" stroke-width="5" opacity=".6"/>',
+  keys: '<path d="M60 0v70M160 0v30M255 0v95M340 0v45" stroke="currentColor" stroke-width="2" opacity=".5"/><g opacity=".55"><rect x="40" y="70" width="40" height="54" rx="16"/><rect x="144" y="30" width="32" height="44" rx="13"/><rect x="233" y="95" width="44" height="60" rx="18"/><rect x="323" y="45" width="34" height="46" rx="14"/></g><path d="M0 250Q100 205 200 245T390 225V300H0z" opacity=".4"/>',
+  impact: '<path d="M-10 300L95 130l22 14 20-16L240 300z" opacity=".5"/><path d="M190 300L300 165l16 10 16-12L410 300z" opacity=".35"/><path d="M95 130l22 14 20-16 26 44-20 22-14-20-18 34-16-30-20 10z" opacity=".8"/><g opacity=".7"><circle cx="110" cy="92" r="5"/><circle cx="140" cy="62" r="3.5"/><circle cx="88" cy="50" r="3"/><circle cx="318" cy="130" r="4"/><circle cx="300" cy="96" r="3"/></g>',
+  tiles: '<path d="M20 300V150h26v-22h58v22h26V300H98v-70a23 23 0 0 0-46 0v70z" opacity=".5"/><path d="M175 300V215h30v-24h34v24h20v85z" opacity=".35"/><path d="M285 300V120h22v-18h18v18h20v-18h18v18h27v180h-34v-60a18 18 0 0 0-36 0v60z" opacity=".45"/>',
+  bubbles: '<g fill="none" stroke="currentColor" stroke-width="4" opacity=".55"><circle cx="58" cy="215" r="42"/><circle cx="330" cy="180" r="56"/><circle cx="150" cy="130" r="20"/><circle cx="235" cy="235" r="28"/><circle cx="110" cy="70" r="12"/><circle cx="275" cy="80" r="16"/></g><g opacity=".22"><circle cx="58" cy="215" r="42"/><circle cx="330" cy="180" r="56"/><circle cx="235" cy="235" r="28"/></g>',
+  crystal: '<path d="M10 300l22-120 26-34 24 40 10 114z" opacity=".5"/><path d="M58 146l-6 154h40l-10-114z" opacity=".4"/><path d="M95 300l14-70 18-22 18 26 6 66z" opacity=".35"/><path d="M285 300l8-150 30-52 32 60 12 142z" opacity=".45"/><path d="M323 98l-8 202h52l-12-142z" opacity=".4"/><path d="M235 300l16-84 18-20 18 28 4 76z" opacity=".35"/>',
+};
 const zoneFor = n => ZONES[Math.floor((n - 1) / ZONE_SIZE) % ZONES.length];
 const CHEST_STARS = 15;   // stars needed inside a zone to open its chest
 
@@ -6939,13 +6940,14 @@ function tone(freq, dur, type, vol, when, glideTo) {
   osc.connect(g); g.connect(masterGain);
   osc.start(t0); osc.stop(t0 + dur + 0.03);
 }
-const CLEAR_SOUND = "impact";          // one of CLEAR_SOUNDS in clear.js
+const CLEAR_SOUND = "impact";          // outside the zones; one of CLEAR_SOUNDS in clear.js
+const OVERDRIVE_SOUND = "thunder";     // one of OVERDRIVE_SOUNDS
 const SFX = {
   place() { tone(170 + Math.random() * 24, 0.055, "triangle", 0.16); },
   clear(lineCount) {
-    if (audioReady()) playClearSound(audioCtx, masterGain, CLEAR_SOUND, lineCount, combo);
+    if (audioReady()) playClearSound(audioCtx, masterGain, zonePlayed()?.sound || CLEAR_SOUND, lineCount, combo);
   },
-  surge() { tone(196, 0.55, "sawtooth", 0.24, 0, 880); tone(392, 0.5, "square", 0.12, 0.04, 1200); },
+  surge() { if (audioReady()) playClearSound(audioCtx, masterGain, OVERDRIVE_SOUND); },
   win() { [0, 4, 7, 12].forEach((semi, i) => tone(523.25 * Math.pow(2, semi / 12), 0.3, "triangle", 0.24, i * 0.1)); },
   fail() { tone(330, 0.5, "sine", 0.2, 0, 150); },
   coin() { tone(880, 0.07, "square", 0.18); tone(1320, 0.09, "square", 0.16, 0.05); },
@@ -7006,7 +7008,6 @@ function triggerClearEffects(lineCount, cellKeys, originCells, rows, cols) {
     const { key, r, c, el } = cell;
     cell.delay = reduced ? 0 : Math.min(7, ...origin.map(([or, oc]) => Math.abs(or - r) + Math.abs(oc - c))) * 20;
     el.style.animationDelay = cell.delay + "ms";
-    el.style.setProperty("--clear-turn", ((r + c) % 2 ? 50 : -50) + "deg");
     el.classList.add(iceHP[key] > 1 ? "ice-hit" : "clearing");
   });
   if (!reduced) {
@@ -7019,40 +7020,21 @@ function spawnClearBurst(cells, rows, cols, origin, lineCount) {
   const fx = document.getElementById("fx-layer");
   if (!fx || !cells.length) return;
   const ink = document.body.classList.contains("minimalist") && getComputedStyle(document.body).getPropertyValue("--mono-tile").trim();
-  const [or, oc] = origin[0];
+  const [or, oc] = origin[0], lines = [];
   const beam = ink || grid[Math.floor(or)]?.[Math.floor(oc)] || "#fff";
-  const batch = document.createElement("div");
-  batch.className = "clear-batch";
-  batch.setAttribute("aria-hidden", "true");
-  batch.style.setProperty("--beam", beam);
   const addLine = (lineCells, vertical) => {
     if (!lineCells.length) return;
     const rects = lineCells.map(cell => cell.rect);
     const left = Math.min(...rects.map(rect => rect.left));
     const top = Math.min(...rects.map(rect => rect.top));
-    const line = document.createElement("div");
-    line.className = "clear-line" + (vertical ? " vertical" : "");
-    line.style.left = left + "px"; line.style.top = top + "px";
-    line.style.width = (Math.max(...rects.map(rect => rect.right)) - left) + "px";
-    line.style.height = (Math.max(...rects.map(rect => rect.bottom)) - top) + "px";
-    batch.appendChild(line);
+    lines.push({ x: left, y: top, w: Math.max(...rects.map(rect => rect.right)) - left, h: Math.max(...rects.map(rect => rect.bottom)) - top });
   };
   rows.forEach(r => addLine(cells.filter(cell => cell.r === r), false));
   cols.forEach(c => addLine(cells.filter(cell => cell.c === c), true));
   const power = Math.min(5, Math.max(lineCount, Math.ceil(combo / 2)));
-  const from = cells.reduce((best, cell) => cell.delay < best.delay ? cell : best).rect;
-  if (power >= 2) {
-    const ring = document.createElement("div");
-    ring.className = "clear-ring";
-    ring.style.left = from.left + from.width / 2 + "px"; ring.style.top = from.top + from.height / 2 + "px";
-    ring.style.setProperty("--ring", 1.8 + power * .5);
-    batch.appendChild(ring);
-  }
-  fx.appendChild(batch);
-  setTimeout(() => batch.remove(), 620);
   // Ice that survives does not break apart.
   window.burstTiles?.(fx, cells.filter(({ key }) => !(iceHP[key] > 1)).map(({ key, r, c, rect, delay }) =>
-    ({ x: rect.left, y: rect.top, size: rect.width, color: ink || gemCells[key] || grid[r][c] || "#f2e6d3", delay })), power);
+    ({ x: rect.left, y: rect.top, size: rect.width, color: ink || gemCells[key] || grid[r][c] || "#f2e6d3", delay })), power, { lines, color: beam, ink: !!ink });
   // The board takes the hit.
   const wrap = boardEl.parentElement, kick = 2 + power * 1.4;
   if (wrap && wrap.animate) wrap.animate([{ translate: "0 0" }, { translate: "0 " + kick + "px" }, { translate: kick / 2 + "px " + -kick / 2 + "px" }, { translate: "0 0" }], { duration: 200 + power * 25, delay: 60, easing: "ease-out" });

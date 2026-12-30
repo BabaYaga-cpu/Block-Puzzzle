@@ -1,5 +1,5 @@
 /* =====================================================================
-   LINE CLEARS — the sound, and the burst of blocks.
+   LINE CLEARS — the sounds, and the burst of blocks.
    ---------------------------------------------------------------------
    Every sound is computed here, so there are no audio files. `lines` is how
    many lines cleared at once; `combo` lifts the pitch one step per clear.
@@ -53,6 +53,50 @@ const CLEAR_SOUNDS = (() => {
     setTimeout(() => { try { back.disconnect(); dull.disconnect(); send.disconnect(); bus.disconnect(); } catch (e) {} }, 2600);
     return bus;
   }
+
+  /* A held chord through a filter that opens and closes. o: at, dur, vol, type, from, peak */
+  function swell(ctx, out, freqs, o) {
+    const t = ctx.currentTime + .005 + (o.at || 0), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = "lowpass"; f.Q.value = 3;
+    f.frequency.setValueAtTime(o.from, t);
+    f.frequency.exponentialRampToValueAtTime(o.peak, t + o.dur * .25);
+    f.frequency.exponentialRampToValueAtTime(o.from, t + o.dur);
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(o.vol, t + .015);
+    g.gain.exponentialRampToValueAtTime(.0001, t + o.dur);
+    f.connect(g); g.connect(out);
+    for (const freq of freqs) for (const off of [-7, 7]) {          // two slightly detuned voices each
+      const osc = ctx.createOscillator();
+      osc.type = o.type || "sawtooth"; osc.frequency.value = freq; osc.detune.value = off;
+      osc.connect(f); osc.start(t); osc.stop(t + o.dur + .02);
+    }
+  }
+
+  /* Overdrive: these play together with a clear sound, so they sit below and behind it. */
+  window.OVERDRIVE_SOUNDS = {
+    thunder: { gain: .75, name: "Thunder strike", about: "A crack, a deep boom and a long rumble", play(ctx, out) {
+      const bus = room(ctx, out, .35);
+      for (const [at, vol] of [[0, .5], [.035, .3], [.06, .42]]) puff(ctx, bus, { at, dur: .05, vol, from: 5200, to: 1300, q: .7 });
+      voice(ctx, out, 130, { at: .05, to: 34, glide: .3, dur: .95, vol: .7 });
+      puff(ctx, bus, { at: .05, dur: .95, vol: .5, from: 900, to: 90, kind: "lowpass", attack: .02 });
+      swell(ctx, bus, [98, 146.83, 196], { at: .06, dur: .8, vol: .1, from: 200, peak: 1500 });
+    } },
+    power: { gain: .8, name: "Power chord", about: "A big warm synth hit that opens up", play(ctx, out) {
+      const bus = room(ctx, out, .4);
+      voice(ctx, out, 160, { to: 40, glide: .16, dur: .5, vol: .6 });
+      swell(ctx, bus, [98, 146.83, 196, 246.94, 293.66], { dur: 1.05, vol: .16, from: 260, peak: 4200 });
+      puff(ctx, bus, { dur: .5, vol: .12, from: 700, to: 9000, attack: .2 });
+      [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => voice(ctx, bus, f, { at: .16 + i * .05, dur: .5, vol: .07 }));
+    } },
+    laser: { gain: 1, name: "Laser blast", about: "A falling zap, a hit and electric sparks", play(ctx, out) {
+      const bus = room(ctx, out, .35);
+      voice(ctx, bus, 2600, { to: 130, glide: .22, dur: .28, vol: .2, type: "triangle" });
+      voice(ctx, bus, 1750, { to: 90, glide: .24, dur: .3, vol: .14, type: "triangle" });
+      voice(ctx, out, 210, { at: .1, to: 38, glide: .16, dur: .55, vol: .62 });
+      puff(ctx, bus, { at: .1, dur: .4, vol: .3, from: 3800, to: 300 });
+      for (let i = 0; i < 9; i++) puff(ctx, bus, { at: .2 + i * .055 + Math.random() * .02, dur: .025, vol: .22 * (1 - i / 11), from: 3500 + Math.random() * 4500, q: 5 });
+    } },
+  };
 
   return {
     marimba: { gain: 0.68, name: "Marimba", about: "Warm wooden notes running up", play(ctx, out, lines, combo) {
@@ -121,52 +165,113 @@ const CLEAR_SOUNDS = (() => {
 })();
 
 function playClearSound(ctx, out, id, lines, combo) {
-  const sound = CLEAR_SOUNDS[id], level = ctx.createGain();
+  const sound = CLEAR_SOUNDS[id] || OVERDRIVE_SOUNDS[id], level = ctx.createGain();
   level.gain.value = sound.gain;
   level.connect(out);
   sound.play(ctx, level, Math.max(1, Math.min(lines || 1, 5)), combo || 1);
 }
 
-/* Blocks breaking apart. tiles: {x, y, size, color, delay ms} in the layer's
-   own pixels; power 1 to 5 is how many lines went. Drawn on one canvas. */
-function burstTiles(layer, tiles, power) {
-  if (!tiles.length) return null;
-  const pad = 90, size = tiles[0].size;
-  const left = Math.min(...tiles.map(t => t.x)) - pad, top = Math.min(...tiles.map(t => t.y)) - pad;
-  const w = Math.max(...tiles.map(t => t.x)) + size + pad - left, h = Math.max(...tiles.map(t => t.y)) + size + pad * 1.6 - top;
-  const canvas = document.createElement("canvas"), g = canvas.getContext && canvas.getContext("2d");
-  if (!g) return null;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.className = "clear-burst";
-  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-  canvas.style.cssText = "position:absolute;pointer-events:none;left:" + left + "px;top:" + top + "px;width:" + w + "px;height:" + h + "px";
-  layer.appendChild(canvas);
-  const each = Math.max(3, Math.min(6, Math.floor(130 / tiles.length))), bits = [];
+/* The burst: blocks flash, swell and break apart along a beam of light. All of
+   it is drawn on one canvas that is made ahead of time, because giving each
+   block its own animated layer made phones drop frames.
+   tiles: {x, y, size, color, delay ms}; lines: {x, y, w, h}; both in the layer's
+   own pixels. power 1 to 5 is how big the clear is. */
+const burst = { canvas: null, g: null, live: [], running: false };
+function prepareBurst(layer) {
+  const w = layer.clientWidth, h = layer.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  if (!burst.canvas) {
+    const canvas = document.createElement("canvas");
+    burst.g = canvas.getContext && canvas.getContext("2d");
+    if (!burst.g) return false;
+    canvas.className = "clear-burst";
+    canvas.style.cssText = "position:absolute;left:0;top:0;pointer-events:none";
+    burst.canvas = canvas;
+  }
+  const c = burst.canvas;
+  if (c.parentElement !== layer) layer.appendChild(c);
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    c.style.width = w + "px"; c.style.height = h + "px";
+  }
+  burst.scale = dpr; burst.w = w; burst.h = h;
+  return true;
+}
+function burstTiles(layer, tiles, power, more) {
+  if (!tiles.length || !prepareBurst(layer)) return;
+  const { lines = [], color = "#fff", ink = false } = more || {}, size = tiles[0].size;
+  const each = Math.max(3, Math.min(6, Math.floor(110 / tiles.length))), bits = [];
   for (const t of tiles) for (let i = 0; i < each; i++) {
     const angle = Math.random() * Math.PI * 2, speed = (60 + Math.random() * 150) * (1 + power * .12);
-    bits.push({ x: t.x - left + size * (.25 + Math.random() * .5), y: t.y - top + size * (.25 + Math.random() * .5),
+    bits.push({ x: t.x + size * (.25 + Math.random() * .5), y: t.y + size * (.25 + Math.random() * .5),
       vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 90, spin: (Math.random() - .5) * 14, turn: Math.random() * 3,
-      s: size * (.13 + Math.random() * .17), born: t.delay / 1000 + .07, life: .42 + Math.random() * .3, color: i === 0 ? "#fff" : t.color });
+      s: size * (.13 + Math.random() * .17), born: t.delay / 1000 + .07, life: .42 + Math.random() * .3, color: i === 0 && !ink ? "#fff" : t.color });
   }
-  const last = Math.max(...bits.map(b => b.born + b.life)), start = performance.now();
-  (function frame(now) {
-    const t = Math.max(0, now - start) / 1000;
-    if (t >= last || !canvas.isConnected) { canvas.remove(); return; }
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, w, h);
-    for (const b of bits) {
-      const a = t - b.born;
-      if (a < 0 || a > b.life) continue;
-      const k = a / b.life, slow = 1 - k * .35, s = b.s * (1 - k * k);
-      g.save();
-      g.globalAlpha = 1 - k * k * k;
-      g.translate(b.x + b.vx * a * slow, b.y + b.vy * a * slow + 420 * a * a);
-      g.rotate(b.turn + b.spin * a);
-      g.fillStyle = b.color;
-      g.fillRect(-s / 2, -s / 2, s, s);
-      g.restore();
+  const first = tiles.reduce((a, b) => b.delay < a.delay ? b : a);
+  burst.live.push({ tiles, lines, bits, color, ink, power, size, x: first.x + size / 2, y: first.y + size / 2,
+    start: performance.now(), last: Math.max(...bits.map(b => b.born + b.life)) });
+  if (!burst.running) { burst.running = true; requestAnimationFrame(drawBursts); }
+}
+function drawBursts(now) {
+  const g = burst.g;
+  g.setTransform(burst.scale, 0, 0, burst.scale, 0, 0);
+  g.globalAlpha = 1;
+  g.clearRect(0, 0, burst.w, burst.h);
+  burst.live = burst.live.filter(b => now - b.start < b.last * 1000);
+  for (const b of burst.live) drawBurst(g, b, Math.max(0, now - b.start) / 1000);
+  g.globalAlpha = 1;
+  if (burst.live.length) requestAnimationFrame(drawBursts); else burst.running = false;
+}
+function drawBurst(g, b, t) {
+  const out = k => 1 - Math.pow(1 - k, 3);
+  const tile = (x, y, s, r, color) => { g.fillStyle = color; g.beginPath(); if (g.roundRect) g.roundRect(x, y, s, s, r); else g.rect(x, y, s, s); g.fill(); };
+  // blocks: swell and turn white, then spin away to nothing
+  for (const c of b.tiles) {
+    const k = (t - c.delay / 1000) / .28;
+    if (k < 0 || k >= 1) continue;
+    const size = b.size * (k < .3 ? 1 + k / .3 * .2 : k < .55 ? 1.2 - (k - .3) / .25 * .1 : 1.1 * (1 - out((k - .55) / .45)));
+    g.save();
+    g.translate(c.x + b.size / 2, c.y + b.size / 2);
+    if (k > .55) g.rotate((k - .55) * 2);
+    g.globalAlpha = 1;
+    tile(-size / 2, -size / 2, size, size * .2, c.color);
+    if (!b.ink) { g.globalAlpha = Math.min(.9, k / .35); tile(-size / 2, -size / 2, size, size * .2, "#fff"); }
+    g.restore();
+  }
+  // beam: a bright bar with a soft edge that thins out
+  const k = t / .46;
+  if (k < 1) for (const l of b.lines) {
+    const wide = l.w >= l.h, long = wide ? l.w : l.h, thick = wide ? l.h : l.w;
+    const grow = k < .25 ? .1 + out(k / .25) * .94 : 1.04 + (k - .25) * .18, thin = k < .25 ? 1 : 1 - out((k - .25) / .75);
+    g.save();
+    g.translate(l.x + l.w / 2, l.y + l.h / 2);
+    if (!wide) g.rotate(Math.PI / 2);
+    const fade = (k < .25 ? k / .25 : 1 - (k - .25) / .75) * .85, half = long * grow / 2;
+    const paint = g.createLinearGradient(-half, 0, half, 0);
+    paint.addColorStop(0, "rgba(255,255,255,0)"); paint.addColorStop(.22, b.color); paint.addColorStop(.5, b.ink ? b.color : "#fff"); paint.addColorStop(.78, b.color); paint.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = paint;
+    for (const [scale, alpha] of [[1.7, .16], [1.35, .22], [1, .9]]) {
+      g.globalAlpha = fade * alpha;
+      g.fillRect(-half, -thick * scale * thin / 2, half * 2, Math.max(1, thick * scale * thin));
     }
-    requestAnimationFrame(frame);
-  })(start);
-  return canvas;
+    g.restore();
+  }
+  // ring, for the bigger clears
+  const ring = t / .55;
+  if (b.power >= 2 && ring < 1) {
+    g.globalAlpha = (1 - ring) * .9;
+    g.strokeStyle = b.color; g.lineWidth = b.ink ? 2 : 7 * (1 - ring) + 1;
+    g.beginPath(); g.arc(b.x, b.y, 60 * (.2 + out(ring) * (1.6 + b.power * .5)), 0, Math.PI * 2); g.stroke();
+  }
+  for (const p of b.bits) {
+    const a = t - p.born;
+    if (a < 0 || a > p.life) continue;
+    const q = a / p.life, slow = 1 - q * .35, s = p.s * (1 - q * q);
+    g.save();
+    g.globalAlpha = 1 - q * q * q;
+    g.translate(p.x + p.vx * a * slow, p.y + p.vy * a * slow + 420 * a * a);
+    g.rotate(p.turn + p.spin * a);
+    g.fillStyle = p.color;
+    g.fillRect(-s / 2, -s / 2, s, s);
+    g.restore();
+  }
 }
