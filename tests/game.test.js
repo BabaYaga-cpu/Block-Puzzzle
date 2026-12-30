@@ -84,7 +84,7 @@ play('a damaged save opens the game, from the backup when there is one', {}, asy
   await page.waitForFunction('typeof P !== "undefined" && P.currentLevel === 7');
   await page.evaluate(`localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 5, coins: 'x', owned: 5, session: { mode: 'journey' } }))`);
   page = await d.open();
-  assert.strictEqual(await page.evaluate('coins >= 0 && P.session === null && ownedSkins.size'), 3);
+  assert.strictEqual(await page.evaluate('coins >= 0 && P.session === null && ownedSkins.size'), 4);
 });
 
 play('a wiped phone gets back the same player, not a new account', {}, async d => {
@@ -542,7 +542,92 @@ play('the name question waits for the map instead of covering the results', { se
   await page.waitForTimeout(700);
   assert.strictEqual(await page.locator('.scrim.open').count(), 1);
   await page.evaluate('document.getElementById("end-scrim").classList.remove("open"); openMap()');
+  await page.waitForSelector('#finish-scrim.open');        // the free level finish comes first
+  await page.click('#finish-scrim .close');
   await page.waitForSelector('#name-scrim.open');
+});
+
+// ---------- level finishes ---------------------------------------------------
+const results = { 1: { stars: 3, highScore: 10 }, 2: { stars: 2, highScore: 10 } };
+play('everyone picks one level finish for free, and pays for the next', { server: player({ currentLevel: 3, coins: 500, levelResults: results }) }, async (d, server) => {
+  let page = await d.open();
+  await page.waitForSelector('#finish-scrim.open');
+  await page.click('.finish-pick[data-id=win_crown]');
+  assert.match(await page.textContent('#finish-go'), /Get Gold crown for free/);
+  await page.click('#finish-go');
+  await synced(page);
+  assert.deepStrictEqual([server.save.owned.at(-1), server.save.equipped.win, server.save.coins], ['win_crown', 'win_crown', 500]);
+  // the next one costs coins, and one that is too dear cannot be bought
+  await page.evaluate('document.getElementById("map-shop").click()');
+  await page.click('.shx-subtab[data-sub=win]');
+  const labels = await page.evaluate("[...document.querySelectorAll('#shop-carousel .shx-btn')].map(b => b.textContent.trim() + (b.disabled ? ' (off)' : ''))");
+  assert.deepStrictEqual(labels, ['Use', '400', '600 (off)', '700 (off)', '900 (off)', '1,000 (off)', '1,200 (off)', '1,500 (off)', 'In use (off)']);
+  await page.click('#shop-carousel .shx-card:nth-child(2) .skin-preview-action');
+  await page.click('#finish-go');
+  await synced(page);
+  assert.deepStrictEqual([server.save.owned.at(-1), server.save.coins, await page.evaluate('coins')], ['win_wave', 100, 100]);
+  page = await d.open();
+  await synced(page);
+  await page.waitForTimeout(900);
+  assert.deepStrictEqual(await page.evaluate("[equipped.win, coins, document.querySelectorAll('.scrim.open').length]"), ['win_wave', 100, 0]);
+});
+
+play('a level finish is never called free unless the server agrees', { server: player({ currentLevel: 3, coins: 3000, levelResults: results }) }, async (d, server) => {
+  server.up = false;
+  let page = await d.open();
+  await page.evaluate("P.levelResults = " + JSON.stringify(results) + "; persist(); openMap(); shopSub = 'win'; document.getElementById('map-shop').click()");
+  await page.waitForTimeout(800);
+  assert.deepStrictEqual(await page.evaluate("[...new Set([...document.querySelectorAll('#shop-carousel .shx-btn')].slice(1).map(b => b.textContent + b.disabled))]"), ['Free when onlinetrue']);
+  await page.evaluate("buySkin('win_wave')");
+  assert.strictEqual(await page.evaluate("ownedSkins.has('win_wave')"), false);
+  assert.strictEqual(await page.locator('#finish-scrim.open').count(), 0);
+  // another phone of this player took the free one just now, so the server wants coins it does not have
+  server.up = true; server.save.coins = 10;
+  page = await d.open();
+  await page.waitForSelector('#finish-scrim.open');
+  server.save.owned.push('win_bang');
+  await page.click('.finish-pick[data-id=win_crown]');
+  await page.click('#finish-go');
+  await page.waitForFunction("ownedSkins.has('win_bang')");
+  assert.deepStrictEqual(await page.evaluate("[ownedSkins.has('win_crown'), coins]"), [false, 10]);
+});
+
+play('a finish that an older server does not sell yet is kept, and sent again later', { server: player({ currentLevel: 3, coins: 1000, levelResults: results }) }, async (d, server) => {
+  server.old = true;
+  let page = await d.open();
+  await page.waitForSelector('#finish-scrim.open');
+  await page.click('#finish-go');
+  await synced(page);
+  await page.evaluate("buySkin('win_wave')");
+  await synced(page);
+  assert.strictEqual(server.save.coins, 1000);
+  page = await d.open();
+  await synced(page);
+  assert.deepStrictEqual(await page.evaluate("[ownedSkins.has('win_lantern'), ownedSkins.has('win_wave'), equipped.win, coins]"), [true, true, 'win_wave', 600]);
+  server.old = false;
+  page = await d.open();
+  await synced(page);
+  assert.deepStrictEqual(await page.evaluate("[equipped.win, coins, Object.keys(P.unknownBuys).length]"), ['win_wave', 600, 0]);
+  assert.deepStrictEqual([server.save.owned.slice(-2), server.save.coins], [['win_lantern', 'win_wave'], 600]);
+});
+
+play('every level finish plays, then the results show, and the next level starts clean', { server: player({ currentLevel: 9 }) }, async d => {
+  const page = await d.open();
+  for (const ink of [false, true]) for (const id of await page.evaluate("SKINS.win.map(s => s.id)")) {
+    await page.evaluate(`P.settings.minimalist = ${ink}; applyMinimalistStyle(); equipped.win = '${id}'; startLevel(8); emptyBoard(); grid[7][0] = grid[7][1] = '#5ca9ff'; grid[6][6] = STONE_COLOR; render(); levelWin()`);
+    await page.waitForTimeout(200);
+    const seen = await page.evaluate(`(() => { const b = burst.live.find(b => b.finish); const data = burst.g.getImageData(0, 0, burst.canvas.width, burst.canvas.height).data;
+      return [b.finish, document.querySelectorAll('.cell.filled').length, data.some(v => v), b.board.blocks.length >= ${id === 'win_jump' ? 3 : 30}]; })()`);
+    assert.deepStrictEqual(seen, [id, 0, true, true]);
+    await page.waitForSelector('#end-scrim.open');
+    const stays = await page.evaluate(`!!FINISHES['${id}'].stays`);
+    assert.strictEqual(await page.locator('.cell.filled').count(), stays ? 3 : 0, id);
+    await page.evaluate("document.getElementById('end-scrim').classList.remove('open')");
+  }
+  // leaving in the middle takes the picture away with it
+  await page.evaluate("startLevel(8); levelWin(); startLevel(3)");
+  assert.strictEqual(await page.evaluate("burst.live.filter(b => b.finish).length"), 0);
+  assert.ok(await page.evaluate("document.querySelectorAll('.cell.filled').length === grid.flat().filter(Boolean).length"));
 });
 
 play('a new player is shown one drag, until they touch the screen', {}, async d => {
@@ -967,12 +1052,37 @@ play('the map header has room for a high level and a saved Classic game', { serv
   for (const width of [320, 360, 412]) {
     await page.setViewportSize({ width, height: 780 });
     await page.waitForFunction(w => innerWidth === w, width);
-    await page.evaluate('document.body.classList.add("map-expanded")');
-    const r = await page.evaluate(`(() => { const box = id => document.getElementById(id).getBoundingClientRect();
-      return { level: [box('journey-next').left, box('journey-next').right, box('journey-next').height], play: box('journey-play').left, battle: box('map-battle').right }; })()`);
-    assert.ok(r.level[0] >= 12 && r.level[1] <= r.play && r.level[2] < 34, JSON.stringify(r));
-    assert.ok(r.battle <= width - 12, JSON.stringify(r));
+    await page.evaluate('document.body.classList.add("map-expanded"); openMap()');
+    const r = await page.evaluate(`(() => { const box = q => { const b = document.querySelector(q).getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; };
+      return { home: box('#focus-map-toggle'), coins: box('.map-top .coins'), play: box('#map-now'), level: box('.map-node.current'), scroll: box('#map-scroll'), shown: ['.journey-action', '.map-bottom'].map(q => document.querySelector(q).offsetHeight) }; })()`);
+    assert.ok(r.home[0] >= 12 && r.home[1] < r.coins[0] && r.coins[1] <= width - 12, JSON.stringify(r));
+    assert.ok(r.play[0] >= 12 && r.play[1] <= width - 12 && r.play[3] <= 780, JSON.stringify(r));
+    assert.ok(r.level[2] > r.home[3] && r.level[3] < r.play[2], 'the next level is in view: ' + JSON.stringify(r));
+    assert.deepStrictEqual([r.shown, r.scroll[2], r.scroll[3]], [[0, 0], 0, 780]);
   }
+});
+
+play('the staircase: nothing overlaps or leaves the screen, and only levels that are open can be tapped', { server: player({ currentLevel: 47 }) }, async d => {
+  const page = await d.open();
+  for (const width of [320, 412]) {
+    await page.setViewportSize({ width, height: 780 });
+    await page.waitForFunction(w => innerWidth === w, width);
+    await page.evaluate('document.body.classList.add("map-expanded"); openMap()');
+    const bad = await page.evaluate(`(() => {
+      const box = el => { const r = document.createRange(); r.selectNodeContents(el); return el.matches('.stair-sign') ? r.getBoundingClientRect() : el.getBoundingClientRect(); };
+      const cubes = [...document.querySelectorAll('.map-node')], parts = [...document.querySelectorAll('.map-chest, .stair-sign')], bad = [];
+      const meet = (a, b, gap) => a.left < b.right - gap && b.left < a.right - gap && a.top < b.bottom - gap && b.top < a.bottom - gap;
+      [...cubes, ...parts].forEach(el => { const b = box(el); if (b.left < 0 || b.right > innerWidth) bad.push('off screen: ' + el.textContent); });
+      parts.forEach((a, i) => { parts.slice(i + 1).forEach(b => { if (meet(box(a), box(b), 0)) bad.push(a.textContent + ' / ' + b.textContent); });
+        cubes.forEach(b => { if (meet(box(a), box(b), 14)) bad.push(a.textContent + ' / level ' + b.textContent); }); });
+      return bad; })()`);
+    assert.deepStrictEqual(bad, [], 'at ' + width);
+  }
+  assert.deepStrictEqual(await page.evaluate("[...document.querySelectorAll('.map-node')].map((el, i) => el.disabled === (i >= 47)).includes(false)"), false);
+  await page.click('.map-node.current');
+  assert.match(await page.textContent('#intro-title'), /Level 47/);
+  await page.click('#intro-play');
+  assert.strictEqual(await page.evaluate('level.id'), 47);
 });
 
 play('every button on the end screens does its job', { server: player({ currentLevel: 3 }) }, async d => {
@@ -1130,11 +1240,12 @@ play('a level promises exactly the goals and blocks that its board has', { serve
     for (let n = 1; n <= 120; n++) for (const how of ['easy', 'hard']) {
       P.journeyDifficulty = how;
       showLevelIntro(n);
-      const rows = [...document.querySelectorAll('#intro-objs .intro-obj')].map(el => el.children[1].textContent + el.children[2].textContent);
+      const rows = [...document.querySelectorAll('#intro-objs .goal')].map(el => el.children[2].textContent + el.children[1].textContent);
+      rows.push(document.getElementById('intro-blocks') ? parseInt(document.getElementById('intro-blocks').textContent) : 0);
       startLevel(n, how); persist(); P.session = null; P.sessions = {};
       const blocks = grid.flat().filter(c => c === STONE_COLOR || c === GEM_BLOCK_COLOR).length;
-      const real = objectives.map(o => OBJ_META[o.kind].label + o.target);
-      if (blocks) real.push((level.patternCells ? 'Blocks already on the board' : 'Stone blocks on the board') + blocks);
+      const real = objectives.map(o => OBJ_META[o.kind].short + o.target);
+      real.push(blocks);
       if (rows.join() !== real.join()) wrong.push([n, how, rows.join(), real.join()]);
     }
     return wrong;

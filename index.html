@@ -521,11 +521,11 @@
     color:var(--text-dim); background:none; border:none; cursor:pointer; border-radius:10px; transition:color .25s; }
   .shx-tab.active { color:#20170e; }
 
-  .shx-subtabs { position:relative; display:none; grid-template-columns:repeat(3,1fr); margin:0 0 8px; padding:4px;
+  .shx-subtabs { position:relative; display:none; grid-template-columns:repeat(4,1fr); margin:0 0 8px; padding:4px;
     background:rgba(0,0,0,.22); border:1px solid var(--line); border-radius:12px; }
   .shx-subtabs.show { display:grid; animation:shxSubIn .3s cubic-bezier(.34,1.3,.64,1); }
   @keyframes shxSubIn { from { opacity:0; transform:translateY(-6px); } }
-  .shx-sub-ind { position:absolute; z-index:0; top:4px; left:4px; bottom:4px; width:calc((100% - 8px)/3);
+  .shx-sub-ind { position:absolute; z-index:0; top:4px; left:4px; bottom:4px; width:calc((100% - 8px)/4);
     border-radius:9px; background:rgba(255,255,255,.09); border:1px solid var(--line);
     transition:transform .3s cubic-bezier(.34,1.3,.64,1); }
   .shx-subtab { position:relative; z-index:1; padding:8px 4px; font:inherit; font-weight:700; font-size:11.5px;
@@ -766,237 +766,52 @@
     -webkit-overflow-scrolling: touch;
   }
   .map-path { position: relative; max-width: 460px; margin: 0 auto; width: 100%; }
-  .map-node {
-    position: absolute;
-    width: 56px; height: 56px; margin-left: -28px;
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 18px; font-weight: 700;
-    color: var(--text);
-    background: linear-gradient(180deg, var(--panel-hi), var(--panel));
-    border: 2px solid var(--line);
-    cursor: pointer;
-    transition: transform .12s ease;
-    z-index: 2;
-    /* depth: drop shadow off the artwork + inner top highlight */
-    box-shadow: 0 6px 16px -4px rgba(0,0,0,.7), inset 0 2px 3px rgba(255,255,255,.14);
-    text-shadow: 0 1px 3px rgba(0,0,0,.6);
-  }
-  .map-node:active { transform: scale(.94); }
-  .map-node.done {
-    background: linear-gradient(180deg, #2c4a3e, #1e3a2f);
-    border-color: var(--mint);
-  }
-  .map-node.current {
-    background: linear-gradient(180deg, #6a5030, #43331d);
-    border-color: var(--gold);
-    animation: nodepulse 2s ease-in-out infinite;
-  }
-  @keyframes nodepulse {
-    0%,100% { box-shadow: 0 6px 16px -4px rgba(0,0,0,.7), 0 0 0 5px rgba(224,169,96,.28), 0 0 26px rgba(224,169,96,.4); }
-    50%     { box-shadow: 0 6px 16px -4px rgba(0,0,0,.7), 0 0 0 9px rgba(224,169,96,.16), 0 0 40px rgba(224,169,96,.65); }
-  }
-  /* current node gets a soft rotating halo behind it for a "you are here" beacon */
-  .map-node.current::before {
-    content: ""; position: absolute; inset: -14px; border-radius: 50%;
-    background: conic-gradient(from 0deg, transparent, rgba(224,169,96,.45), transparent 55%);
-    z-index: -1; animation: nodehalo 4s linear infinite;
-  }
-  @keyframes nodehalo { to { transform: rotate(360deg); } }
-  .map-node.locked { opacity: .4; cursor: default; background: var(--panel); }
-  .map-node.hard { border-color: #f06d4e; }
-  .map-node.hard.locked { border-color: rgba(240,109,78,.5); }
-  .map-node.boss {
-    width: 68px; height: 68px; margin-left: -34px;
-    font-size: 21px;
-    border-color: #c45dff; border-width: 3px;
-  }
-  .map-node.boss.locked { border-color: rgba(196,93,255,.45); }
-  .map-node .node-type {
-    position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
-    font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
-    padding: 1px 7px; border-radius: 7px;
-    background: #f06d4e; color: #2a130d;
-  }
-  .map-node.boss .node-type { background: #c45dff; color: #23113a; }
-  /* Stars sit in their own dark pill so they read on ANY backdrop —
-     gradient zones or full-art map images alike. */
-  .map-stars {
-    position: absolute;
-    transform: translateX(-50%);
-    padding: 2px 9px;
-    text-align: center;
-    font-size: 12px; letter-spacing: 2px;
-    color: var(--gold);
-    background: rgba(10, 12, 20, .74);
-    border: 1px solid rgba(224, 169, 96, .45);
-    border-radius: 999px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
-    text-shadow: 0 1px 2px rgba(0, 0, 0, .9);
-    white-space: nowrap;
-    z-index: 2;
-    pointer-events: none;
-  }
-  .map-stars .off { color: rgba(255, 255, 255, .28); text-shadow: none; }
-  .map-dot {
-    position: absolute;
-    width: 7px; height: 7px; margin-left: -3.5px;
-    border-radius: 50%;
-    background: var(--line);
-    z-index: 1;
-  }
-  /* One authoritative route, drawn from the exact same coordinates as the
-     level nodes. This prevents artwork seams from breaking the journey and
-     guarantees every node is centred on the playable path. */
-  .map-route {
-    position: absolute; inset: 0;
-    width: 100%; height: 100%;
-    overflow: visible; pointer-events: none;
-    z-index: 1;
-  }
-  .map-route-shadow {
-    fill: none; stroke: rgba(8,10,17,.55); stroke-width: 9;
-    stroke-linecap: round; stroke-linejoin: round;
-  }
-  .map-route-line {
-    fill: none; stroke: rgba(245,190,94,.9); stroke-width: 3.5;
-    stroke-linecap: round; stroke-linejoin: round;
-    stroke-dasharray: 2 15;
-    filter: drop-shadow(0 0 5px rgba(242,170,65,.75));
-  }
-  .map-route-glow {
-    fill: none; stroke: rgba(255,225,155,.18); stroke-width: 8;
-    stroke-linecap: round; stroke-linejoin: round;
-  }
-  .map-dot { display: none; }
-  /* ambient motes: a few slow-drifting glints per world for life/depth */
-  .map-mote {
-    position: absolute; z-index: 1; pointer-events: none;
-    border-radius: 50%;
-    animation: motedrift var(--mdur, 14s) ease-in-out infinite alternate;
-    will-change: transform, opacity;
-  }
-  @keyframes motedrift {
-    0%   { transform: translate(0, 0) scale(1); opacity: var(--mo, .5); }
-    100% { transform: translate(var(--mdx, 10px), var(--mdy, -22px)) scale(1.25); opacity: 0; }
-  }
-  /* One continuous artwork per 50-level world, spanning its five bands.
-     cover = no stretching whatever the source aspect; the wash bands and
-     world gates paint on top. z-index below bands (bands are z0 but appended
-     later -> paint above), below route/nodes. */
-  .world-art {
-    position: absolute; left: 0; right: 0;
-    z-index: 0;
-    pointer-events: none;
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-  }
-  /* ---- zone backdrop layers (behind dots + nodes) ---- */
-  .map-zone {
-    position: absolute; left: 0; right: 0;
-    z-index: 0;
-    pointer-events: none;
-    overflow: hidden;
-  }
-  .map-zone::before,
-  .map-zone::after {
-    content: ""; position: absolute; pointer-events: none;
-    opacity: .16;
-  }
-  /* Large, low-contrast silhouettes give each 50-level world its own
-     identity while leaving the live level nodes completely readable. */
-  .map-zone.world-ember::before {
-    width: 54%; height: 34%; left: -15%; bottom: 7%;
-    background: linear-gradient(145deg, transparent 0 38%, #090d16 39% 73%, transparent 74%);
-    filter: drop-shadow(190px -35px 0 rgba(9,13,22,.78));
-  }
-  .map-zone.world-ember::after {
-    width: 120px; height: 210px; right: -26px; bottom: 12%;
-    border: 13px solid rgba(224,116,52,.12); border-radius: 55% 55% 12% 12%;
-    box-shadow: -335px -125px 0 -8px rgba(224,116,52,.08);
-  }
-  .map-zone.world-crystal::before {
-    width: 105px; height: 210px; left: -24px; bottom: 9%;
-    background: linear-gradient(145deg, rgba(112,229,255,.28), rgba(118,73,255,.07));
-    clip-path: polygon(50% 0,100% 69%,72% 100%,28% 100%,0 69%);
-    filter: drop-shadow(365px -95px 0 rgba(142,91,255,.16));
-  }
-  .map-zone.world-crystal::after {
-    inset: 0;
-    background: linear-gradient(118deg, transparent 20%, rgba(92,235,255,.06) 42%, transparent 58%);
-  }
-  .map-zone.world-clockwork::before {
-    width: 190px; height: 190px; right: -75px; bottom: 10%;
-    border: 18px dotted rgba(229,174,86,.13); border-radius: 50%;
-    box-shadow: -365px -130px 0 -38px rgba(229,174,86,.1);
-  }
-  .map-zone.world-clockwork::after {
-    width: 72%; height: 16%; left: -16%; bottom: 4%;
-    border-radius: 50%; background: rgba(210,232,244,.08);
-    filter: blur(18px); box-shadow: 260px -80px 0 rgba(210,232,244,.06);
-  }
-  /* WORLD GATE — a dissolve strip laid over every 50-level world join so
-     the two artworks (or gradient skies) melt into each other instead of
-     butting edges. Fixes the hard fades at 50/51 and 100/101. */
-  .world-gate {
-    position: absolute; left: 0; right: 0;
-    height: 130px;
-    z-index: 1;
-    pointer-events: none;
-    display: flex; align-items: center; justify-content: center;
-    filter: blur(1.5px);
-  }
-  .world-gate-line {
-    display: block;
-    width: 76%; height: 2px; border-radius: 2px;
-    opacity: .85;
-    filter: blur(.5px);
-  }
-  .zone-deco {
-    position: absolute;
-    border-radius: 50%;
-    z-index: 0;
-    pointer-events: none;
-  }
-  .zone-glow {
-    position: absolute;
-    margin-left: -80px;
-    border-radius: 50%;
-    z-index: 0;
-    pointer-events: none;
-  }
-  .zone-banner {
-    position: absolute; transform: translateX(-50%);
-    max-width: 44%;
-    overflow: hidden; text-overflow: ellipsis;
-    z-index: 1;
-    font-size: 10px; font-weight: 700;
-    letter-spacing: .18em; text-transform: uppercase;
-    padding: 4px 14px; border-radius: 999px;
-    border: 1px solid;
-    background: rgba(0,0,0,.32);
-    white-space: nowrap;
-    pointer-events: none;
-  }
+  
+  
+  
+  
+
+  
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   .map-sub { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
-  /* zone chest */
-  .map-chest {
-    position: absolute; z-index: 2; transform: translateX(-50%);
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    cursor: pointer;
-  }
-  .map-chest .box { font-size: 30px; filter: grayscale(.7) brightness(.75); }
-  .map-chest.ready .box { filter: none; animation: chestpulse 1.6s ease-in-out infinite; }
-  .map-chest.claimed .box { filter: grayscale(1) brightness(.5); }
-  .map-chest .lbl {
-    font-size: 9px; font-weight: 700; letter-spacing: .08em;
-    color: var(--text-dim);
-    background: rgba(0,0,0,.35);
-    padding: 1px 7px; border-radius: 7px;
-  }
-  .map-chest.ready .lbl { color: var(--gold); }
-  @keyframes chestpulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+  
+  
+  
+  
+  
+  
+
   /* big-clear screen flash + all-clear board glow */
   .board-wrap.allclear .board { animation: allclearglow .8s ease; }
   @keyframes allclearglow {
@@ -1116,16 +931,9 @@
   .level-badge.boss { color: #c45dff; border-color: #c45dff; }
   .level-badge.tutorial { color: var(--mint); border-color: var(--mint); }
   .intro-obj-list { margin: 14px 0; display: flex; flex-direction: column; gap: 9px; }
-  .intro-obj {
-    display: flex; align-items: center; gap: 10px;
-    font-size: 14px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 11px;
-    padding: 10px 13px;
-  }
-  .intro-obj .pip { width: 12px; height: 12px; border-radius: 4px; flex: none; }
-  .intro-obj .count { margin-left: auto; font-weight: 600; }
+  
+  
+  
   .intro-tip {
     font-size: 13px; line-height: 1.5;
     color: var(--mint);
@@ -1337,15 +1145,6 @@
   /* LEVEL-COMPLETE WAVE — surviving blocks pulse gold outward from the
      board center, then settle back (they never disappear — the board
      stays intact behind the results modal). */
-  .cell.win-pop {
-    animation: winpop .55s cubic-bezier(.34, 1.56, .64, 1) both;
-  }
-  @keyframes winpop {
-    0%   { transform: scale(1) rotate(0); }
-    40%  { transform: scale(1.12) rotate(4deg); }
-    100% { transform: scale(1) rotate(0); }
-  }
-
   /* multi-line clears rattle the whole board */
   .board-wrap.shake { animation: boardshake .3s ease; }
   @keyframes boardshake {
@@ -1456,7 +1255,7 @@
   .map-screen {
     background: linear-gradient(180deg, rgba(15, 23, 42, .5), rgba(15, 23, 42, .72));
   }
-  .map-zone { opacity: 1; }
+  
   /* The map wash is translucent so the ORBS glow through — but the game
      screen sits behind it in the DOM and was ghosting through too. While
      the map is open, hide everything except the map itself, modals, fx
@@ -1477,50 +1276,50 @@
 .difficulty-options button { flex:1; min-height:46px; padding:10px 8px; }
 .difficulty-options button:disabled { opacity:.65; cursor:default; }
 .difficulty-note { color:var(--text-dim); font-size:14px; line-height:1.45; margin:8px 0 14px; }
-.hard-complete-badge { position:absolute; right:-7px; top:-7px; border:2px solid #ffe194; border-radius:50%; background:#56360f; color:#ffe194; width:24px; height:24px; font-size:13px; display:grid; place-items:center; }
-.map-node .node-type { white-space:nowrap; }
+
+
 </style>
 <style id="map-polish">
   .map-path { overflow:hidden; background:#101a29; }
-  .world-gate { display:none; }
+  
   .map-scroll { min-height:0; width:100%; mask-image:linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 32px), transparent); -webkit-mask-image:linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 32px), transparent); }
   .map-top { padding-bottom:12px; background:linear-gradient(to bottom,rgba(12,20,34,.92),rgba(12,20,34,.5),transparent); }
   .map-bottom { gap:8px; padding-top:12px; background:linear-gradient(to top,rgba(12,20,34,.96),rgba(12,20,34,.65),transparent); }
   .map-bottom .iconbtn { min-height:44px; border-radius:14px; background:rgba(29,44,62,.78); border-color:rgba(181,205,230,.13); box-shadow:inset 0 1px 0 rgba(255,255,255,.04); }
   .modal { border-radius:22px; border-color:rgba(181,205,230,.17); box-shadow:0 20px 60px rgba(0,0,0,.38); }
   .modal-btn { min-height:44px; border-radius:12px; }
-  .zone-banner { border-color:rgba(181,205,230,.13); background:rgba(15,25,40,.65); box-shadow:0 6px 22px rgba(0,0,0,.16); }
-  .zone-deco { opacity:.38; }
-  .map-node.locked { opacity:.65; }
+  
+  
+  
   .difficulty-options { padding:4px; border:1px solid rgba(181,205,230,.12); border-radius:16px; background:rgba(0,0,0,.15); }
   @media(max-width:360px) { .map-top { padding-left:12px; padding-right:12px; } .map-bottom { padding-left:10px; padding-right:10px; } }
 </style>
 <style id="minimalist-style">
   body.minimalist { --panel:#ffffff; --panel-hi:#e5e5e5; --bg:#f5f5f5; --bg-2:#eeeeee; --line:#b8b8b8; --text:#171717; --text-dim:#595959; --mint:#333333; --gold:#252525; background:#f5f5f5 !important; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
-  .minimalist .ambient, .minimalist .world-art, .minimalist .map-zone, .minimalist .zone-deco, .minimalist .zone-glow, .minimalist .world-gate { display:none; }
+  .minimalist .ambient { display:none; }
   .minimalist .map-screen { background:#f5f5f5; }
   .minimalist .map-path { background:linear-gradient(180deg,#e9e9e9,#f5f5f5); }
   .minimalist .map-screen::before { background:none; }
-  .minimalist .modal, .minimalist .map-bottom .iconbtn, .minimalist .zone-banner { background:#ffffff; border:1px solid #b8b8b8; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .minimalist .modal, .minimalist .map-bottom .iconbtn { background:#ffffff; border:1px solid #b8b8b8; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
   .minimalist .modal { border-radius:18px; }
   .minimalist .modal-btn, .minimalist .iconbtn { box-shadow:none; text-shadow:none; }
-  .minimalist .map-node { background:#e5e5e5; box-shadow:none; text-shadow:none; }
-  .minimalist .map-node.done { background:#d0d0d0; }
-  .minimalist .map-node.current { background:#252525; border-color:var(--gold); }
-  .minimalist .map-node::before { display:none; }
+  
+  
+  
+  
   .minimalist .board { background:#eeeeee; border-color:#b8b8b8; box-shadow:none; }
   .minimalist .cell { box-shadow:none; border-radius:5px; }
   .minimalist .cell:not(.filled):not(.stone):not(.ice):not(.gem):not(.crate) { background-color:#dddddd; }
   .minimalist .cell.filled { box-shadow:none; }
-  .minimalist .shard, .minimalist .zone-deco { display:none; }
-  .minimalist .map-node, .minimalist .zone-banner { animation:none !important; }
+  .minimalist .shard { display:none; }
+  
   .minimalist .map-top .title { text-shadow:none; }
 
   /* Desaturate individual surfaces, not the body: fixed overlays keep their viewport positioning. */
   .minimalist > * { filter:grayscale(1); }
   .minimalist .map-top, .minimalist .map-bottom { background:rgba(245,245,245,.96); }
-  .minimalist .map-node.current { color:#fff; border:2px solid #111; }
-  .minimalist .map-node.locked { color:#666; background:#ededed; border-color:#ccc; }
+  
+  
   .minimalist .modal-btn.primary { background:#222; color:#fff; border-color:#222; }
   .minimalist .modal-btn.secondary, .minimalist .iconbtn { background:#fff; color:#222; border-color:#bbb; }
   .minimalist .toggle { background:#d0d0d0; border-color:#aaa; }
@@ -1529,7 +1328,7 @@
   .minimalist .piece-cell.on, .minimalist .cell.filled { background-color:#555 !important; }
   .minimalist .cell.ghost::after { background:#333; outline:2px solid #111; outline-offset:-2px; }
   .minimalist .cell.ghost-bad::after { background:repeating-linear-gradient(45deg,#111 0 3px,transparent 3px 7px); outline:2px dashed #111; outline-offset:-2px; opacity:.65; }
-  .minimalist .hard-complete-badge { background:#222; color:#fff; border-color:#fff; }
+  
   .minimalist .difficulty-options { background:#eee; border-color:#ccc; }
   .minimalist input { accent-color:#222; }
   .minimalist button:focus-visible, .minimalist input:focus-visible { outline-color:#111; }
@@ -1543,13 +1342,13 @@
   body.minimalist .tray-slot, body.minimalist .hold, body.minimalist .hold-well, body.minimalist .tray { background:var(--mono-surface); border-color:var(--line); box-shadow:none; }
   body.minimalist-dark .map-screen, body.minimalist-dark .map-top, body.minimalist-dark .map-bottom { background:#101010; }
   body.minimalist-dark .map-path { background:linear-gradient(#202020,#101010); }
-  body.minimalist-dark .modal, body.minimalist-dark .zone-banner, body.minimalist-dark .map-bottom .iconbtn { background:#171717; border-color:#555; color:#eee; }
+  body.minimalist-dark .modal, body.minimalist-dark .map-bottom .iconbtn { background:#171717; border-color:#555; color:#eee; }
   body.minimalist-dark .board { background:#202020; border-color:#555; }
   body.minimalist-dark .cell:not(.filled):not(.stone):not(.ice):not(.gem):not(.crate) { background-color:#333; }
-  body.minimalist-dark .map-node { background:#333; color:#eee; }
-  body.minimalist-dark .map-node.done { background:#555; }
-  body.minimalist-dark .map-node.current { background:#eee; color:#111; border-color:#fff; }
-  body.minimalist-dark .map-node.locked { background:#222; color:#aaa; border-color:#555; }
+  
+  
+  
+  
   body.minimalist-dark .modal-btn.secondary, body.minimalist-dark .iconbtn { background:#222; color:#eee; border-color:#555; }
   body.minimalist-dark .modal-btn.primary { background:#eee; color:#111; border-color:#eee; }
   body.minimalist-dark .difficulty-options { background:#222; border-color:#555; }
@@ -1621,34 +1420,34 @@
   body .map-screen .map-path { background-color:var(--map-bg); }
   body.minimalist .map-screen .map-path { background:linear-gradient(180deg,#ececec,#f5f5f5) !important; }
   body.minimalist-dark .map-screen .map-path { background:linear-gradient(180deg,#191919,#111) !important; }
-  body .map-screen .map-route-shadow,.map-screen .map-route-glow { display:none; }
-  body .map-screen .map-route-line { stroke:var(--map-route); stroke-width:1.5; stroke-dasharray:none; vector-effect:non-scaling-stroke; filter:none; }
-  body .map-screen .map-node { padding:0; font-family:inherit; font-size:18px; font-weight:500; background:var(--map-surface); color:var(--map-text); border:1px solid var(--map-border); box-shadow:0 3px 8px #00000012; text-shadow:none; animation:none; transition:transform .15s ease,border-color .15s ease; }
-  body .map-screen .map-node::before { display:none; }
-  body .map-screen .map-node.done { background:var(--map-surface); border-color:var(--map-muted); }
-  body .map-screen .map-node.current { background:var(--map-accent); color:var(--map-bg); border-color:var(--map-accent); box-shadow:0 0 0 5px var(--map-bg),0 0 0 6px var(--map-border); }
-  body .map-screen .map-node.locked { opacity:1; background:var(--map-bg); color:var(--map-muted); border-color:var(--map-border); }
-  body .map-screen .map-node.boss { border-width:2px; border-radius:22px; }
-  body .map-screen .map-node .node-type { background:var(--map-surface); color:var(--map-muted); border:1px solid var(--map-border); font-size:8px; letter-spacing:.07em; padding:2px 6px; top:-12px; }
-  .node-next { position:absolute; top:calc(100% + 13px); font-size:9px; letter-spacing:.15em; color:var(--map-accent); }
-  body .map-screen .map-stars { background:var(--map-bg); color:var(--map-accent); border:0; padding:2px 5px; box-shadow:none; text-shadow:none; font-size:10px; }
-  body .map-screen .map-stars .off { color:var(--map-border); }
-  body .map-screen .zone-banner { left:16px; transform:none; max-width:29%; border-radius:0; overflow:visible; white-space:normal; background:none; border:0; box-shadow:none; padding:0; text-align:left; letter-spacing:0; text-transform:none; line-height:1.35; }
-  .zone-banner .region-index { display:block; color:var(--map-muted); font-size:8px; font-weight:500; letter-spacing:.16em; margin-bottom:5px; }
-  .zone-banner strong { display:block; color:var(--map-text); font-size:12px; font-weight:500; }
-  .zone-banner .region-range { display:block; color:var(--map-muted); font-size:10px; font-weight:400; margin-top:4px; }
-  body .map-screen .map-chest { background:var(--map-bg); border:1px solid var(--map-border); border-radius:12px; color:var(--map-muted); min-width:52px; padding:7px 8px; font:inherit; min-height:50px; }
-  body .map-screen .map-chest .box { font-size:22px; filter:none; line-height:1; }
-  body .map-screen .map-chest .lbl { background:none; color:inherit; padding:0; font-size:9px; }
-  body .map-screen .map-chest.ready { color:var(--map-accent); border-color:var(--map-accent); }
-  body .map-screen .map-chest.ready .box { animation:none; }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   body .map-screen .invite-banner { margin:4px auto 0; padding:8px 12px; min-height:36px; width:auto; max-width:calc(100% - 32px); border:0; background:none; box-shadow:none; color:var(--map-muted); font-size:11px; }
   body .map-screen .map-bottom { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; background:var(--map-bg); padding:10px 16px max(16px,env(safe-area-inset-bottom)); backdrop-filter:none; -webkit-backdrop-filter:none; }
   body .map-screen .map-bottom .iconbtn { max-width:none; width:100%; min-height:42px; padding:9px 4px; background:var(--map-surface); border:1px solid var(--map-border); border-radius:11px; color:var(--map-text); box-shadow:none; font-size:11px; backdrop-filter:none; -webkit-backdrop-filter:none; }
   body .map-screen #map-daily,.map-screen #map-gauntlet,.map-screen #map-relax { grid-row:1; }
   body .map-screen #map-settings { grid-column:4; grid-row:1; }
   body .map-screen #map-shop,.map-screen #map-stats,.map-screen #map-ranks { background:none; border-color:transparent; }
-  body .map-screen .hard-complete-badge { background:var(--map-surface); color:var(--map-text); border-color:var(--map-border); }
+  
   @media(min-width:600px) { .map-screen .map-top,.map-screen .map-bottom { padding-left:max(22px,calc((100vw - 460px)/2)); padding-right:max(22px,calc((100vw - 460px)/2)); } }
 
   body .map-screen .map-scroll { scrollbar-width:none; }
@@ -1665,7 +1464,7 @@
   .shx-tab-ind { display:none; }
   .shx-tab { min-width:0; border-radius:10px; font-size:clamp(11px,3.2vw,14px); padding:10px 4px; }
   .shx-tab.active { background:var(--gold); color:#20170e; }
-  .shx-subtabs { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .shx-subtabs { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .shx-subtab { min-width:0; font-size:clamp(10px,2.8vw,11.5px); overflow-wrap:anywhere; }
   .shx-card { height:auto; min-height:338px; min-width:0; flex-shrink:0; }
   .shx-icon { flex-shrink:0; }
@@ -1742,7 +1541,7 @@ body .map-screen .map-bottom { grid-template-columns:repeat(12,minmax(0,1fr)); g
 body .map-screen #map-daily, body .map-screen #map-gauntlet, body .map-screen #map-relax { grid-row:1; grid-column:span 4; min-height:46px; }
 body .map-screen #map-shop, body .map-screen #map-stats, body .map-screen #map-ranks, body .map-screen #map-settings { grid-row:2; grid-column:span 3; background:transparent; border-color:transparent; min-height:44px; }
 body .map-screen .map-bottom .iconbtn { border-radius:12px; font-size:12px; font-weight:500; }
-body .map-screen .map-node.locked { border-color:color-mix(in srgb,var(--map-border) 65%,transparent); }
+
 body .map-screen .map-top .coins { border:0; font-variant-numeric:tabular-nums; }
 @media(max-width:380px) { body .modal { padding:16px; border-radius:20px; } body #shop-modal { padding:14px; } .set-row { gap:10px; } .set-name { font-size:14px; } }
 @media(prefers-reduced-motion:reduce) { .modal, .shx-animate .shx-card { animation:none; } }
@@ -1865,10 +1664,10 @@ body .map-top .title { font-size:27px;letter-spacing:-.04em; }
 body .map-screen .map-bottom { grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;border-top:1px solid var(--line); }
 body .map-screen .map-bottom .iconbtn { grid-column:auto!important;min-height:40px;padding:8px 3px;font-size:11px;border:0;background:transparent; }
 body .map-screen .invite-banner { min-height:34px;font-size:10px;padding:7px;background:transparent;border:0;color:var(--text-dim); }
-body.minimalist .map-node { background:var(--panel);color:var(--text);border-color:var(--line); }
-body.minimalist .map-node.done { background:var(--bg-2); }
-body.minimalist .map-node.current { background:var(--text);color:var(--bg);border-color:var(--text); }
-body.minimalist .map-node.locked { background:var(--bg);color:var(--text-dim);border-color:var(--line); }
+
+
+
+
 body.minimalist .end-stars span { text-shadow:none; }
 body .product-dialog { color:var(--text);border-color:var(--line); }
 @media(max-height:720px) { .journey-action{padding:8px 12px;margin-bottom:6px} body .map-top .title{font-size:23px} body .map-screen .map-top{padding-top:max(12px,env(safe-area-inset-top))} }
@@ -2051,17 +1850,86 @@ body .modal-head h2{font-size:24px;font-weight:700;letter-spacing:-.03em}
 body .modal-head .close{width:40px;height:40px;border-radius:50%;background:var(--card);font-size:22px;transition:rotate .25s,scale .15s}
 body .modal-head .close:active{rotate:90deg;scale:.9}
 @media(max-width:599px){
-body :is(#shop-scrim,#settings-scrim,#summary-scrim,#ranks-scrim,#missions-scrim,#invite-scrim){padding:0;align-items:flex-end}
-body :is(#shop-scrim,#settings-scrim,#summary-scrim,#ranks-scrim,#missions-scrim,#invite-scrim) .modal{max-width:none;width:100%;border-width:1px 0 0;border-radius:28px 28px 0 0;padding-bottom:max(22px,env(safe-area-inset-bottom));max-height:calc(100dvh - 34px - env(safe-area-inset-top))}
-body :is(#shop-scrim,#settings-scrim,#summary-scrim,#ranks-scrim,#missions-scrim,#invite-scrim):not(.open) .modal{translate:0 100%;scale:1;opacity:1;transition:translate .2s ease-in}
-body :is(#shop-scrim,#settings-scrim,#summary-scrim,#ranks-scrim,#missions-scrim,#invite-scrim).open .modal{transition:translate .42s cubic-bezier(.2,1,.3,1)}
-body :is(#shop-scrim,#settings-scrim,#summary-scrim,#ranks-scrim,#missions-scrim,#invite-scrim) .modal-head{padding-top:26px}
-body :is(#shop-scrim,#settings-scrim,#summary-scrim,#ranks-scrim,#missions-scrim,#invite-scrim) .modal-head::before{content:"";position:absolute;top:10px;left:calc(50% - 20px);width:40px;height:4px;border-radius:2px;background:var(--text-dim);opacity:.45}
-@starting-style{body :is(#shop-scrim,#settings-scrim,#summary-scrim,#ranks-scrim,#missions-scrim,#invite-scrim).open .modal{translate:0 100%;scale:1;opacity:1}}
+body :is(#shop-scrim,#settings-scrim,#summary-scrim,#ranks-scrim,#missions-scrim,#invite-scrim,#finish-scrim,#intro-scrim:has(.lvl)){padding:0;align-items:flex-end}
+body :is(#shop-scrim,#settings-scrim,#summary-scrim,#ranks-scrim,#missions-scrim,#invite-scrim,#finish-scrim,#intro-scrim:has(.lvl)) .modal{max-width:none;width:100%;border-width:1px 0 0;border-radius:28px 28px 0 0;padding-bottom:max(22px,env(safe-area-inset-bottom));max-height:calc(100dvh - 34px - env(safe-area-inset-top))}
+body :is(#shop-scrim,#settings-scrim,#summary-scrim,#ranks-scrim,#missions-scrim,#invite-scrim,#finish-scrim,#intro-scrim:has(.lvl)):not(.open) .modal{translate:0 100%;scale:1;opacity:1;transition:translate .2s ease-in}
+body :is(#shop-scrim,#settings-scrim,#summary-scrim,#ranks-scrim,#missions-scrim,#invite-scrim,#finish-scrim,#intro-scrim:has(.lvl)).open .modal{transition:translate .42s cubic-bezier(.2,1,.3,1)}
+body :is(#shop-scrim,#settings-scrim,#summary-scrim,#ranks-scrim,#missions-scrim,#invite-scrim,#finish-scrim,#intro-scrim:has(.lvl)) .modal-head{padding-top:26px}
+body :is(#shop-scrim,#settings-scrim,#summary-scrim,#ranks-scrim,#missions-scrim,#invite-scrim,#finish-scrim,#intro-scrim:has(.lvl)) .modal-head::before{content:"";position:absolute;top:10px;left:calc(50% - 20px);width:40px;height:4px;border-radius:2px;background:var(--text-dim);opacity:.45}
+@starting-style{body :is(#shop-scrim,#settings-scrim,#summary-scrim,#ranks-scrim,#missions-scrim,#invite-scrim,#finish-scrim,#intro-scrim:has(.lvl)).open .modal{translate:0 100%;scale:1;opacity:1}}
 body #shop-modal{height:calc(100dvh - 90px)}
 }
 body #shop-modal{padding:0 16px 20px!important}body #shop-modal .modal-head{margin:0 -16px 8px;padding-left:20px;padding-right:16px}
 .shx-grid .shx-coin-dot{background:#8a5a00;box-shadow:none}
+/* =====================================================================
+   EXPLORE THE MAP — a staircase of cubes (renderMap), and the card of a level
+   ===================================================================== */
+.map-path{position:relative;overflow:hidden;contain:paint}body.focus-ui.map-expanded .map-path{max-width:none}
+.stair-zone{position:absolute;inset-inline:0;background:var(--sky);pointer-events:none}
+.stair-scene{position:absolute;left:0;bottom:0;width:100%;height:300px;opacity:.5}
+.stair-sign{position:absolute;left:max(16px,calc(50% - 176px));max-width:128px;color:#fff;pointer-events:none;line-height:1.25}
+.stair-sign.right{left:auto;right:max(16px,calc(50% - 176px));text-align:right}
+.stair-sign strong{display:block;font-size:18px;font-weight:800;letter-spacing:-.01em}.stair-sign span{font-size:13px;opacity:.85}
+.map-node{position:absolute;left:calc(50% - 44px + var(--at)*46px);width:88px;height:68px;padding:0;border:0;background:none;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;--top:color-mix(in srgb,var(--cube) 58%,#fff);--left:color-mix(in srgb,var(--cube) 88%,#1a1040);--right:color-mix(in srgb,var(--cube) 62%,#1a1040);--ink:#1a1030}
+.map-node.locked{--top:#434e7c;--left:#313a63;--right:#262d50;--ink:#aab5dc;cursor:default}
+.map-node.current{--pillar:none;--top:#fff;--left:#d9dcec;--right:#a9afcb}
+.map-node:focus-visible{outline-offset:-4px;border-radius:20px}
+.map-node:active .cube{translate:0 5px}
+.cube{position:absolute;inset:0;display:block}.cube>svg:first-child{position:absolute;left:0;top:0;width:88px;height:96px;overflow:visible;pointer-events:none}
+.cube-pillar{fill:var(--pillar,rgba(8,8,24,.34))}.cube-pillar~path{stroke:var(--edge,none);stroke-width:1.200;stroke-linejoin:round}.cube-t{fill:var(--top)}.cube-l{fill:var(--left)}.cube-r{fill:var(--right)}
+.cube b{position:absolute;inset:0 0 auto;line-height:48px;text-align:center;font-size:21px;font-weight:800;color:var(--ink)}
+.map-node.current b{font-size:25px}.map-node.current .cube{animation:cube-hop 1.3s ease-in-out infinite}@keyframes cube-hop{50%{transform:translateY(-9px)}}
+.cube-stars{position:absolute;left:3px;top:47px;width:40px;text-align:center;font-size:13px;line-height:1;letter-spacing:-.5px;color:#fff;transform:skewY(28.600deg)}.cube-stars i{font-style:normal;opacity:.28}
+.cube-mark{position:absolute;right:10px;top:49px;width:23px;height:23px;fill:var(--mark);transform:skewY(-28.600deg)}.map-node.boss{--mark:#ffe08a}.map-node.hard{--mark:#ffc2ae}.map-node.current{--mark:#5a4a9c}
+.cube-hard{position:absolute;left:4px;top:-4px;width:22px;height:22px;border-radius:50%;background:#ff756f;color:#3d0b07;font-size:13px;font-weight:800;line-height:22px;text-align:center}.map-node.falls .cube-hard{left:auto;right:4px}
+.map-chest{position:absolute;z-index:1;left:max(12px,calc(50% - 172px));width:84px;padding:0;border:0;background:none;color:#fff;font-family:inherit;font-size:13px;font-weight:700;line-height:1.2;cursor:pointer}.map-chest.right{left:auto;right:max(12px,calc(50% - 172px))}
+.map-chest svg{display:block;width:64px;height:56px;margin:0 auto 4px}.map-chest .lid{fill:#eda958}.map-chest .box{fill:#b96a28}.map-chest .band{fill:none;stroke:#ffd166;stroke-width:5}.map-chest .lock{fill:#ffd166}.map-chest circle{fill:#7a4312}
+.map-chest.claimed{opacity:.55;cursor:default}.map-chest.ready span{display:block;padding:4px 0;border-radius:12px;background:#ffd166;color:#3b2a00}
+#map-now{display:none}
+/* full screen, with only the way back, the coins and the next level on top */
+body.focus-ui.on-map.map-expanded .map-screen :is(.journey-action,.map-bottom,.invite-banner){display:none}
+body.focus-ui.on-map.map-expanded .map-screen .map-scroll{-webkit-mask-image:none;mask-image:none}
+body.focus-ui.on-map.map-expanded .map-screen .map-top{position:absolute;inset:0 0 auto;padding:max(14px,env(safe-area-inset-top)) 14px 0;margin:0;pointer-events:none;background:none}
+body.focus-ui.on-map.map-expanded #focus-map-toggle{position:absolute;z-index:6;left:14px;top:max(14px,env(safe-area-inset-top));margin:0;min-height:44px;padding:0 18px 0 34px;border-radius:22px;background:#0c1022d9;color:#fff;font-size:15px;font-weight:700}
+body.map-expanded #focus-map-toggle::before{content:"";position:absolute;left:18px;top:50%;width:9px;height:9px;border:solid currentColor;border-width:0 0 2.500px 2.500px;transform:translateY(-50%) rotate(45deg)}
+body.focus-ui.on-map.map-expanded .map-screen .map-top .coins{min-height:44px;border-radius:22px;padding:0 16px;background:#0c1022d9;color:#fff}
+body.focus-ui.on-map.map-expanded #map-now{display:block;position:absolute;z-index:6;left:50%;translate:-50% 0;bottom:max(18px,env(safe-area-inset-bottom),var(--navigation-bottom,0px));flex:none;min-height:54px;padding:0 30px;border-radius:27px;font-size:17px;font-weight:700;white-space:nowrap}
+body:not(.minimalist) #map-now{box-shadow:0 5px 0 #1f9c8b,0 10px 24px #0006}
+body.minimalist.focus-ui.on-map.map-expanded :is(#focus-map-toggle,.map-screen .map-top .coins){background:var(--bg-2);color:var(--text);border:1px solid var(--line)}
+body.minimalist .stair-zone{background:none;border-top:1px solid var(--line)}body.minimalist .stair-scene{color:var(--text)!important;opacity:.07}
+body.minimalist :is(.stair-sign,.map-chest){color:var(--text)}
+body.minimalist .map-node{--pillar:none;--edge:var(--text);--top:#fff;--left:#dcdcda;--right:#c4c4c1;--ink:#222}body.minimalist .map-node.locked{--top:#ececea;--left:#e0e0dd;--right:#d6d6d3;--ink:#777}body.minimalist .map-node.current{--top:#222;--left:#3a3a3a;--right:#111;--ink:#fff}
+body.minimalist-dark .map-node{--top:#555;--left:#3b3b3b;--right:#2e2e2e;--ink:#fff}body.minimalist-dark .map-node.locked{--top:#2c2c2c;--left:#242424;--right:#1e1e1e;--ink:#aaa}body.minimalist-dark .map-node.current{--top:#f2f2f2;--left:#cfcfcf;--right:#a9a9a9;--ink:#111}
+body.minimalist .cube-stars{color:var(--text)}body.minimalist-dark .cube-stars{color:#fff}body.minimalist .map-node{--mark:var(--text)}body.minimalist .cube-hard{background:var(--text);color:var(--bg)}
+body.minimalist .map-chest :is(.lid,.box,.lock){fill:var(--bg-2);stroke:var(--text);stroke-width:2}body.minimalist .map-chest .band{stroke:var(--text);stroke-width:2}body.minimalist .map-chest circle{fill:var(--text)}body.minimalist .map-chest.ready span{background:var(--text);color:var(--bg)}
+@media(prefers-reduced-motion:reduce){.map-node.current .cube{animation:none}}
+
+#intro-head-art,#intro-zone:empty,#intro-moves:empty{display:none}#intro-zone{margin:2px 0 0;font-size:14px}
+body #intro-scrim .lvl .modal-head{min-height:112px;align-items:flex-start;overflow:hidden;margin-bottom:0;border-radius:28px 28px 0 0;background:var(--sky);color:#fff}
+.lvl #intro-head-art{display:block;position:absolute;inset:0;pointer-events:none}.lvl #intro-head-art .stair-scene{height:150px;opacity:.65}
+.lvl .modal-head>:not(#intro-head-art){position:relative}body .lvl .modal-head h2{font-size:29px;font-weight:800}body .lvl .modal-head .close{background:#0c1022b8;color:#fff}
+.lvl .level-badge{background:#0c1022b8;border:0;font-size:12px;letter-spacing:0;text-transform:none;border-radius:10px;padding:5px 10px}
+.lvl #intro-moves{margin:14px 0 0;text-align:center;font-weight:600}.lvl .intro-tip{margin:14px 0 0;text-align:center}
+.lvl .intro-obj-list{flex-direction:row;justify-content:center;gap:4px;margin:18px 0 4px}
+.goal{flex:1 1 0;max-width:92px;min-width:0;text-align:center;line-height:1.2}.goal i{display:block;width:46px;height:46px;margin:0 auto 5px;background:center/100% no-repeat}.goal b{display:block;font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}.goal span{font-size:13px;color:var(--text-dim)}
+#intro-scrim .lvl .difficulty-options{gap:0;padding:4px;border:0;border-radius:18px;background:#111735;margin:14px 0 0}
+#intro-scrim .lvl .difficulty-options .modal-btn{display:block;min-height:56px;border:0;border-radius:14px;background:none;color:var(--text-dim);font-size:16px;font-weight:700;line-height:1.25}.lvl .difficulty-options small{display:block;font-size:13px;font-weight:500}
+#intro-scrim .lvl .difficulty-options .modal-btn[aria-pressed=true]{background:var(--zone);color:#1a1030;opacity:1}
+.lvl .difficulty-note{text-align:center;margin:12px 0 0}.lvl .difficulty-note b{color:#ffd166}.lvl .difficulty-note span{display:block;font-size:13px}
+.lvl #difficulty-picker>.modal-btn{width:100%;margin-top:12px}
+body #intro-scrim .lvl .modal-btn-row .modal-btn{min-height:58px;border-radius:29px;font-size:18px;font-weight:700}
+body:not(.minimalist) #intro-scrim .lvl .modal-btn-row .primary{margin-bottom:5px;box-shadow:0 5px 0 #1f9c8b}
+body.minimalist #intro-scrim .lvl .modal-head{background:none;color:var(--text);min-height:0}body.minimalist .lvl #intro-head-art{display:none}body.minimalist .lvl .modal-head .close{background:var(--card);color:var(--text)}body.minimalist #intro-scrim .lvl .difficulty-options{background:var(--card)}body.minimalist #intro-scrim .lvl .difficulty-options .modal-btn[aria-pressed=true]{background:var(--text);color:var(--sheet)}body.minimalist .lvl .difficulty-note b{color:var(--text)}body.minimalist .lvl .level-badge{background:var(--card);color:var(--text)}
+/* the battle window lists its rules */
+.intro-obj{display:flex;align-items:center;gap:10px;padding:10px 13px;border:1px solid var(--line);border-radius:11px;background:var(--panel);font-size:14px}
+#finish-stage{display:block;width:100%;height:min(300px,36dvh);border-radius:18px;background:#141a35}body.minimalist #finish-stage{background:var(--card)}
+#finish-about{margin:10px 0 12px;text-align:center;font-size:14px;line-height:1.35;color:var(--text-dim)}
+#finish-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.finish-pick{min-height:44px;padding:6px 10px;border:2px solid var(--card-line);border-radius:14px;background:var(--card);color:var(--text);font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.finish-pick[aria-pressed=true]{border-color:#35d5bf;background:color-mix(in srgb,#35d5bf 22%,var(--card))}body.minimalist .finish-pick[aria-pressed=true]{border-color:var(--text);background:var(--card)}
+.finish-pick:last-child:nth-child(odd){grid-column:1/-1}
+body #finish-go{position:sticky;bottom:0;box-shadow:0 0 0 8px var(--sheet);width:100%;min-height:54px;margin-top:14px;border-radius:27px;font-size:17px;font-weight:700}#finish-go .shx-coin-dot{display:inline-block;margin:0 3px;vertical-align:-1px}#finish-go:disabled{opacity:.55}
+body .shx-grid .shx-art-win{background:#141a35}body.minimalist .shx-grid .shx-art-win{background:var(--card)}
 @keyframes risein{from{opacity:0;translate:0 16px}}
 body .modal-btn{border-radius:14px;transition:scale .14s,filter .14s}
 body :is(.modal-btn,.shx-btn,.iconbtn,.rk-tab,.track,.set-link,.shx-tab,.shx-subtab):active{scale:.96}
@@ -2125,7 +1993,7 @@ body.minimalist :is(.shx-tab.active,.shx-sub-ind){background:var(--text);border-
 body:not(.minimalist) :is(.shx-tabs,.shx-subtabs,.rk-tabs){background:#10162f;border:1px solid var(--card-line)}
 body :is(.shx-subtab,.shx-tab){min-height:52px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:clamp(12px,3.5vw,14.5px);font-weight:700}
 body:not(.minimalist) :is(.shx-subtab,.shx-tab,.rk-tab):not(.active,.on){color:#c3cbea}
-body .shx-subtab{flex-direction:column;gap:5px;min-height:62px;font-size:13px;overflow-wrap:normal}
+body .shx-subtab{flex-direction:column;gap:5px;min-height:62px;padding-inline:0;font-size:clamp(10.5px,3.1vw,13px);overflow-wrap:normal}
 body :is(.shx-subtab,.shx-tab) .icon{flex:none;width:22px;height:22px}
 body:not(.minimalist) .shx-subtab:not(.active) .icon{color:#5ca9ff}body:not(.minimalist) .shx-subtab[data-sub=bg]:not(.active) .icon{color:#35d5bf}body:not(.minimalist) .shx-subtab[data-sub=orbs]:not(.active) .icon{color:#ff8a5c}body:not(.minimalist) .shx-tab[data-cat=store]:not(.active) .icon{color:#ffd166}
 body:not(.minimalist) .shx-subtab.active{color:#fff}
@@ -2196,7 +2064,7 @@ body:not(.minimalist) .board{background:rgba(6,10,26,.38);border-radius:12px;box
 body:not(.minimalist) .cell:not(.filled){box-shadow:inset 0 1px 2px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.05)}
 body:not(.minimalist) .map-screen{--map-bg:#141b33;--map-surface:#243056;--map-text:#fff;--map-muted:#aebbe0;--map-border:#43528a;--map-route:#5a6bab;--map-accent:#ffd166}
 body:not(.minimalist) .map-screen .map-path{background:none!important}
-body:not(.minimalist) .map-screen .map-node.done{background:#1f8f80;border-color:#35d5bf}
+
 body #account-dialog .modal-btn-row{margin-top:12px}
 @keyframes coach{0%{transform:scale(1.25);opacity:0}18%{transform:none;opacity:1}70%{transform:translateY(var(--dy));opacity:1}90%,100%{transform:translateY(var(--dy)) scale(1.25);opacity:0}}
 /* COLOURFUL LOOK — the default. Blocks carry the colour; the page stays calm. */
@@ -2269,7 +2137,7 @@ body:not(.minimalist) #end-scrim #end-buttons .modal-btn.primary:active{transfor
 
 /* goal icons are small copies of the blocks themselves */
 body :is(.obj-chip,.obj-row,.intro-obj,.objective) .pip{width:20px;height:20px;flex:none;border-radius:0;background:none center/100% 100% no-repeat;box-shadow:none!important;animation:none}
-body.focus-ui .obj-chip .pip{width:24px;height:24px}body .intro-obj .pip{width:26px;height:26px}
+body.focus-ui .obj-chip .pip{width:24px;height:24px}
 @media(max-height:700px){body.focus-ui .obj-chip .pip{width:20px;height:20px}}
 /* Relax has no goal bar, so the board shares the spare space with the pieces */
 body.relax.focus-ui .board-wrap{margin-top:auto}
@@ -2387,6 +2255,8 @@ setTimeout(window.dismissBrandSplash, 2500);
     </div>
     <section class="journey-action" aria-label="Continue your journey"><div class="home-logo"><svg class="wordmark" viewBox="-2 -76 333 166" role="img" aria-label="GridShift"><g transform="translate(24.3 0)"><path class="e1" d="M61.9 0H30.4Q17.8 0 11.8 -5Q5.8 -10 5.8 -20.4V-51.6Q5.8 -62 11.8 -67Q17.8 -72 30.4 -72H55.4Q59 -72 59 -68.4V-56.3Q59 -52.7 55.4 -52.7H34.6Q28.5 -52.7 28.5 -47.7V-23.8Q28.5 -18.9 33.1 -18.9H42.8V-34.5Q42.8 -38.1 46.4 -38.1H61.9Q65.5 -38.1 65.5 -34.5V-3.6Q65.5 0 61.9 0ZM96.7 0H81.3Q77.7 0 77.7 -3.6V-68.4Q77.7 -72 81.3 -72H114.6Q122.1 -72 126.4 -69.9Q130.7 -67.8 132.5 -64Q134.3 -60.3 134.3 -55.3V-50.7Q134.3 -46.5 133.1 -43.6Q131.9 -40.7 128.7 -39.3Q134.2 -38.7 137.5 -34.9Q140.8 -31.1 140.8 -24.8V-3.6Q140.8 0 137.2 0H121.7Q118.1 0 118.1 -3.6V-18.9Q118.1 -21.2 117.2 -22.2Q116.4 -23.2 114.3 -23.2H100.3V-3.6Q100.3 0 96.7 0ZM100.3 -54V-41.2H107.8Q110.4 -41.2 111.3 -42.6Q112.2 -43.9 112.2 -45.9V-49.3Q112.2 -51.3 111.3 -52.7Q110.4 -54 107.8 -54ZM154 0Q150.4 0 150.4 -3.6V-15.5Q150.4 -19.1 154 -19.1H163.9V-52.7H154Q150.4 -52.7 150.4 -56.3V-68.4Q150.4 -72 154 -72H196.6Q200.2 -72 200.2 -68.4V-56.3Q200.2 -52.7 196.6 -52.7H186.9V-19.1H196.6Q200.2 -19.1 200.2 -15.5V-3.6Q200.2 0 196.6 0ZM249.8 0H216.1Q212.5 0 212.5 -3.6V-68.4Q212.5 -72 216.1 -72H249.8Q262.4 -72 268.4 -67Q274.4 -62 274.4 -51.6V-20.4Q274.4 -10 268.4 -5Q262.4 0 249.8 0ZM235.2 -52.9V-18.9H247.1Q251.8 -18.9 251.8 -23.8V-48.1Q251.8 -52.9 247.1 -52.9Z" transform="translate(8 8)"/><path class="e1" d="M61.9 0H30.4Q17.8 0 11.8 -5Q5.8 -10 5.8 -20.4V-51.6Q5.8 -62 11.8 -67Q17.8 -72 30.4 -72H55.4Q59 -72 59 -68.4V-56.3Q59 -52.7 55.4 -52.7H34.6Q28.5 -52.7 28.5 -47.7V-23.8Q28.5 -18.9 33.1 -18.9H42.8V-34.5Q42.8 -38.1 46.4 -38.1H61.9Q65.5 -38.1 65.5 -34.5V-3.6Q65.5 0 61.9 0ZM96.7 0H81.3Q77.7 0 77.7 -3.6V-68.4Q77.7 -72 81.3 -72H114.6Q122.1 -72 126.4 -69.9Q130.7 -67.8 132.5 -64Q134.3 -60.3 134.3 -55.3V-50.7Q134.3 -46.5 133.1 -43.6Q131.9 -40.7 128.7 -39.3Q134.2 -38.7 137.5 -34.9Q140.8 -31.1 140.8 -24.8V-3.6Q140.8 0 137.2 0H121.7Q118.1 0 118.1 -3.6V-18.9Q118.1 -21.2 117.2 -22.2Q116.4 -23.2 114.3 -23.2H100.3V-3.6Q100.3 0 96.7 0ZM100.3 -54V-41.2H107.8Q110.4 -41.2 111.3 -42.6Q112.2 -43.9 112.2 -45.9V-49.3Q112.2 -51.3 111.3 -52.7Q110.4 -54 107.8 -54ZM154 0Q150.4 0 150.4 -3.6V-15.5Q150.4 -19.1 154 -19.1H163.9V-52.7H154Q150.4 -52.7 150.4 -56.3V-68.4Q150.4 -72 154 -72H196.6Q200.2 -72 200.2 -68.4V-56.3Q200.2 -52.7 196.6 -52.7H186.9V-19.1H196.6Q200.2 -19.1 200.2 -15.5V-3.6Q200.2 0 196.6 0ZM249.8 0H216.1Q212.5 0 212.5 -3.6V-68.4Q212.5 -72 216.1 -72H249.8Q262.4 -72 268.4 -67Q274.4 -62 274.4 -51.6V-20.4Q274.4 -10 268.4 -5Q262.4 0 249.8 0ZM235.2 -52.9V-18.9H247.1Q251.8 -18.9 251.8 -23.8V-48.1Q251.8 -52.9 247.1 -52.9Z" transform="translate(6 6)"/><path class="e1" d="M61.9 0H30.4Q17.8 0 11.8 -5Q5.8 -10 5.8 -20.4V-51.6Q5.8 -62 11.8 -67Q17.8 -72 30.4 -72H55.4Q59 -72 59 -68.4V-56.3Q59 -52.7 55.4 -52.7H34.6Q28.5 -52.7 28.5 -47.7V-23.8Q28.5 -18.9 33.1 -18.9H42.8V-34.5Q42.8 -38.1 46.4 -38.1H61.9Q65.5 -38.1 65.5 -34.5V-3.6Q65.5 0 61.9 0ZM96.7 0H81.3Q77.7 0 77.7 -3.6V-68.4Q77.7 -72 81.3 -72H114.6Q122.1 -72 126.4 -69.9Q130.7 -67.8 132.5 -64Q134.3 -60.3 134.3 -55.3V-50.7Q134.3 -46.5 133.1 -43.6Q131.9 -40.7 128.7 -39.3Q134.2 -38.7 137.5 -34.9Q140.8 -31.1 140.8 -24.8V-3.6Q140.8 0 137.2 0H121.7Q118.1 0 118.1 -3.6V-18.9Q118.1 -21.2 117.2 -22.2Q116.4 -23.2 114.3 -23.2H100.3V-3.6Q100.3 0 96.7 0ZM100.3 -54V-41.2H107.8Q110.4 -41.2 111.3 -42.6Q112.2 -43.9 112.2 -45.9V-49.3Q112.2 -51.3 111.3 -52.7Q110.4 -54 107.8 -54ZM154 0Q150.4 0 150.4 -3.6V-15.5Q150.4 -19.1 154 -19.1H163.9V-52.7H154Q150.4 -52.7 150.4 -56.3V-68.4Q150.4 -72 154 -72H196.6Q200.2 -72 200.2 -68.4V-56.3Q200.2 -52.7 196.6 -52.7H186.9V-19.1H196.6Q200.2 -19.1 200.2 -15.5V-3.6Q200.2 0 196.6 0ZM249.8 0H216.1Q212.5 0 212.5 -3.6V-68.4Q212.5 -72 216.1 -72H249.8Q262.4 -72 268.4 -67Q274.4 -62 274.4 -51.6V-20.4Q274.4 -10 268.4 -5Q262.4 0 249.8 0ZM235.2 -52.9V-18.9H247.1Q251.8 -18.9 251.8 -23.8V-48.1Q251.8 -52.9 247.1 -52.9Z" transform="translate(4 4)"/><path class="e1" d="M61.9 0H30.4Q17.8 0 11.8 -5Q5.8 -10 5.8 -20.4V-51.6Q5.8 -62 11.8 -67Q17.8 -72 30.4 -72H55.4Q59 -72 59 -68.4V-56.3Q59 -52.7 55.4 -52.7H34.6Q28.5 -52.7 28.5 -47.7V-23.8Q28.5 -18.9 33.1 -18.9H42.8V-34.5Q42.8 -38.1 46.4 -38.1H61.9Q65.5 -38.1 65.5 -34.5V-3.6Q65.5 0 61.9 0ZM96.7 0H81.3Q77.7 0 77.7 -3.6V-68.4Q77.7 -72 81.3 -72H114.6Q122.1 -72 126.4 -69.9Q130.7 -67.8 132.5 -64Q134.3 -60.3 134.3 -55.3V-50.7Q134.3 -46.5 133.1 -43.6Q131.9 -40.7 128.7 -39.3Q134.2 -38.7 137.5 -34.9Q140.8 -31.1 140.8 -24.8V-3.6Q140.8 0 137.2 0H121.7Q118.1 0 118.1 -3.6V-18.9Q118.1 -21.2 117.2 -22.2Q116.4 -23.2 114.3 -23.2H100.3V-3.6Q100.3 0 96.7 0ZM100.3 -54V-41.2H107.8Q110.4 -41.2 111.3 -42.6Q112.2 -43.9 112.2 -45.9V-49.3Q112.2 -51.3 111.3 -52.7Q110.4 -54 107.8 -54ZM154 0Q150.4 0 150.4 -3.6V-15.5Q150.4 -19.1 154 -19.1H163.9V-52.7H154Q150.4 -52.7 150.4 -56.3V-68.4Q150.4 -72 154 -72H196.6Q200.2 -72 200.2 -68.4V-56.3Q200.2 -52.7 196.6 -52.7H186.9V-19.1H196.6Q200.2 -19.1 200.2 -15.5V-3.6Q200.2 0 196.6 0ZM249.8 0H216.1Q212.5 0 212.5 -3.6V-68.4Q212.5 -72 216.1 -72H249.8Q262.4 -72 268.4 -67Q274.4 -62 274.4 -51.6V-20.4Q274.4 -10 268.4 -5Q262.4 0 249.8 0ZM235.2 -52.9V-18.9H247.1Q251.8 -18.9 251.8 -23.8V-48.1Q251.8 -52.9 247.1 -52.9Z" transform="translate(2 2)"/><path class="w1" d="M61.9 0H30.4Q17.8 0 11.8 -5Q5.8 -10 5.8 -20.4V-51.6Q5.8 -62 11.8 -67Q17.8 -72 30.4 -72H55.4Q59 -72 59 -68.4V-56.3Q59 -52.7 55.4 -52.7H34.6Q28.5 -52.7 28.5 -47.7V-23.8Q28.5 -18.9 33.1 -18.9H42.8V-34.5Q42.8 -38.1 46.4 -38.1H61.9Q65.5 -38.1 65.5 -34.5V-3.6Q65.5 0 61.9 0ZM96.7 0H81.3Q77.7 0 77.7 -3.6V-68.4Q77.7 -72 81.3 -72H114.6Q122.1 -72 126.4 -69.9Q130.7 -67.8 132.5 -64Q134.3 -60.3 134.3 -55.3V-50.7Q134.3 -46.5 133.1 -43.6Q131.9 -40.7 128.7 -39.3Q134.2 -38.7 137.5 -34.9Q140.8 -31.1 140.8 -24.8V-3.6Q140.8 0 137.2 0H121.7Q118.1 0 118.1 -3.6V-18.9Q118.1 -21.2 117.2 -22.2Q116.4 -23.2 114.3 -23.2H100.3V-3.6Q100.3 0 96.7 0ZM100.3 -54V-41.2H107.8Q110.4 -41.2 111.3 -42.6Q112.2 -43.9 112.2 -45.9V-49.3Q112.2 -51.3 111.3 -52.7Q110.4 -54 107.8 -54ZM154 0Q150.4 0 150.4 -3.6V-15.5Q150.4 -19.1 154 -19.1H163.9V-52.7H154Q150.4 -52.7 150.4 -56.3V-68.4Q150.4 -72 154 -72H196.6Q200.2 -72 200.2 -68.4V-56.3Q200.2 -52.7 196.6 -52.7H186.9V-19.1H196.6Q200.2 -19.1 200.2 -15.5V-3.6Q200.2 0 196.6 0ZM249.8 0H216.1Q212.5 0 212.5 -3.6V-68.4Q212.5 -72 216.1 -72H249.8Q262.4 -72 268.4 -67Q274.4 -62 274.4 -51.6V-20.4Q274.4 -10 268.4 -5Q262.4 0 249.8 0ZM235.2 -52.9V-18.9H247.1Q251.8 -18.9 251.8 -23.8V-48.1Q251.8 -52.9 247.1 -52.9Z"/></g><g transform="translate(0.0 80)"><path class="e2" d="M40.3 0H8.7Q5.1 0 5.1 -3.6V-15.3Q5.1 -18.9 8.7 -18.9H35.6Q36.9 -18.9 37.5 -19.8Q38.2 -20.6 38.2 -21.8Q38.2 -23.5 37.5 -24.3Q36.9 -25.1 35.6 -25.2L20.6 -27.3Q13.6 -28.4 9.4 -32Q5.1 -35.5 5.1 -43.9V-54.4Q5.1 -63 10.6 -67.5Q16.1 -72 25.8 -72H53.8Q57.4 -72 57.4 -68.4V-56.5Q57.4 -52.9 53.8 -52.9H30.5Q27.8 -52.9 27.8 -49.9Q27.8 -47 30.5 -46.7L45.4 -44.7Q50.1 -44 53.6 -42.2Q57.1 -40.5 59 -37.1Q61 -33.7 61 -28.1V-17.6Q61 -9.1 55.5 -4.5Q50 0 40.3 0ZM91 0H75.5Q71.9 0 71.9 -3.6V-68.4Q71.9 -72 75.5 -72H91Q94.6 -72 94.6 -68.4V-46.7H111.3V-68.4Q111.3 -72 114.9 -72H130.4Q134 -72 134 -68.4V-3.6Q134 0 130.4 0H114.9Q111.3 0 111.3 -3.6V-25.8H94.6V-3.6Q94.6 0 91 0ZM149.8 0Q146.2 0 146.2 -3.6V-15.5Q146.2 -19.1 149.8 -19.1H159.7V-52.7H149.8Q146.2 -52.7 146.2 -56.3V-68.4Q146.2 -72 149.8 -72H192.4Q196 -72 196 -68.4V-56.3Q196 -52.7 192.4 -52.7H182.7V-19.1H192.4Q196 -19.1 196 -15.5V-3.6Q196 0 192.4 0ZM227.4 0H211.9Q208.3 0 208.3 -3.6V-68.4Q208.3 -72 211.9 -72H256.5Q260.1 -72 260.1 -68.4V-56.5Q260.1 -52.9 256.5 -52.9H231V-42.5H248.4Q252 -42.5 252 -38.9V-26.9Q252 -23.3 248.4 -23.3H231V-3.6Q231 0 227.4 0ZM304.1 0H287.9Q284.3 0 284.3 -3.6V-52.7H269.6Q266 -52.7 266 -56.3V-68.4Q266 -72 269.6 -72H322.4Q326 -72 326 -68.4V-56.3Q326 -52.7 322.4 -52.7H307.7V-3.6Q307.7 0 304.1 0Z" transform="translate(8 8)"/><path class="e2" d="M40.3 0H8.7Q5.1 0 5.1 -3.6V-15.3Q5.1 -18.9 8.7 -18.9H35.6Q36.9 -18.9 37.5 -19.8Q38.2 -20.6 38.2 -21.8Q38.2 -23.5 37.5 -24.3Q36.9 -25.1 35.6 -25.2L20.6 -27.3Q13.6 -28.4 9.4 -32Q5.1 -35.5 5.1 -43.9V-54.4Q5.1 -63 10.6 -67.5Q16.1 -72 25.8 -72H53.8Q57.4 -72 57.4 -68.4V-56.5Q57.4 -52.9 53.8 -52.9H30.5Q27.8 -52.9 27.8 -49.9Q27.8 -47 30.5 -46.7L45.4 -44.7Q50.1 -44 53.6 -42.2Q57.1 -40.5 59 -37.1Q61 -33.7 61 -28.1V-17.6Q61 -9.1 55.5 -4.5Q50 0 40.3 0ZM91 0H75.5Q71.9 0 71.9 -3.6V-68.4Q71.9 -72 75.5 -72H91Q94.6 -72 94.6 -68.4V-46.7H111.3V-68.4Q111.3 -72 114.9 -72H130.4Q134 -72 134 -68.4V-3.6Q134 0 130.4 0H114.9Q111.3 0 111.3 -3.6V-25.8H94.6V-3.6Q94.6 0 91 0ZM149.8 0Q146.2 0 146.2 -3.6V-15.5Q146.2 -19.1 149.8 -19.1H159.7V-52.7H149.8Q146.2 -52.7 146.2 -56.3V-68.4Q146.2 -72 149.8 -72H192.4Q196 -72 196 -68.4V-56.3Q196 -52.7 192.4 -52.7H182.7V-19.1H192.4Q196 -19.1 196 -15.5V-3.6Q196 0 192.4 0ZM227.4 0H211.9Q208.3 0 208.3 -3.6V-68.4Q208.3 -72 211.9 -72H256.5Q260.1 -72 260.1 -68.4V-56.5Q260.1 -52.9 256.5 -52.9H231V-42.5H248.4Q252 -42.5 252 -38.9V-26.9Q252 -23.3 248.4 -23.3H231V-3.6Q231 0 227.4 0ZM304.1 0H287.9Q284.3 0 284.3 -3.6V-52.7H269.6Q266 -52.7 266 -56.3V-68.4Q266 -72 269.6 -72H322.4Q326 -72 326 -68.4V-56.3Q326 -52.7 322.4 -52.7H307.7V-3.6Q307.7 0 304.1 0Z" transform="translate(6 6)"/><path class="e2" d="M40.3 0H8.7Q5.1 0 5.1 -3.6V-15.3Q5.1 -18.9 8.7 -18.9H35.6Q36.9 -18.9 37.5 -19.8Q38.2 -20.6 38.2 -21.8Q38.2 -23.5 37.5 -24.3Q36.9 -25.1 35.6 -25.2L20.6 -27.3Q13.6 -28.4 9.4 -32Q5.1 -35.5 5.1 -43.9V-54.4Q5.1 -63 10.6 -67.5Q16.1 -72 25.8 -72H53.8Q57.4 -72 57.4 -68.4V-56.5Q57.4 -52.9 53.8 -52.9H30.5Q27.8 -52.9 27.8 -49.9Q27.8 -47 30.5 -46.7L45.4 -44.7Q50.1 -44 53.6 -42.2Q57.1 -40.5 59 -37.1Q61 -33.7 61 -28.1V-17.6Q61 -9.1 55.5 -4.5Q50 0 40.3 0ZM91 0H75.5Q71.9 0 71.9 -3.6V-68.4Q71.9 -72 75.5 -72H91Q94.6 -72 94.6 -68.4V-46.7H111.3V-68.4Q111.3 -72 114.9 -72H130.4Q134 -72 134 -68.4V-3.6Q134 0 130.4 0H114.9Q111.3 0 111.3 -3.6V-25.8H94.6V-3.6Q94.6 0 91 0ZM149.8 0Q146.2 0 146.2 -3.6V-15.5Q146.2 -19.1 149.8 -19.1H159.7V-52.7H149.8Q146.2 -52.7 146.2 -56.3V-68.4Q146.2 -72 149.8 -72H192.4Q196 -72 196 -68.4V-56.3Q196 -52.7 192.4 -52.7H182.7V-19.1H192.4Q196 -19.1 196 -15.5V-3.6Q196 0 192.4 0ZM227.4 0H211.9Q208.3 0 208.3 -3.6V-68.4Q208.3 -72 211.9 -72H256.5Q260.1 -72 260.1 -68.4V-56.5Q260.1 -52.9 256.5 -52.9H231V-42.5H248.4Q252 -42.5 252 -38.9V-26.9Q252 -23.3 248.4 -23.3H231V-3.6Q231 0 227.4 0ZM304.1 0H287.9Q284.3 0 284.3 -3.6V-52.7H269.6Q266 -52.7 266 -56.3V-68.4Q266 -72 269.6 -72H322.4Q326 -72 326 -68.4V-56.3Q326 -52.7 322.4 -52.7H307.7V-3.6Q307.7 0 304.1 0Z" transform="translate(4 4)"/><path class="e2" d="M40.3 0H8.7Q5.1 0 5.1 -3.6V-15.3Q5.1 -18.9 8.7 -18.9H35.6Q36.9 -18.9 37.5 -19.8Q38.2 -20.6 38.2 -21.8Q38.2 -23.5 37.5 -24.3Q36.9 -25.1 35.6 -25.2L20.6 -27.3Q13.6 -28.4 9.4 -32Q5.1 -35.5 5.1 -43.9V-54.4Q5.1 -63 10.6 -67.5Q16.1 -72 25.8 -72H53.8Q57.4 -72 57.4 -68.4V-56.5Q57.4 -52.9 53.8 -52.9H30.5Q27.8 -52.9 27.8 -49.9Q27.8 -47 30.5 -46.7L45.4 -44.7Q50.1 -44 53.6 -42.2Q57.1 -40.5 59 -37.1Q61 -33.7 61 -28.1V-17.6Q61 -9.1 55.5 -4.5Q50 0 40.3 0ZM91 0H75.5Q71.9 0 71.9 -3.6V-68.4Q71.9 -72 75.5 -72H91Q94.6 -72 94.6 -68.4V-46.7H111.3V-68.4Q111.3 -72 114.9 -72H130.4Q134 -72 134 -68.4V-3.6Q134 0 130.4 0H114.9Q111.3 0 111.3 -3.6V-25.8H94.6V-3.6Q94.6 0 91 0ZM149.8 0Q146.2 0 146.2 -3.6V-15.5Q146.2 -19.1 149.8 -19.1H159.7V-52.7H149.8Q146.2 -52.7 146.2 -56.3V-68.4Q146.2 -72 149.8 -72H192.4Q196 -72 196 -68.4V-56.3Q196 -52.7 192.4 -52.7H182.7V-19.1H192.4Q196 -19.1 196 -15.5V-3.6Q196 0 192.4 0ZM227.4 0H211.9Q208.3 0 208.3 -3.6V-68.4Q208.3 -72 211.9 -72H256.5Q260.1 -72 260.1 -68.4V-56.5Q260.1 -52.9 256.5 -52.9H231V-42.5H248.4Q252 -42.5 252 -38.9V-26.9Q252 -23.3 248.4 -23.3H231V-3.6Q231 0 227.4 0ZM304.1 0H287.9Q284.3 0 284.3 -3.6V-52.7H269.6Q266 -52.7 266 -56.3V-68.4Q266 -72 269.6 -72H322.4Q326 -72 326 -68.4V-56.3Q326 -52.7 322.4 -52.7H307.7V-3.6Q307.7 0 304.1 0Z" transform="translate(2 2)"/><path class="w2" d="M40.3 0H8.7Q5.1 0 5.1 -3.6V-15.3Q5.1 -18.9 8.7 -18.9H35.6Q36.9 -18.9 37.5 -19.8Q38.2 -20.6 38.2 -21.8Q38.2 -23.5 37.5 -24.3Q36.9 -25.1 35.6 -25.2L20.6 -27.3Q13.6 -28.4 9.4 -32Q5.1 -35.5 5.1 -43.9V-54.4Q5.1 -63 10.6 -67.5Q16.1 -72 25.8 -72H53.8Q57.4 -72 57.4 -68.4V-56.5Q57.4 -52.9 53.8 -52.9H30.5Q27.8 -52.9 27.8 -49.9Q27.8 -47 30.5 -46.7L45.4 -44.7Q50.1 -44 53.6 -42.2Q57.1 -40.5 59 -37.1Q61 -33.7 61 -28.1V-17.6Q61 -9.1 55.5 -4.5Q50 0 40.3 0ZM91 0H75.5Q71.9 0 71.9 -3.6V-68.4Q71.9 -72 75.5 -72H91Q94.6 -72 94.6 -68.4V-46.7H111.3V-68.4Q111.3 -72 114.9 -72H130.4Q134 -72 134 -68.4V-3.6Q134 0 130.4 0H114.9Q111.3 0 111.3 -3.6V-25.8H94.6V-3.6Q94.6 0 91 0ZM149.8 0Q146.2 0 146.2 -3.6V-15.5Q146.2 -19.1 149.8 -19.1H159.7V-52.7H149.8Q146.2 -52.7 146.2 -56.3V-68.4Q146.2 -72 149.8 -72H192.4Q196 -72 196 -68.4V-56.3Q196 -52.7 192.4 -52.7H182.7V-19.1H192.4Q196 -19.1 196 -15.5V-3.6Q196 0 192.4 0ZM227.4 0H211.9Q208.3 0 208.3 -3.6V-68.4Q208.3 -72 211.9 -72H256.5Q260.1 -72 260.1 -68.4V-56.5Q260.1 -52.9 256.5 -52.9H231V-42.5H248.4Q252 -42.5 252 -38.9V-26.9Q252 -23.3 248.4 -23.3H231V-3.6Q231 0 227.4 0ZM304.1 0H287.9Q284.3 0 284.3 -3.6V-52.7H269.6Q266 -52.7 266 -56.3V-68.4Q266 -72 269.6 -72H322.4Q326 -72 326 -68.4V-56.3Q326 -52.7 322.4 -52.7H307.7V-3.6Q307.7 0 304.1 0Z"/></g></svg></div><div class="home-blocks" aria-hidden="true"><i style="--c:#ff756f;grid-area:1/1"></i><i style="--c:#ff756f;grid-area:1/2"></i><i style="--c:#ffd166;grid-area:1/4"></i><i style="--c:#ff756f;grid-area:2/1"></i><i style="--c:#5ca9ff;grid-area:2/2"></i><i style="--c:#5ca9ff;grid-area:2/3"></i><i style="--c:#ffd166;grid-area:2/4"></i><i style="--c:#35d5bf;grid-area:3/1"></i><i style="--c:#35d5bf;grid-area:3/2"></i><i style="--c:#35d5bf;grid-area:3/3"></i><i style="--c:#b18aff;grid-area:3/4"></i></div><div><small>Your next chapter</small><strong id="journey-next">Level 1</strong></div><div class="play-buttons"><button class="modal-btn primary" id="journey-play">Play</button><button class="modal-btn secondary" id="map-classic">Classic</button><button class="modal-btn secondary" id="map-battle">Battle</button></div><button class="missions-chip" id="map-missions" hidden></button></section>
     <button class="focus-map-toggle" id="focus-map-toggle">Explore the map</button><div class="map-scroll" id="map-scroll"><div class="map-path" id="map-path"></div></div>
+    <button class="modal-btn primary" id="map-now"></button>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="cube-art" viewBox="0 0 88 96" overflow="visible"><path class="cube-pillar" d="M0 24v160l44 24 44-24V24z"/><path class="cube-l" d="M0 24l44 24v48L0 72z"/><path class="cube-r" d="M88 24L44 48v48l44-24z"/><path class="cube-t" d="M44 0l44 24-44 24L0 24z"/></symbol></svg>
     <button class="invite-banner" id="open-invite"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="9.5" rx="2"/><path d="M3 7.5h18v3.5H3z"/><path d="M12 7.5V20.5"/></svg> Invite friends — you both earn coins</button>
     <div class="map-bottom">
       <button class="iconbtn" id="map-daily">Daily</button>
@@ -2401,9 +2271,10 @@ setTimeout(window.dismissBrandSplash, 2500);
 
   <!-- ===== LEVEL INTRO MODAL ===== -->
   <div class="scrim" id="intro-scrim">
-    <div class="modal">
+    <div class="modal" id="intro-card">
       <div class="modal-head">
-        <h2 id="intro-title">Level 1</h2>
+        <div id="intro-head-art"></div>
+        <div><h2 id="intro-title">Level 1</h2><p id="intro-zone"></p></div>
         <button class="close" aria-label="Close" data-close="intro-scrim">&times;</button>
       </div>
       <p class="modal-sub" id="intro-moves"></p>
@@ -2433,6 +2304,21 @@ setTimeout(window.dismissBrandSplash, 2500);
         <button class="close" aria-label="Close" data-close="shop-scrim">&times;</button>
       </div>
       <div id="shop-body"></div>
+    </div>
+  </div>
+
+  <!-- ===== LEVEL FINISHES: preview, and the free choice ===== -->
+  <div class="scrim" id="finish-scrim">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="finish-title">Level finishes</h2>
+        <button class="close" aria-label="Close" data-close="finish-scrim">&times;</button>
+      </div>
+      <p class="modal-sub" id="finish-sub"></p>
+      <canvas id="finish-stage" aria-hidden="true"></canvas>
+      <p id="finish-about" aria-live="polite"></p>
+      <div id="finish-list" role="group" aria-label="Level finishes"></div>
+      <button class="modal-btn primary" id="finish-go"></button>
     </div>
   </div>
 
@@ -2641,6 +2527,7 @@ const ICON_PATHS = {
   sparkle: '<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/>',
   blocks:  '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2"/>',
   photo:   '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="M3 16.5l5-4 4 3 4.5-4.5L21 15"/>',
+  flag:    '<path d="M5.5 21V4M5.5 4.500h12.500l-3 4.250 3 4.250H5.500"/>',
   orbs:    '<circle cx="8" cy="15" r="4.5"/><circle cx="15.5" cy="8.5" r="3.5"/><circle cx="17.5" cy="16.5" r="2"/>',
   gem:     '<path d="M7 3.5h10l4.5 6L12 21 2.5 9.5z"/><path d="M2.5 9.5h19M12 21L8.5 9.5 12 3.5l3.5 6z"/>',
   gift:    '<rect x="4" y="11" width="16" height="9.5" rx="2"/><path d="M3 7.5h18v3.5H3z"/><path d="M12 7.5V20.5"/><path d="M12 7.5C11 3.5 5.5 3.5 6.5 6.5c.7 2 3.5 1 5.5 1M12 7.5c1-4 6.5-4 5.5-1-.7 2-3.5 1-5.5 1"/>',
@@ -2828,7 +2715,21 @@ const SKINS = {
     { id:"orbs_emerald", name:"Emerald Forest", cost:700, bodyClass:"theme-emerald",
       colors:["#10b981","#22d3ee","#84cc16"] },
   ],
+  /* level finishes: how the blocks leave when a level is won (finish.js draws them).
+     A player's first one is free, see skinPrice(). The server has the same prices and rule. */
+  win: [
+    { id:"win_jump",    name:"Little jump",  cost:0,    about:"The blocks hop once and stay" },
+    { id:"win_wave",    name:"Rolling wave", cost:400,  about:"Two waves of hops run across the board" },
+    { id:"win_domino",  name:"Domino fall",  cost:600,  about:"Columns tip over one after another" },
+    { id:"win_bubble",  name:"Bubble pop",   cost:700,  about:"Blocks puff up and pop one by one" },
+    { id:"win_lantern", name:"Lanterns",     cost:900,  about:"Blocks glow and float up into the sky" },
+    { id:"win_crystal", name:"Crystal flip", cost:1000, about:"Blocks turn to ice, then sparkle away" },
+    { id:"win_bang",    name:"Big bang",     cost:1200, about:"The board sucks in, then flies apart" },
+    { id:"win_whirl",   name:"Whirlpool",    cost:1500, about:"Everything swirls into the middle" },
+    { id:"win_crown",   name:"Gold crown",   cost:2500, about:"Blocks form a crown, turn gold and burst" },
+  ],
 };
+const FREE_SKINS = ["blocks_default", "bg_default", "orbs_cosmic", "win_jump"];   // everyone owns these
 
 /* Active palette — points at the equipped block skin's colors.
    dealPiece() reads from this, so equipping a skin re-colors new pieces. */
@@ -2950,8 +2851,8 @@ function defaultSave() {
     journeyDifficulty: "easy",
     difficultyResults: {},
     levelResults: {},                // "12": { stars: 3, highScore: 4200 }
-    owned: ["blocks_default", "bg_default", "orbs_cosmic"],
-    equipped: { blocks: "blocks_default", bg: "bg_default", orbs: "orbs_cosmic" },
+    owned: [...FREE_SKINS],
+    equipped: { blocks: "blocks_default", bg: "bg_default", orbs: "orbs_cosmic", win: "win_jump" },
     daily: { lastClaim: null, streak: 0 },
     items: { hammer: 0, bomb: 0, shuffle: 0, rotate: 0 },  // consumable inventory
     totals: { linesCleared: 0, levelsWon: 0, coinsEarned: 0 },
@@ -3094,7 +2995,7 @@ function persist() {
   P.unsent = { earn: NET.pendingEarn, run: runCoinsEarned };   // survives closing the app
   P.coins = coins;
   P.owned = [...ownedSkins];
-  P.equipped = { blocks: equipped.blocks, bg: equipped.bg, orbs: equipped.orbs };
+  P.equipped = { ...equipped };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(P)); } catch (e) { /* private mode etc. */ }
   clearTimeout(idbTimer);                // trailing throttle: persist storms -> one IDB write
   idbTimer = setTimeout(() => idbBackup(JSON.stringify(P)), 1500);
@@ -3323,7 +3224,7 @@ let onboardingLeft = ONBOARDING_LENGTH;     // starts on, counts down with place
 
 /* skins: which skin ids the player owns, and which are equipped */
 let ownedSkins = new Set(P.owned);
-let equipped = { blocks: P.equipped.blocks, bg: P.equipped.bg, orbs: P.equipped.orbs || "orbs_cosmic" };
+let equipped = { ...P.equipped };
 
 /* session stats — pure tuning data, shown in the Session Stats modal */
 let stats = {
@@ -3433,6 +3334,7 @@ function bindUI() {
       // Results and "Welcome back" need an answer: closing them left a dead board.
       if ((e.target === scrim && backdropPress && scrim.id !== "end-scrim") || e.target.dataset.close) {
         if (scrim.id === "intro-scrim") closeLevelIntro();
+        else if (scrim.id === "finish-scrim") closeFinishes();
         else scrim.classList.remove("open");
       }
     });
@@ -3499,7 +3401,7 @@ function bindUI() {
   document.getElementById('focus-home').onclick=()=>{closeFocus();goHome();};
   document.getElementById('focus-shop').onclick=()=>{closeFocus();document.getElementById('open-shop').click();};
   document.getElementById('focus-stats').onclick=()=>{closeFocus();document.getElementById('open-summary').click();};
-  document.getElementById('focus-map-toggle').onclick=()=>{const expanded=document.body.classList.toggle('map-expanded');document.getElementById('focus-map-toggle').textContent=expanded?'Back to home':'Explore the map';if(expanded)openMap();};
+  document.getElementById('focus-map-toggle').onclick=()=>{const expanded=document.body.classList.toggle('map-expanded');document.getElementById('focus-map-toggle').textContent=expanded?'Home':'Explore the map';if(expanded)openMap();};
 
   document.getElementById("set-delete-request").addEventListener("click", openDeletionRequest);
   document.getElementById("settings-reset").addEventListener("click", () => {
@@ -5007,8 +4909,14 @@ function onDragEnd(e) {
    game would look like a glitch). Background skins repaint instantly.
    ===================================================================== */
 function findSkin(id) {
-  return [...SKINS.blocks, ...SKINS.bg, ...SKINS.orbs].find(s => s.id === id);
+  return Object.values(SKINS).flat().find(s => s.id === id);
 }
+const skinKind = s => Object.keys(SKINS).find(kind => SKINS[kind].includes(s));
+/* the first level finish a player gets is free */
+const finishIsFree = () => !SKINS.win.some(s => s.cost && ownedSkins.has(s.id));
+/* ...but only once the server has said that the account has none, or it could cost coins after all */
+const finishWaits = s => skinKind(s) === "win" && s.cost > 0 && finishIsFree() && !(NET.online && NET.synced);
+const skinPrice = s => skinKind(s) === "win" && finishIsFree() ? 0 : s.cost;
 
 /* THEME HOOK — call with an orb skin to recolor the ambient background.
    Swaps the theme-* class on <body>; CSS variables handle the visuals. */
@@ -5078,17 +4986,17 @@ function applyBlockSkin() {
 }
 
 function buySkin(id) {
-  const s = findSkin(id);
-  if (!s || ownedSkins.has(id) || coins < s.cost) return;
+  const s = findSkin(id), cost = s && skinPrice(s);
+  if (!s || ownedSkins.has(id) || coins < cost || finishWaits(s)) return;
   if (s.unlockLevel && P.currentLevel < s.unlockLevel) return;  // level-gated
   netReportEarnings();      // the server must know these coins before it can charge them
-  coins -= s.cost;
+  coins -= cost;
   coinCount.textContent = coins.toLocaleString();
   const mapCoins = document.getElementById("map-coin-count");
   if (mapCoins) mapCoins.textContent = coins.toLocaleString();
   ownedSkins.add(id);
   persist();
-  netEconomy("spend", { kind: "skin", id, idemKey: idemKey(), continueIndex: 0 });
+  netEconomy("spend", { kind: "skin", id, idemKey: idemKey(), continueIndex: 0 }, cost);
   equipSkin(id);            // auto-equip on purchase — instant payoff
   toast("Unlocked: " + s.name);
   SFX.coin();
@@ -5098,14 +5006,14 @@ function buySkin(id) {
 function equipSkin(id) {
   const s = findSkin(id);
   if (!s || !ownedSkins.has(id)) return;
-  const kind = SKINS.blocks.includes(s) ? "blocks" : SKINS.bg.includes(s) ? "bg" : "orbs";
+  const kind = skinKind(s);
   equipped[kind] = id;
   P.equipPending = { ...P.equipPending, [kind]: id };   // until the server confirms it
   persist();
   netEquip();
   if (kind === "bg") applyBackgroundSkin();
   else if (kind === "orbs") { applyOrbTheme(s); applyZoneLook(); }
-  else applyBlockSkin();
+  else if (kind === "blocks") applyBlockSkin();
   renderShop();             // refresh button states
 }
 
@@ -5118,7 +5026,7 @@ function equipSkin(id) {
    indicators keep their place across buy/equip renders.
    ===================================================================== */
 let shopCat = "cosmetic";  // Cosmetics first; boosts are no longer sold here.
-let shopSub = "blocks";    // "blocks" | "bg" | "orbs"
+let shopSub = "blocks";    // a kind in SKINS
 let shopBuilt = false;
 let shopViewKey = null;
 
@@ -5126,6 +5034,7 @@ function shopItems() { return shopCat === "power" ? POWERUPS : shopCat === "stor
 /* card artwork — real in-game colours */
 const SHOP_BLOCK_ART = [0, 0, -1, 1, 1, 2, 0, 3, 3, 1, 2, 2, 4, 3, 5];   // a corner of a board, 5 wide
 function shopPreview(it) {
+  if (shopSub === "win") return '<canvas class="shx-icon shx-art-win" width="150" height="112"></canvas>';
   if (shopSub === "blocks")
     return '<div class="shx-icon shx-art-blocks">' + SHOP_BLOCK_ART.map(n =>
       n < 0 ? "<span></span>" : '<span class="on" style="--c:' + it.colors[n % it.colors.length] + '"></span>').join("") + "</div>";
@@ -5195,8 +5104,10 @@ function shopCard(it) {
     btn.addEventListener("click", () => equipSkin(it.id));
   } else {
     btn.className = "shx-btn price";
-    btn.innerHTML = it.cost === 0 ? "Free" : '<span class="shx-coin-dot"></span> ' + it.cost.toLocaleString();
-    btn.disabled = coins < it.cost;
+    const cost = skinPrice(it);
+    btn.innerHTML = cost === 0 ? "Free" : '<span class="shx-coin-dot"></span> ' + cost.toLocaleString();
+    btn.disabled = coins < cost;
+    if (finishWaits(it)) { btn.textContent = "Free when online"; btn.disabled = true; }
     btn.addEventListener("click", () => buySkin(it.id));
   }
   const previewBtn=document.createElement('button'); previewBtn.className='skin-preview-action'; previewBtn.setAttribute('aria-label','Preview '+it.name+' in game'); previewBtn.textContent='Preview'; previewBtn.addEventListener('click',()=>showCosmeticPreview(it.id)); card.insertBefore(previewBtn,card.querySelector('.shx-grow'));
@@ -5223,6 +5134,7 @@ function cosmeticSceneMarkup(id, colourStyle) {
 }
 function showCosmeticPreview(id) {
   const skin=findSkin(id);if(!skin)return;
+  if(skinKind(skin)==='win'){showFinishes(id);return;}
   let dialog=document.getElementById('product-dialog');
   if(!dialog){dialog=document.createElement('dialog');dialog.id='product-dialog';dialog.className='modal product-dialog';document.body.appendChild(dialog);}
   dialog.setAttribute('aria-labelledby','cosmetic-preview-title');
@@ -5247,6 +5159,7 @@ function buildShopShell() {
       '<button class="shx-subtab" data-sub="blocks">' + icon("blocks") + ' Blocks</button>' +
       '<button class="shx-subtab" data-sub="bg">' + icon("photo") + ' Backgrounds</button>' +
       '<button class="shx-subtab" data-sub="orbs">' + icon("orbs") + ' Ambience</button>' +
+      '<button class="shx-subtab" data-sub="win">' + icon("flag") + ' Finishes</button>' +
     '</div>' +
     '<div class="shx-grid" id="shop-carousel"></div>';
 
@@ -5269,6 +5182,54 @@ function renderShopCards() {
     card.style.setProperty("--i", Math.min(i, 9));
     grid.appendChild(card);
   });
+  if (shopCat === "cosmetic" && shopSub === "win")         // drawn once the cards have their size
+    grid.querySelectorAll("canvas").forEach((canvas, i) => drawSample(canvas, SKINS.win[i].id, FINISHES[SKINS.win[i].id].pose ?? .25, COLORS, inkLook(), inkLook() ? "#0000" : "#1d2547"));
+}
+const inkLook = () => document.body.classList.contains("minimalist");
+
+/* The finishes on a small board that plays them. Without an id: the free choice. */
+let finishShown = null;
+function showFinishes(id) {
+  const free = !id, scrim = document.getElementById("finish-scrim"), list = document.getElementById("finish-list");
+  document.getElementById("finish-title").textContent = free ? "Pick your level finish" : "Level finishes";
+  document.getElementById("finish-sub").textContent = free ? "Your blocks leave like this whenever you win a level. The first one is free."
+    : finishIsFree() ? "Tap one to watch it. Your first one is free." : "Tap one to watch it.";
+  list.innerHTML = "";
+  for (const s of SKINS.win.filter(s => s.cost || !free)) {
+    const b = document.createElement("button");
+    b.className = "finish-pick"; b.dataset.id = s.id; b.textContent = s.name;
+    b.onclick = () => pick(s);
+    list.appendChild(b);
+  }
+  const ink = inkLook(), colors = ink ? [getComputedStyle(document.body).getPropertyValue("--mono-tile").trim()] : COLORS;
+  const pick = s => {
+    finishShown = s.id;
+    list.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === s.id));
+    document.getElementById("finish-about").textContent = s.about;
+    const go = document.getElementById("finish-go"), owned = ownedSkins.has(s.id), cost = skinPrice(s), locked = !owned && coins < cost;
+    go.innerHTML = equipped.win === s.id ? "In use" : owned ? "Use " + s.name : cost ? (locked ? "You need " : "Buy for ") + '<span class="shx-coin-dot"></span> ' + cost.toLocaleString() : "Get " + s.name + " for free";
+    if (!owned && finishWaits(s)) go.textContent = "Go online to get one for free";
+    go.disabled = equipped.win === s.id || locked || (!owned && finishWaits(s));
+    go.onclick = () => { ownedSkins.has(s.id) ? equipSkin(s.id) : buySkin(s.id); closeFinishes(); };
+    loopSample(document.getElementById("finish-stage"), s.id, colors, ink, ink ? "color-mix(in srgb," + colors[0] + " 9%,transparent)" : "#1d2547");
+  };
+  scrim.classList.add("open");
+  pick(findSkin(id) || SKINS.win.find(s => s.id === "win_lantern"));
+}
+let afterFinishes = null;
+function closeFinishes() {
+  document.getElementById("finish-scrim").classList.remove("open");
+  const next = afterFinishes; afterFinishes = null;
+  if (next) next();
+}
+/* Everyone gets one level finish for free, once they have won a level. Asked once; the
+   shop keeps the first one free for a player who closes this. Returns true if it asked. */
+function offerFreeFinish(then) {
+  if (P.settings.finishOffered || !finishIsFree() || !NET.online || !NET.synced || !Object.keys(P.levelResults).length) return false;
+  P.settings.finishOffered = true; persist();
+  afterFinishes = then || null;
+  showFinishes();
+  return true;
 }
 
 /* entry point — same name/callers as before (buySkin/equip/buyPowerup call it) */
@@ -5287,7 +5248,7 @@ function renderShop() {
   const subs = document.getElementById("shx-subtabs");
   subs.classList.toggle("show", shopCat === "cosmetic");
   shopBody.querySelectorAll(".shx-subtab").forEach(t => t.classList.toggle("active", t.dataset.sub === shopSub));
-  const subIdx = shopSub === "bg" ? 1 : shopSub === "orbs" ? 2 : 0;
+  const subIdx = Object.keys(SKINS).indexOf(shopSub);
   document.getElementById("shx-sub-ind").style.transform = "translateX(" + (subIdx * 100) + "%)";
 
   renderShopCards();
@@ -5564,6 +5525,7 @@ function previewLevel(spec) {
 function startLevelSpec(spec) {
   hideToast();
   finishClear();
+  window.stopFinish?.();
   returnToResults = false;
   openingTraysLeft = 3;
   mode = "journey";
@@ -5630,38 +5592,30 @@ function animateBoardBuild() {
   }, filled.length * step + 380);
 }
 
-/* On level complete: a golden pulse sweeps outward from the board center
-   across every surviving block (plus a few shard bursts and the board
-   glow), then the results modal arrives. Blocks settle back — the board
-   stays intact behind the modal. */
+/* On level complete the player's level finish plays on the clear canvas, over the hidden
+   blocks of the board. Returns the milliseconds until the results may show. */
 function celebrateBoard() {
-  const filled = [];
-  for (let r = 0; r < GRID_SIZE; r++)
-    for (let c = 0; c < GRID_SIZE; c++)
-      if (grid[r][c]) filled.push([r, c]);
-  filled.forEach(([r, c]) => {
-    const el = cellAt(r, c);
-    const delay = Math.round(Math.hypot(r - 3.5, c - 3.5) * 32);
-    el.classList.add("win-pop");
-    el.style.animationDelay = delay + "ms";
-    if ((r + c) % 3 === 0) {
-      setTimeout(() => spawnShards(el, grid[r][c] || "#ffd700", 2), delay + 140);
-    }
-  });
   const wrap = boardEl.parentElement;
   if (wrap && wrap.classList) {
-    wrap.classList.remove("allclear");
-    void wrap.offsetWidth;
-    wrap.classList.add("allclear");
+    replay(wrap, "allclear");
     setTimeout(() => wrap.classList.remove("allclear"), 900);
   }
-  if (filled.length) {
-    setTimeout(() => filled.forEach(([r, c]) => {
-      const el = cellAt(r, c);
-      el.classList.remove("win-pop");
-      el.style.animationDelay = "";
-    }), 1300);
-  }
+  const fx = document.getElementById("fx-layer");
+  if (!fx || clearMotionReduced() || typeof playFinish !== "function") return 750;
+  const ink = document.body.classList.contains("minimalist") && getComputedStyle(document.body).getPropertyValue("--mono-tile").trim();
+  const blocks = [];
+  grid.forEach((row, r) => row.forEach((color, c) => {
+    const key = r + "," + c, art = iceHP[key] ? (iceHP[key] > 1 ? "ice" : "cracked") : crateCells[key] ? "crate" : gemCells[key] ? "block " + gemCells[key] : color === STONE_COLOR ? "stone" : "";
+    if (color) blocks.push({ r, c, color: ink || color, art });
+  }));
+  const first = cellAt(0, 0).getBoundingClientRect(), pitch = cellAt(0, 1).getBoundingClientRect().left - first.left;
+  const id = equipped.win, seconds = playFinish(fx, id, { x: first.left, y: first.top, size: first.width, pitch, ink: !!ink, blocks: finishBlocks(id, blocks, ink ? [ink] : COLORS) });
+  if (!seconds) return 750;
+  // render() brings the blocks back; a finish that leaves them does so when it ends
+  boardEl.querySelectorAll(".cell.filled").forEach(el => { el.className = "cell"; el.style.background = ""; el.shownColor = null; });
+  targetLayer.textContent = shownTargets = "";
+  if (FINISHES[id].stays) setTimeout(render, seconds * 1000 - 40);
+  return seconds * 1000;
 }
 
 /* =====================================================================
@@ -5971,51 +5925,27 @@ function restartGame() {
   ({ classic: startClassic, gauntlet: startGauntlet, relax: startRelax })[mode]();
 }
 
+/* The window before a game. For a level it wears the colours of its zone; battles use it plain. */
+function introCard(n, spec) {
+  const card = document.getElementById("intro-card"), zone = n && zoneFor(n);
+  const head = document.getElementById("intro-head-art");
+  card.classList.toggle("lvl", !!n);
+  head.innerHTML = n ? zoneScene(zone, "stair-scene") : "";
+  if (!n) return;
+  card.style.setProperty("--sky", zoneSky(zone));
+  card.style.setProperty("--zone", `color-mix(in srgb,${zone.lights[0]} 75%,#fff)`);
+  document.getElementById("intro-title").innerHTML = "Level " + n + (spec.type === "hard" || spec.type === "boss"
+    ? ' <span class="level-badge ' + spec.type + '">' + (spec.type === "hard" ? "Challenge" : "Boss") + "</span>" : "");
+  document.getElementById("intro-zone").textContent = zone.name;
+}
 /* ---- level intro (pre-play modal: objectives, moves, tutorial tip) --- */
 function showLevelIntro(n) {
   const journey = findSession("journey");
   const savedAttempt = journey && journey.level.id === n ? journey : null;
   const spec = savedAttempt ? savedAttempt.level : journeySpec(n);
   const chosen = spec.difficulty || "legacy";
-  let picker = document.getElementById("difficulty-picker");
-  if (!picker) {
-    picker = document.createElement("div");
-    picker.id = "difficulty-picker";
-    document.getElementById("intro-title").closest(".modal-head").after(picker);
-  }
-  picker.innerHTML = "";
-  const options = document.createElement("div");
-  options.className = "difficulty-options";
-  options.setAttribute("role", "group");
-  options.setAttribute("aria-label", "Level difficulty");
-  for (const value of ["easy", "hard"]) {
-    const button = document.createElement("button");
-    button.className = "modal-btn " + (chosen === value ? "primary" : "secondary");
-    button.textContent = value === "easy" ? "Easy · 1× coins" : "Hard · 1.5× coins";
-    button.setAttribute("aria-pressed", String(chosen === value));
-    button.disabled = !!savedAttempt;
-    button.onclick = () => { P.journeyDifficulty = value; persist(); showLevelIntro(n); };
-    options.appendChild(button);
-  }
-  picker.appendChild(options);
-  const note = document.createElement("p");
-  note.className = "difficulty-note";
   const firstClear = !(P.levelResults[n] && P.levelResults[n].stars > 0);
-  note.textContent = (savedAttempt ? "Paused attempt: " + (chosen === "legacy" ? "Original rules" : chosen === "hard" ? "Hard" : "Easy") + ". Resume or restart with these rules. " : chosen === "hard" ? "Plan ahead: tighter moves and less forgiving pieces. " : "More moves, fewer stones and forgiving pieces. ") + "Level reward: " + journeyReward(spec, firstClear) + " coins" + (firstClear ? "." : " (replay).");
-  picker.appendChild(note);
-  if (savedAttempt) {
-    const change = document.createElement("button");
-    change.className = "modal-btn secondary";
-    change.textContent = "Discard attempt & choose difficulty";
-    change.onclick = () => { dropSession("journey"); persist(); showLevelIntro(n); };
-    picker.appendChild(change);
-  }
-  document.getElementById("intro-title").innerHTML =
-    "Level " + n + (spec.type !== "standard"
-      ? ' <span class="level-badge ' + spec.type + '">' + (spec.type === "hard" ? "Challenge" : spec.type) + "</span>"
-      : "");
-  document.getElementById("intro-moves").textContent =
-    (spec.moveLimit ? spec.moveLimit + " moves" : "No move limit") + " \u00b7 " + levelRotates(spec) + " rotates";
+  introCard(n, spec);
   document.getElementById("intro-tip-wrap").innerHTML =
     spec.tip ? '<p class="intro-tip">' + spec.tip + "</p>" : "";
 
@@ -6025,48 +5955,56 @@ function showLevelIntro(n) {
   for (const o of goals) {
     const meta = OBJ_META[o.kind];
     const el = document.createElement("div");
-    el.className = "intro-obj";
-    el.innerHTML =
-      `<div class="pip" style="background-image:${meta.art}"></div>` +
-      `<span>${meta.label}</span><span class="count">${o.target}</span>`;
+    el.className = "goal";
+    el.setAttribute("aria-label", meta.label + ": " + o.target);
+    el.innerHTML = `<i style="background-image:${meta.art}"></i><b>${o.target}</b><span>${meta.short}</span>`;
     list.appendChild(el);
   }
-  if (spec.patternCells > 0) {
-    const el = document.createElement("div");
-    el.className = "intro-obj";
-    el.style.opacity = ".7";
-    el.innerHTML =
-      `<div class="pip" style="background-image:var(--art-stone)"></div>` +
-      `<span>Blocks already on the board</span><span class="count">${blocks}</span>`;
-    list.appendChild(el);
+
+  let picker = document.getElementById("difficulty-picker");
+  if (!picker) {
+    picker = document.createElement("div");
+    picker.id = "difficulty-picker";
+    document.getElementById("intro-buttons").before(picker);
   }
-  if (spec.stoneCount > 0) {
-    const el = document.createElement("div");
-    el.className = "intro-obj";
-    el.style.opacity = ".7";
-    el.innerHTML =
-      `<div class="pip" style="background-image:var(--art-stone)"></div>` +
-      `<span>Stone blocks on the board</span><span class="count">${blocks}</span>`;
-    list.appendChild(el);
+  picker.innerHTML = "";
+  const options = document.createElement("div");
+  options.className = "difficulty-options";
+  options.setAttribute("role", "group");
+  options.setAttribute("aria-label", "Level difficulty");
+  for (const value of ["easy", "hard"]) {
+    const button = document.createElement("button"), that = journeySpec(n, value);
+    button.className = "modal-btn " + (chosen === value ? "primary" : "secondary");
+    button.innerHTML = (value === "easy" ? "Easy" : "Hard") + "<small>" + (that.moveLimit ? that.moveLimit + " moves" : "Any moves") + ", " + levelRotates(that) + " rotates</small>";
+    button.setAttribute("aria-pressed", String(chosen === value));
+    button.disabled = !!savedAttempt;
+    button.onclick = () => { P.journeyDifficulty = value; persist(); showLevelIntro(n); };
+    options.appendChild(button);
+  }
+  picker.appendChild(options);
+  const note = document.createElement("p");
+  note.className = "difficulty-note";
+  note.innerHTML = "Win <b>" + journeyReward(spec, firstClear) + " coins</b>" + (firstClear ? "" : " for a replay") +
+    (blocks ? '<span id="intro-blocks">' + blocks + (blocks === 1 ? " block is" : " blocks are") + " already on the board</span>" : "");
+  picker.appendChild(note);
+  if (savedAttempt) {
+    const change = document.createElement("button");
+    change.className = "modal-btn secondary";
+    change.textContent = "Drop this attempt and choose again";
+    change.onclick = () => { dropSession("journey"); persist(); showLevelIntro(n); };
+    picker.appendChild(change);
   }
 
   /* If THIS level has a paused attempt, entering via the map must offer
      to RESUME it — not silently rebuild the level and wipe the snapshot
      (that was exactly the "map resets my level" bug). */
   const paused = savedAttempt;
-  if (paused && paused.movesLeft !== null && paused.movesLeft !== undefined) {
-    document.getElementById("intro-moves").textContent =
-      "In progress \u00b7 " + paused.movesLeft + " moves left";
-  }
+  document.getElementById("intro-moves").textContent = !paused ? "" : "In progress" +
+    (paused.movesLeft === null || paused.movesLeft === undefined ? "" : ", " + paused.movesLeft + " moves left");
 
   const scrim = document.getElementById("intro-scrim");
   const btns = document.getElementById("intro-buttons");
   btns.innerHTML = "";
-  const back = document.createElement("button");
-  back.className = "modal-btn secondary";
-  back.textContent = "Back";
-  back.onclick = closeLevelIntro;
-  btns.appendChild(back);
   if (paused) {
     const restart = document.createElement("button");
     restart.className = "modal-btn secondary";
@@ -6127,9 +6065,8 @@ function levelWin() {
     if (day === dailySeed())
       netEconomy("daily-run", { score: levelScore, idemKey: idemKey() });   // leaderboard entry
     awardCoins(reward, true);
-    celebrateBoard();
-    const won = level;
-    setTimeout(() => level === won && levelDone && showLevelEnd(true, { stars, reward, firstClear: firstToday, best: P.dailyRun.bestScore }), 750);
+    const wait = celebrateBoard(), won = level;
+    setTimeout(() => level === won && levelDone && showLevelEnd(true, { stars, reward, firstClear: firstToday, best: P.dailyRun.bestScore }), wait);
     return;
   }
 
@@ -6151,10 +6088,10 @@ function levelWin() {
   runCoinsEarned = 0;
   netEconomy("level-complete", { level: level.id, stars, score: levelScore, runCoins, difficulty: level.difficulty || "legacy", idemKey: idemKey() });
   awardCoins(reward, true);                        // optimistic; server balance adopted on reply
-  celebrateBoard();                                // gold wave across the board...
+  const wait = celebrateBoard();                   // the blocks leave the board...
   const won = level;
   setTimeout(() => level === won && levelDone &&   // ...then the results modal
-    showLevelEnd(true, { stars, reward, firstClear, best: P.levelResults[level.id].highScore }), 750);
+    showLevelEnd(true, { stars, reward, firstClear, best: P.levelResults[level.id].highScore }), wait);
 }
 
 function levelFail(reason) {
@@ -6260,7 +6197,11 @@ function showLevelEnd(won, info) {
       const next = document.createElement("button");
       next.className = "modal-btn primary";
       next.textContent = "Next level";
-      next.onclick = () => { returnToResults = true; scrim.classList.remove("open"); showLevelIntro(completedLevelId + 1); };
+      next.onclick = () => {
+        scrim.classList.remove("open");
+        const go = () => { returnToResults = true; showLevelIntro(completedLevelId + 1); };
+        if (!offerFreeFinish(go)) go();
+      };
       btns.append(mapBtn, next);
     }
   } else {
@@ -6297,11 +6238,8 @@ function showLevelEnd(won, info) {
 }
 
 /* =====================================================================
-   SAGA MAP — winding vertical path, derived ENTIRELY from PlayerState.
-   Nodes render up to currentLevel + 14 (the road always continues).
+   HOME SCREEN AND MAP — derived ENTIRELY from PlayerState.
    ===================================================================== */
-const NODE_SPACING = 96;
-
 /* The player's own way out: leaving an online battle loses it, so that asks first. */
 function goHome() { if (mode === "battle") Battle.home(); else openMap(); }
 function openMap() {
@@ -6309,6 +6247,7 @@ function openMap() {
   cancelDrag();
   finishClear();
   if (mode === "battle") Battle.stop();
+  window.stopFinish?.();
   const paused = findSession("journey");
   const nextLevel = paused ? paused.level.id : P.currentLevel;
   document.getElementById("journey-next").textContent = "Level " + nextLevel;
@@ -6326,7 +6265,7 @@ function openMap() {
     Number(P.dailyRun.lastWin) >= dailySeed() ? "Daily \u2713" : "Daily";
   document.getElementById("map-screen").classList.add("open");
   document.body.classList.add("on-map");
-  setTimeout(maybePromptName, 600);                // after ~2 wins, invite a name
+  setTimeout(() => { if (!canPrompt() || !offerFreeFinish(maybePromptName)) maybePromptName(); }, 600);                // after ~2 wins, invite a name
   const cur = document.querySelector(".map-node.current");
   if (cur) cur.scrollIntoView({ block: "center" });
 }
@@ -6370,31 +6309,14 @@ const ZONE_SCENES = {
 const zoneFor = n => ZONES[Math.floor((n - 1) / ZONE_SIZE) % ZONES.length];
 const CHEST_STARS = 15;   // stars needed inside a zone to open its chest
 
-function mapXForLevel(n) {
-  // A regular, gentle curve keeps the journey readable across region joins.
-  return 56 + 15 * Math.sin((n - 1) * Math.PI / 4);
-}
-
-/* Smooth Catmull-Rom spline converted to cubic Béziers. Because this consumes
-   xFor/yFor directly, connector and nodes can never drift apart. */
-function smoothMapRoute(points) {
-  if (points.length < 2) return "";
-  let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[Math.max(0, i - 1)];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[Math.min(points.length - 1, i + 2)];
-    const c1x = p1.x + (p2.x - p0.x) / 6;
-    const c1y = p1.y + (p2.y - p0.y) / 6;
-    const c2x = p2.x - (p3.x - p1.x) / 6;
-    const c2y = p2.y - (p3.y - p1.y) / 6;
-    d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
-  }
-  return d;
-}
-
-
+/* EXPLORE THE MAP — the levels are cubes, stacked into a staircase that swings from side to
+   side through the zones' scenery. Nothing in it moves except the cube of the next level. */
+const STAIR = 68, STAIR_TOP = 150;                        // height of a step; room above the last one
+const stairSide = n => { const q = (n - 1) % 8; return (q < 4 ? q : 8 - q) - 2; };   // -2 (left) to 2 (right)
+const stairRises = n => (n - 1) % 8 < 4;                   // towards the right
+const zoneSky = zone => `linear-gradient(${zone.page},color-mix(in srgb,${zone.lights[1]} 50%,${zone.page}))`;
+const zoneScene = (zone, cls) => `<svg class="${cls}" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" fill="currentColor" style="color:${zone.glow}" aria-hidden="true">${ZONE_SCENES[zone.sound]}</svg>`;
+const CUBE_MARKS = { hard: '<path d="M13 1c1 5 7 7 7 14a8 8 0 0 1-16 0c0-4 2-6 3-8 1 2 2 3 3 3 1-3 1-6 3-9z"/>', boss: '<path d="M2 6l5 5 5-8 5 8 5-5-2 14H4z"/>' };
 
 function renderMap() {
   const path = document.getElementById("map-path");
@@ -6402,57 +6324,39 @@ function renderMap() {
   // How far ahead the map draws. Levels are procedurally infinite; this
   // is just the visible horizon — raise it any time for more.
   const maxNode = Math.max(P.currentLevel + 14, 110);
-  const H = maxNode * NODE_SPACING + 160;
+  const H = maxNode * STAIR + STAIR_TOP + 130;
   path.style.height = H + "px";
-  const xFor = n => mapXForLevel(Math.max(1, n));             // % across
-  const yFor = n => H - 110 - (n - 1) * NODE_SPACING;        // px from top
-
-  // One softly blended sky, rather than separate images and particle bands.
-  const boundaryY = z => {
-    const lastL = (z + 1) * ZONE_SIZE;
-    return lastL >= maxNode ? 0 : (yFor(lastL) + yFor(lastL + 1)) / 2 + 28;
-  };
+  const yFor = n => H - 190 - (n - 1) * STAIR;             // the middle of a cube's top
   const zoneCount = Math.ceil(maxNode / ZONE_SIZE);
-  const skyStops = [];
-  for (let z = zoneCount - 1; z >= 0; z--) {
-    const zone = ZONES[z % ZONES.length];
-    const top = boundaryY(z);
-    const bottom = z === 0 ? H : boundaryY(z - 1);
-    const rgb = zone.sky.slice(1).match(/../g).map(v => parseInt(v,16));
-    const base = [23, 29, 35];
-    const color = rgb.map((v,i) => Math.round(base[i] * .8 + v * .2));
-    skyStops.push('rgb(' + color.join(',') + ') ' + ((top + bottom) / 2).toFixed(0) + 'px');
-  }
-  path.style.backgroundImage = 'linear-gradient(to bottom, ' + skyStops.join(',') + ')';
   for (let z = 0; z < zoneCount; z++) {
-    const zone = ZONES[z % ZONES.length];
-    const bottom = z === 0 ? H : boundaryY(z - 1);
-    const top = boundaryY(z);
-
-    // Region labels occupy a consistent left margin beside the route.
-    const firstL = z * ZONE_SIZE + 1;
-    const banner = document.createElement("div");
-    banner.className = "zone-banner";
-    banner.style.top = (bottom - (z === 0 ? 52 : 46)) + "px";
-    banner.innerHTML = '<span class="region-index">REGION ' + (z + 1).toString().padStart(2, '0') + '</span><strong>' + zone.name + '</strong><span class="region-range">' + firstL + '–' + (firstL + ZONE_SIZE - 1) + '</span>';
-    path.appendChild(banner);
+    const zone = ZONES[z % ZONES.length], firstL = z * ZONE_SIZE + 1, lastL = firstL + ZONE_SIZE - 1;
+    const top = z === zoneCount - 1 ? 0 : yFor(lastL) - 90, bottom = z ? yFor(firstL) - 90 + STAIR : H;
+    const area = document.createElement("div");
+    area.className = "stair-zone";
+    area.style.cssText = `top:${top}px;height:${bottom - top}px;--sky:${zoneSky(zone)}`;
+    area.innerHTML = zoneScene(zone, "stair-scene");
+    path.appendChild(area);
+    const sign = document.createElement("div");
+    sign.className = "stair-sign" + (stairRises(firstL) ? " right" : "");
+    sign.style.top = yFor(firstL) + 36 + "px";
+    sign.innerHTML = "<strong>" + zone.name + "</strong><span>Levels " + firstL + " to " + lastL + "</span>";
+    path.appendChild(sign);
 
     // STAR-GATED CHEST at the zone's exit — the meta reward that gives
     // replaying for 3 stars a purpose. Pays coins + a random power-up.
     let zStars = 0;
-    for (let l = firstL; l < firstL + ZONE_SIZE; l++)
+    for (let l = firstL; l <= lastL; l++)
       zStars += P.levelResults[l] ? P.levelResults[l].stars : 0;
     const claimed = !!P.chests[z];
     const ready = !claimed && zStars >= CHEST_STARS;
-    const lastL = Math.min(maxNode, (z + 1) * ZONE_SIZE);
+    if (lastL > maxNode) continue;                         // its chest is above the horizon
     const chest = document.createElement("button");
     chest.type = "button";
     chest.setAttribute("aria-label", zone.name + " chest: " + (claimed ? "claimed" : ready ? "ready to open" : zStars + " of " + CHEST_STARS + " stars"));
     chest.className = "map-chest" + (claimed ? " claimed" : ready ? " ready" : "");
-    chest.style.left = ((xFor(lastL) + xFor(lastL + 1)) / 2 >= 50 ? 25 : 75) + "%";
-    chest.style.top = (top + 14) + "px";
-    chest.innerHTML = '<span class="box">' + icon("gift") + '</span><span class="lbl">' +
-      (claimed ? "claimed" : zStars + "/" + CHEST_STARS + " \u2605") + "</span>";
+    chest.classList.toggle("right", !stairRises(lastL));
+    chest.style.top = yFor(lastL) - (stairRises(lastL) === stairRises(lastL + 1) ? 100 : 178) + "px";   // clear of the next zone's sign
+    chest.innerHTML = CHEST_ART + "<span>" + (claimed ? "Opened" : ready ? "Open me!" : zStars + " of " + CHEST_STARS + " stars") + "</span>";
     chest.addEventListener("click", () => {
       if (claimed) return;
       if (!ready) { toast("Earn " + CHEST_STARS + "\u2605 in " + zone.name + " to open the chest"); return; }
@@ -6475,80 +6379,32 @@ function renderMap() {
     path.appendChild(chest);
   }
 
-  // Draw one uninterrupted route through every live node, including across
-  // 10-level image joins and 50-level world transitions.
-  const routePoints = [];
   for (let n = 1; n <= maxNode; n++) {
-    routePoints.push({
-      x: xFor(n) * 10,
-      y: yFor(n) + 28
-    });
-  }
-  const routeD = smoothMapRoute(routePoints);
-  const routeSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  routeSvg.setAttribute("class", "map-route");
-  routeSvg.setAttribute("viewBox", `0 0 1000 ${H}`);
-  routeSvg.setAttribute("preserveAspectRatio", "none");
-  routeSvg.innerHTML =
-    `<path class="map-route-shadow" d="${routeD}"/>` +
-    `<path class="map-route-glow" d="${routeD}"/>` +
-    `<path class="map-route-line" d="${routeD}"/>`;
-  path.appendChild(routeSvg);
-
-  for (let n = 1; n <= maxNode; n++) {
-    const type = LevelManager.levelType(n);
-    const res = P.levelResults[n];
-    const state = res ? "done"
-      : n === P.currentLevel ? "current"
-      : n < P.currentLevel ? "done"
-      : "locked";
-
+    const type = LevelManager.levelType(n), zone = zoneFor(n), res = P.levelResults[n];
+    const state = res ? "done" : n === P.currentLevel ? "current" : n < P.currentLevel ? "done" : "locked";
+    const hard = P.difficultyResults && P.difficultyResults[n + ":hard"], hardDone = !!hard && hard.stars > 0;
     const node = document.createElement("button");
     node.type = "button";
     node.disabled = state === "locked";
-    node.setAttribute("aria-label", "Level " + n + (type === "hard" ? ", Challenge" : type === "boss" ? ", Boss" : "") + ", " + state);
+    node.setAttribute("aria-label", "Level " + n + (type === "hard" ? ", Challenge" : type === "boss" ? ", Boss" : "") + ", " + state +
+      (res ? ", " + res.stars + " of 3 stars" : "") + (hardDone ? ", completed on Hard" : ""));
     if (state === "current") node.setAttribute("aria-current", "step");
-    node.className = "map-node " + state +
-      (type === "hard" ? " hard" : type === "boss" ? " boss" : "");
-    node.style.left = xFor(n) + "%";
-    node.style.top = yFor(n) + "px";
-    node.textContent = n;
-    if (state === "current") {
-      const next = document.createElement("span");
-      next.className = "node-next"; next.textContent = "PLAY"; node.appendChild(next);
-    }
-    const hardResult = P.difficultyResults && P.difficultyResults[n + ":hard"];
-    if (hardResult && hardResult.stars > 0) {
-      node.classList.add("hard-cleared");
-      node.title = "Level " + n + " · Hard completed";
-      const badge = document.createElement("span");
-      badge.className = "hard-complete-badge";
-      badge.textContent = "H";
-      badge.setAttribute("aria-label", "Hard completed");
-      node.appendChild(badge);
-    }
-    if (type === "hard" || type === "boss") {
-      const b = document.createElement("div");
-      b.className = "node-type";
-      b.textContent = type === "hard" ? "Challenge" : type;
-      node.appendChild(b);
-    }
-    if (state !== "locked") {
-      node.addEventListener("click", () => showLevelIntro(n));
-    }
+    node.className = "map-node " + state + (stairRises(n) ? "" : " falls") + (type === "hard" ? " hard" : type === "boss" ? " boss" : "");
+    // lower cubes stand in front
+    node.style.cssText = `--at:${stairSide(n)};top:${yFor(n) - 24}px;z-index:${maxNode - n + 2};--cube:${zone.lights[n % 3]}`;
+    node.innerHTML = '<span class="cube"><svg viewBox="0 0 88 96" aria-hidden="true"><use href="#cube-art"/></svg><b>' + n + "</b>" +
+      (res && res.stars > 0 ? '<span class="cube-stars">' + [1, 2, 3].map(i => i <= res.stars ? "\u2605" : "<i>\u2605</i>").join("") + "</span>" : "") +
+      (CUBE_MARKS[type] ? '<svg class="cube-mark" viewBox="0 0 24 24" aria-hidden="true">' + CUBE_MARKS[type] + "</svg>" : "") +
+      (hardDone ? '<span class="cube-hard">H</span>' : "") + "</span>";
+    if (state !== "locked") node.addEventListener("click", () => showLevelIntro(n));
     path.appendChild(node);
-
-    if (res && res.stars > 0) {
-      const st = document.createElement("div");
-      st.className = "map-stars";
-      st.style.left = xFor(n) + "%";
-      st.style.top = (yFor(n) + (type === "boss" ? 70 : 58)) + "px";
-      st.innerHTML = [1, 2, 3]
-        .map(i => '<span class="' + (i <= res.stars ? "" : "off") + '">★</span>').join("");
-      path.appendChild(st);
-    }
   }
+  const paused = findSession("journey");
+  const now = document.getElementById("map-now");
+  now.textContent = (paused ? "Resume level " : "Play level ") + (paused ? paused.level.id : P.currentLevel);
+  now.onclick = () => showLevelIntro(paused ? paused.level.id : P.currentLevel);
 }
+const CHEST_ART = '<svg viewBox="0 0 64 56" aria-hidden="true"><path class="lid" d="M6 24Q6 6 22 6h20q16 0 16 18v3H6z"/><rect class="box" x="6" y="26" width="52" height="26" rx="5"/><path class="band" d="M14 7v45M50 7v45"/><rect class="lock" x="25" y="20" width="14" height="16" rx="4"/><circle cx="32" cy="27" r="2.600"/></svg>';
 
 /* =====================================================================
    POWER-UPS — arm, target, apply
@@ -7642,6 +7498,7 @@ function handleNativeBack() {
   if (isOpen("ranks-scrim")) { shut("ranks-scrim"); return true; }
   if (isOpen("invite-scrim")) { shut("invite-scrim"); return true; }
   if (isOpen("settings-scrim")) { shut("settings-scrim"); return true; }
+  if (isOpen("finish-scrim")) { closeFinishes(); return true; }
   if (isOpen("shop-scrim")) { shut("shop-scrim"); return true; }
   if (isOpen("summary-scrim")) { shut("summary-scrim"); return true; }
   if (isOpen("intro-scrim")) { closeLevelIntro(); return true; }          // reveals the map beneath
@@ -7771,6 +7628,9 @@ async function netBoot() {
       localStorage.setItem("bp_refresh", pair.refreshToken);
     }
     NET.online = true;
+    NET.queue.push(...Object.values(P.unknownBuys || {}));
+    P.unknownBuys = {};
+    netSaveQueue();
     const server = await netSync(true);
     if (server && (P.gauntletBest || 0) > (server.gauntletBest || 0)) netGauntlet(P.gauntletBest);   // an offline best
     if (server && (P.classicBest || 0) > (server.classicBest || 0)) netClassic(P.classicBest);
@@ -7847,7 +7707,7 @@ async function netMigrateIfNeeded(server) {
   const localProgress = (P.currentLevel || 1) > 1 ||
     Object.keys(P.levelResults || {}).length > 0 ||
     localCoins > (Number(server.coins) || 0) ||
-    (P.owned || []).length > 3;
+    (P.owned || []).some(id => !FREE_SKINS.includes(id));
   if (!virgin || !localProgress) return server;
   try {
     const res = await netFetch("/economy/migrate", {
@@ -7960,9 +7820,10 @@ function escapeHtml(x) {
 /* First online boot without a display name -> invite the player to pick
    one (skippable, asked once). Registration itself already happened as a
    guest; this just attaches an identity for the social features. */
+const canPrompt = () => document.body.classList.contains("on-map") && !document.querySelector(".scrim.open, dialog[open]");
 function maybePromptName() {
   if (P.name) return;
-  if (!NET.online || !document.body.classList.contains("on-map") || document.querySelector(".scrim.open, dialog[open]")) return;
+  if (!NET.online || !canPrompt()) return;
   if ((P.totals && P.totals.levelsWon || 0) < 2) return;   // let them play first
   try { if (localStorage.getItem("bp_name_prompted")) return; } catch (e) {}
   document.getElementById("name-scrim").classList.add("open");
@@ -8108,18 +7969,19 @@ function bindInviteUI() {
 
 /* SERVER WINS for the economy; touch/settings/session stay local. */
 function mergeServerSave(server) {
+  NET.synced = true;
   coins = (Number(server.coins) || 0) + unsentCoins();
   P.coins = coins;
   if (server.currentLevel) P.currentLevel = server.currentLevel;
   if (server.levelResults) P.levelResults = server.levelResults;
   if (Array.isArray(server.owned) && server.owned.length) {
     // Free skins cost nothing, so owning one locally is enough.
-    P.owned = [...new Set([...server.owned, ...[...ownedSkins].filter(id => (findSkin(id) || {}).cost === 0)])];
+    P.owned = [...new Set([...server.owned, ...[...ownedSkins].filter(id => (findSkin(id) || {}).cost === 0 || P.unknownBuys?.[id])])];
     ownedSkins = new Set(P.owned);
   }
   if (server.equipped) {
     P.equipped = { ...P.equipped, ...server.equipped, ...P.equipPending };
-    equipped = { blocks: P.equipped.blocks, bg: P.equipped.bg, orbs: P.equipped.orbs || "orbs_cosmic" };
+    equipped = { ...P.equipped };
   }
   if (server.items) P.items = { ...P.items, ...server.items };
   if (server.chests) P.chests = server.chests;
@@ -8142,7 +8004,7 @@ function mergeServerSave(server) {
 }
 
 /* in-run coins the player can see but the server has not been told about */
-function unsentCoins() { return NET.pendingEarn + runCoinsEarned; }
+function unsentCoins() { return NET.pendingEarn + runCoinsEarned - Object.values(P.unknownBuys || {}).reduce((sum, buy) => sum + buy.cost, 0); }
 
 /* the server's balance is the truth — adopt it whenever it answers */
 function adoptBalance(result) {
@@ -8158,8 +8020,8 @@ function adoptBalance(result) {
 /* Economy events go to the server one at a time and in order, from a saved
    queue, so closing the app or losing the connection never loses or repeats one.
    Resolves with the server's answer, or null if it is offline or refused. */
-function netEconomy(path, body) {
-  const item = { path, body };
+function netEconomy(path, body, cost) {
+  const item = { path, body, cost };
   NET.queue.push(item);
   NET.changes++;
   netSaveQueue();
@@ -8187,6 +8049,8 @@ async function sendQueue() {
       const res = await netFetch("/economy/" + item.path, { method: "POST", body: JSON.stringify(item.body) });
       if (res.ok) result = await res.json();
       else if (res.status >= 500 || [401, 408, 429].includes(res.status)) throw new Error("Try again later");
+      // The server is older than this game and does not sell this yet: keep it, ask again next time.
+      else if (res.status === 404 && item.cost !== undefined) { P.unknownBuys = { ...P.unknownBuys, [item.body.id]: { ...item, cost: item.cost } }; persist(); }
       // Any other refusal is final. Drop the event and read the true save, except
       // for used boosts: servers without that endpoint would hand the boost back.
       else if (item.path !== "use-item") NET.resync = true;
@@ -8276,6 +8140,7 @@ setTimeout(window.dismissBrandSplash, 650);
 <script src="missions.js"></script>
 <script src="blocks.js"></script>
 <script src="clear.js"></script>
+<script src="finish.js"></script>
 <script src="music.js"></script>
 <script src="bpads.js"></script>
 <script src="bpiap.js"></script>

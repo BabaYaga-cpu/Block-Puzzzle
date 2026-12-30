@@ -176,6 +176,7 @@ const Battle = {
     const record = this.record(), chosen = BATTLE_LEVELS[record.level] ? record.level : "easy";
     const old = document.getElementById("difficulty-picker");
     if (old) old.innerHTML = "";
+    introCard();
     document.getElementById("intro-title").textContent = "Battle";
     document.getElementById("intro-moves").textContent = "First to win " + BATTLE_WINS + " rounds.";
     document.getElementById("intro-tip-wrap").innerHTML = "";

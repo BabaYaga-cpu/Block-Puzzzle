@@ -45,6 +45,7 @@ const BattleNet = {
   },
   /* the same window while we wait: title, big text, small text */
   show(title, big, small, extra) {
+    introCard();
     document.getElementById("intro-title").textContent = title;
     document.getElementById("intro-moves").textContent = small;
     const list = document.getElementById("intro-objs"), buttons = document.getElementById("intro-buttons");

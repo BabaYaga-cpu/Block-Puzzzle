@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const FILES = ['index.html', 'battle.js', 'battle-online.js', 'missions.js', 'music.js', 'clear.js', 'blocks.js', 'bpads.js', 'bpiap.js', 'bpaccount.js', 'build-config.js'];
+const FILES = ['index.html', 'battle.js', 'battle-online.js', 'missions.js', 'music.js', 'clear.js', 'finish.js', 'blocks.js', 'bpads.js', 'bpiap.js', 'bpaccount.js', 'build-config.js'];
 const www = path.join(__dirname, 'www');
 
 fs.rmSync(www, { recursive: true, force: true });
