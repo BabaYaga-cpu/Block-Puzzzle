@@ -132,6 +132,16 @@ play('a piece can be dragged onto the board in a battle', async page => {
   assert.ok(await page.evaluate('!tray[0] && grid.flat().some(Boolean)'));
 });
 
+play('messages stay clear of the names, the small board and the combo, and no Rotate or Hold hint appears', async page => {
+  const r = await page.evaluate(`begin(); combo = 3; comboChances = 1; give(LINE3, LINE3, LINE3); placePiece(tray[0], 0, 0);
+    const box = el => el.getBoundingClientRect(), message = box(toastEl);
+    const shown = [toastEl.textContent, message.top >= box(boardEl).bottom, message.bottom <= box(trayEl).top];
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) grid[r][c] = (r + c) % 2 ? '#fff' : null;
+    grid[4][0] = grid[5][0] = grid[6][0] = null; give(LINE3); render();
+    shown.concat(trayHasMove(), hasPlayableRecovery(), /need-/.test(document.body.className))`);
+  assert.deepStrictEqual(r, ['Combo over at 3', true, true, false, false, false]);
+});
+
 play('whole battles play to the end without getting stuck', async page => {
   const ends = await page.evaluate(`(() => {
     const ends = [];
