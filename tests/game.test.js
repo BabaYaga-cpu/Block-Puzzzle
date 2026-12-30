@@ -882,15 +882,37 @@ play('music: another app keeps playing until the player picks a track', { init: 
   assert.strictEqual(await page.evaluate('player.paused'), false);
 });
 
-play('overdrive plays its own sound with the clear', {}, async d => {
+play('overdrive plays its own sound with the clear, recorded ahead of time', {}, async d => {
   const page = await d.open();
-  const played = await page.evaluate(`(async () => {
-    const real = playClearSound, seen = []; playClearSound = (ctx, out, id) => { seen.push(id); real(ctx, out, id, 1, 1); };
+  const played = `(() => {
+    const real = playClearSound, tape = playRecorded, seen = [];
+    playClearSound = (ctx, out, id) => { seen.push(id); real(ctx, out, id, 1, 1); };
+    playRecorded = (ctx, out, id) => { seen.push(recorded[id] ? "recorded" : "built"); tape(ctx, out, id); };
     startLevel(3); emptyBoard(); surgeCharge = SURGE_REQ; give(DOT, LINE3, LINE3); placePiece(tray[0], 4, 4);
-    await new Promise(done => setTimeout(done, 200));   // they start right after the first frame
+    playClearSound = real; playRecorded = tape;
     return seen;
-  })()`);
-  assert.deepStrictEqual(played, await page.evaluate('[OVERDRIVE_SOUND, ZONES[0].sound]'));
+  })()`;
+  const [surge, clear] = await page.evaluate('[OVERDRIVE_SOUND, ZONES[0].sound]');
+  assert.deepStrictEqual(await page.evaluate(played), ['built', surge, clear]);
+  await page.evaluate('finishClear(); audioReady(); readyClears()');
+  await page.waitForFunction('recorded[OVERDRIVE_SOUND]', null, { timeout: 5000 });
+  assert.deepStrictEqual(await page.evaluate(played), ['recorded', clear]);
+  // the whole sound is on it: loud at once, silent at the end
+  const [first, last] = await page.evaluate(`(() => { const all = recorded[OVERDRIVE_SOUND].getChannelData(0), top = part => part.reduce((a, b) => Math.max(a, Math.abs(b)), 0);
+    return [top(all.slice(0, 4800)), top(all.slice(-4800))]; })()`);
+  assert.ok(first > .1 && last < .01, first + ' ' + last);
+});
+
+play('clears are drawn at one pixel per layout pixel, and only a finish is sharper', { init: 'Object.defineProperty(window, "devicePixelRatio", { value: 2.8 })' }, async d => {
+  const page = await d.open();
+  await page.evaluate('startLevel(3); burstTiles(document.getElementById("fx-layer"), [{ x: 9, y: 9, size: 40, color: "#fff", delay: 0 }], 1)');
+  const sizes = '[burst.scale, burst.canvas.width / burst.w, burst.canvas.clientWidth === burst.w]';
+  assert.deepStrictEqual(await page.evaluate(sizes), [1, 1, true]);
+  await page.evaluate('playFinish(document.getElementById("fx-layer"), "win_jump", { blocks: [], x: 0, y: 0, pitch: 44, size: 40, ink: false })');
+  assert.deepStrictEqual(await page.evaluate(sizes), [1.5, 1.5, true]);
+  await page.evaluate('stopFinish()');
+  await page.waitForFunction('!burst.running', null, { timeout: 4000 });
+  assert.deepStrictEqual(await page.evaluate(sizes), [1, 1, true]);
 });
 
 play('a dragged overdrive clears from the right cells without measuring the page', {}, async d => {
@@ -930,7 +952,8 @@ play('each zone has its own clear sound and look, and bought looks win', {}, asy
 
 play('winning a level plays the win sound, then a note for each star', { server: player({ currentLevel: 3 }) }, async d => {
   const page = await d.open();
-  await page.evaluate(`window.heard = []; playClearSound = (ctx, out, id) => heard.push(id); playStarSound = (ctx, out, id, i) => heard.push(i);
+  await page.evaluate(`window.heard = []; playClearSound = (ctx, out, id) => { if (ctx === audioCtx) heard.push(id); };   // not what is recorded for later
+    playStarSound = (ctx, out, id, i) => heard.push(i);
     startLevel(3); busy = false; winLevel(); window.stars = P.levelResults[3].stars;`);
   await page.waitForSelector('#end-scrim.open');
   await page.waitForTimeout(1600);

@@ -118,7 +118,7 @@ function drawFinish(g, id, board, t, scale) {
 }
 /* On the board: over the whole screen, so blocks can fly out of it. Returns the seconds it takes, or 0 if it can't. */
 function playFinish(layer, id, board) {
-  if (!FINISHES[id] || !prepareBurst(layer)) return 0;
+  if (!FINISHES[id] || !prepareBurst(layer, true)) return 0;
   burst.live.push({ finish: id, board, start: performance.now(), last: FINISHES[id].len });
   startBursts();
   return FINISHES[id].len;

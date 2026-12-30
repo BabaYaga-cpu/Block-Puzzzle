@@ -3534,6 +3534,7 @@ let readyTimer = null;
 function readyClears() {
   clearTimeout(readyTimer);
   readyTimer = setTimeout(() => {
+    if (audioCtx && P.settings.sound) window.recordSound?.(audioCtx, OVERDRIVE_SOUND);
     const cell = cellAt(0, 0), ink = inkLook();
     if (!cell || !window.readyBurst) return;
     const tile = ink && getComputedStyle(document.body).getPropertyValue("--mono-tile").trim();
@@ -6936,7 +6937,7 @@ const SFX = {
   clear(lineCount) {
     if (audioReady()) playClearSound(audioCtx, masterGain, zonePlayed()?.sound || CLEAR_SOUND, lineCount, combo);
   },
-  surge() { if (audioReady()) playClearSound(audioCtx, masterGain, OVERDRIVE_SOUND); },
+  surge() { if (audioReady()) playRecorded(audioCtx, masterGain, OVERDRIVE_SOUND); },
   win() { if (audioReady()) playClearSound(audioCtx, masterGain, WIN_SOUND); },
   star(i) { if (audioReady()) playStarSound(audioCtx, masterGain, WIN_SOUND, i); },
   fail() { if (audioReady()) playClearSound(audioCtx, masterGain, "fail"); },
@@ -6971,10 +6972,9 @@ function haptic(name) {
   } catch (_) {}
 }
 
-/* Runs each of these in a turn of its own, once the coming frame has been drawn. */
-function afterFrame(...jobs) {
-  const next = () => { const job = jobs.shift(); if (job) { job(); setTimeout(next, 0); } };
-  requestAnimationFrame(() => setTimeout(next, 0));
+/* Runs this once the coming frame has been drawn. */
+function afterFrame(job) {
+  requestAnimationFrame(() => setTimeout(job, 0));
 }
 
 function clearMotionReduced() {
@@ -6982,8 +6982,8 @@ function clearMotionReduced() {
 }
 
 function triggerClearEffects(lineCount, cellKeys, originCells, rows, cols, surged) {
-  // A surge has the most to do in one frame, so its sounds are built right after it.
-  if (surged) afterFrame(() => SFX.surge(), () => SFX.clear(lineCount)); else SFX.clear(lineCount);
+  if (surged) SFX.surge();
+  SFX.clear(lineCount);
   haptic(surged ? "surge" : "line" + Math.min(3, lineCount));
   const reduced = clearMotionReduced();
   const rowSet = new Set(rows || []), colSet = new Set(cols || []);
