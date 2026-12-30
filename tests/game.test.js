@@ -591,6 +591,79 @@ play('Android: moves made just before an abrupt close are kept', { init: () => {
   assert.deepStrictEqual(await page.evaluate('[P.session.levelScore, coins, localStorage.getItem("bp_gone")]'), [329, coins, null]);
 });
 
+// ---------- second chance, daily missions ----------------------------------------
+const crowdedClassic = `
+  startClassic(); P.missions && (P.missions.on = false); levelScore = 700;
+  grid = grid.map((row, r) => row.map((_, c) => (r + c) % 2 ? COLORS[0] : null));
+  tray = [{ id: 901, shape: { cells: [[0,0],[0,1]], w: 2, h: 1, name: 'bar' }, color: COLORS[1] }, null, null]; held = null; render(); afterTurn();`;
+const fakeAds = got => `window.adsShown = 0; window.BPAdsBridge = { isReady: t => t === 'rewarded', showRewarded: async () => { adsShown++; return ${got}; } };`;
+
+play('Classic: one second chance for an ad, keeping the score', {}, async d => {
+  const page = await d.open();
+  await page.evaluate(fakeAds(true) + crowdedClassic);
+  await page.click('text=Second chance');
+  await page.waitForFunction('!levelDone');
+  assert.deepStrictEqual(await page.evaluate('[levelScore, tray.filter(Boolean).length, trayHasMove(), busy, P.session.continuesUsed]'), [700, 3, true, false, 1]);
+  await page.evaluate('hideToast(); P.classicBest = 700; toast(""); addClassicScore(10)');
+  assert.strictEqual(await page.evaluate('toastEl.textContent'), '');      // that best was announced already
+  await page.evaluate('classicOver()');                     // over again: no second one
+  await page.waitForSelector('#end-scrim.open');
+  assert.doesNotMatch(await page.textContent('#end-buttons'), /Second chance/);
+  await page.click('text=Play again');
+  await page.evaluate('classicOver()');                     // a new game has its own
+  await page.waitForSelector('text=Second chance');
+});
+
+play('Classic: no second chance without a finished ad, or without ads', {}, async d => {
+  const page = await d.open();
+  await page.evaluate(fakeAds(false) + crowdedClassic);
+  await page.click('text=Second chance');
+  await page.waitForFunction('adsShown === 1');
+  assert.strictEqual(await page.evaluate('levelDone'), true);
+  await page.click('text=Play again');
+  await page.evaluate('window.BPAdsBridge = null; classicOver()');
+  await page.waitForSelector('#end-scrim.open');
+  assert.doesNotMatch(await page.textContent('#end-buttons'), /Second chance/);
+});
+
+play('daily missions count, pay once and survive a restart', { server: player({ coins: 100, missions: {} }) }, async (d, server) => {
+  let page = await d.open();
+  assert.match(await page.textContent('#map-missions'), /0 of 3/);
+  const [, goal] = await page.evaluate('missionsFor(dailySeed())[0]');
+  const [kind] = await page.evaluate('missionsFor(dailySeed())[0]');
+  await page.evaluate(([k, n]) => { Missions.add(k, n); persist(); }, [kind, goal - 1]);
+  page = await d.open();
+  await page.evaluate(k => { Missions.add(k); Missions.add(k); }, kind);
+  await page.waitForFunction('NET.queue.length === 0');
+  assert.strictEqual(server.count('/economy/mission'), 1);
+  assert.deepStrictEqual([server.save.coins, await page.evaluate('coins')], [120, 120]);
+  page = await d.open();
+  assert.match(await page.textContent('#map-missions'), /1 of 3/);
+});
+
+play('missions stay hidden on a server without them', { server: player({}) }, async (d, server) => {
+  const page = await d.open();
+  assert.strictEqual(await page.isVisible('#map-missions'), false);
+  await page.evaluate('Missions.add("lines", 500); Missions.best("combo", 9)');
+  assert.strictEqual(server.count('/economy/mission'), 0);
+});
+
+play('missions: every goal is counted by real play', { server: player({ missions: {} }) }, async d => {
+  const page = await d.open();
+  const kinds = await page.evaluate(`(() => {
+    const seen = new Set(); const count = Missions.count;
+    Missions.count = (kind) => seen.add(kind);
+    const place = shape => { tray = [{ id: 1, shape, color: COLORS[0] }, { id: 2, shape, color: COLORS[0] }, null]; const p = tray[0]; tray[0] = null; placePiece(p, 5, 0); finishClear(); };
+    startClassic(); grid = grid.map((row, r) => row.map((_, c) => r >= 5 && c > 0 ? COLORS[0] : null));
+    place({ cells: [[0,0],[1,0],[2,0]], w: 1, h: 3, name: 'post' });
+    startLevel(1); levelWin(); startDailyChallenge(); levelWin();
+    Missions.count = count;
+    return [...seen];
+  })()`);
+  const wanted = await page.evaluate('[...new Set(MISSION_POOL.flat().map(m => m[0]))].filter(k => k !== "battle")');
+  assert.deepStrictEqual(wanted.filter(k => !kinds.includes(k)), []);
+});
+
 // ---------- long play ----------------------------------------------------------
 for (const [name, start, over] of [
   ['easy levels', 'startLevel(n, "easy")'], ['hard levels', 'startLevel(n, "hard")'],

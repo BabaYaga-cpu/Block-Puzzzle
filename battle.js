@@ -411,7 +411,7 @@ const Battle = {
   result() {
     const m = this.match, won = m.wins[0] > m.wins[1], record = this.record();
     clearInterval(this.ticker);
-    if (won) { record.wins[m.levelId] = (record.wins[m.levelId] || 0) + 1; persist(); }
+    if (won) { window.Missions?.add("battle"); record.wins[m.levelId] = (record.wins[m.levelId] || 0) + 1; persist(); }
     const scrim = document.getElementById("end-scrim"), buttons = document.getElementById("end-buttons");
     document.getElementById("end-title").textContent = won ? "You won the battle!" : "The computer won";
     document.getElementById("end-body").innerHTML =

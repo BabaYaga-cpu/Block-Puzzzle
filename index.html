@@ -2028,7 +2028,7 @@ body:not(.minimalist) .modal-btn.primary,body:not(.minimalist) .journey-action b
 body.focus-ui{gap:10px}
 body.focus-ui:not(.on-map)>header{min-height:48px;width:100%;max-width:460px}
 body.focus-ui header .title{font-size:12px;letter-spacing:.12em}
-body.focus-ui header .moves{background:none;padding:0;font-size:14px}
+body.focus-ui header .moves{background:none;padding:5px 9px;font-size:14px}
 body.focus-ui header #coins,body.focus-ui header #streak,body.focus-ui>.game-toolbar{display:none!important}
 body.focus-ui .focus-pause{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;background:transparent;color:var(--text);font-size:22px;cursor:pointer}
 body.focus-ui #objective-panel{margin:0;padding:0}
@@ -2139,6 +2139,18 @@ body:not(.on-map) .toast{top:var(--play-top);translate:0 -50%;max-width:calc(100
 body:has(.scrim.open) .toast{top:max(12px,env(safe-area-inset-top));translate:none;max-width:calc(100vw - 132px)}
 .need-rotate #pu-bar .pu-btn:first-child,.need-hold #hold{animation:need 1.3s ease-in-out infinite}
 @keyframes need{50%{box-shadow:0 0 0 4px var(--gold)}}
+body.focus-ui:not(.map-expanded) .journey-action{gap:clamp(10px,2.4dvh,28px);padding-block:clamp(8px,2dvh,30px)}
+body.focus-ui:not(.map-expanded) .focus-map-toggle{margin-bottom:clamp(8px,1.6dvh,20px)}
+@media(min-height:651px) and (max-height:810px){body .home-blocks{display:none!important}}
+@media(max-width:359px){body.focus-ui:not(.map-expanded) .play-buttons button{font-size:14px;padding:10px 12px}}
+body .journey-action .missions-chip{min-width:0!important;min-height:40px!important;padding:8px 18px!important;border:1px solid var(--line)!important;border-radius:20px!important;background:none!important;color:var(--text)!important;font:500 13px inherit;box-shadow:none!important;cursor:pointer}
+body .journey-action .missions-chip[hidden],body.map-expanded .missions-chip{display:none!important}
+.mission{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.mission>div{flex:1;display:flex;flex-direction:column;gap:7px}
+.mission b{font-size:14px;font-weight:600}.mission small{color:var(--text-dim);font-size:12px}
+.mission i{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.mission u{display:block;height:100%;border-radius:3px;background:var(--gold)}
+.mission-coins{font-weight:700;color:var(--gold)}.mission.done{opacity:.6}
+#missions-sub{margin:14px 0 0}
 .coach{position:fixed;z-index:90;width:46px;height:46px;margin:-23px;border-radius:50%;pointer-events:none;border:3px solid var(--gold);background:color-mix(in srgb,var(--gold) 30%,transparent);animation:coach 2.2s ease-in-out infinite}
 body.minimalist .obj-row .pip{background:var(--tile-mark)}
 @media(max-width:340px){body.focus-ui .map-top .title{font-size:29px}}
@@ -2266,7 +2278,7 @@ setTimeout(window.dismissBrandSplash, 2500);
       </div>
       <div class="coins"><span class="dot"></span><span id="map-coin-count">0</span></div>
     </div>
-    <section class="journey-action" aria-label="Continue your journey"><div class="home-blocks" aria-hidden="true"><i style="--c:#ff756f;grid-area:1/1"></i><i style="--c:#ff756f;grid-area:1/2"></i><i style="--c:#ffd166;grid-area:1/4"></i><i style="--c:#ff756f;grid-area:2/1"></i><i style="--c:#5ca9ff;grid-area:2/2"></i><i style="--c:#5ca9ff;grid-area:2/3"></i><i style="--c:#ffd166;grid-area:2/4"></i><i style="--c:#35d5bf;grid-area:3/1"></i><i style="--c:#35d5bf;grid-area:3/2"></i><i style="--c:#35d5bf;grid-area:3/3"></i><i style="--c:#b18aff;grid-area:3/4"></i></div><div><small>Your next chapter</small><strong id="journey-next">Level 1</strong></div><div class="play-buttons"><button class="modal-btn primary" id="journey-play">Play</button><button class="modal-btn secondary" id="map-classic">Classic</button><button class="modal-btn secondary" id="map-battle">Battle</button></div></section>
+    <section class="journey-action" aria-label="Continue your journey"><div class="home-blocks" aria-hidden="true"><i style="--c:#ff756f;grid-area:1/1"></i><i style="--c:#ff756f;grid-area:1/2"></i><i style="--c:#ffd166;grid-area:1/4"></i><i style="--c:#ff756f;grid-area:2/1"></i><i style="--c:#5ca9ff;grid-area:2/2"></i><i style="--c:#5ca9ff;grid-area:2/3"></i><i style="--c:#ffd166;grid-area:2/4"></i><i style="--c:#35d5bf;grid-area:3/1"></i><i style="--c:#35d5bf;grid-area:3/2"></i><i style="--c:#35d5bf;grid-area:3/3"></i><i style="--c:#b18aff;grid-area:3/4"></i></div><div><small>Your next chapter</small><strong id="journey-next">Level 1</strong></div><div class="play-buttons"><button class="modal-btn primary" id="journey-play">Play</button><button class="modal-btn secondary" id="map-classic">Classic</button><button class="modal-btn secondary" id="map-battle">Battle</button></div><button class="missions-chip" id="map-missions" hidden></button></section>
     <button class="focus-map-toggle" id="focus-map-toggle">Explore the map</button><div class="map-scroll" id="map-scroll"><div class="map-path" id="map-path"></div></div>
     <button class="invite-banner" id="open-invite"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="9.5" rx="2"/><path d="M3 7.5h18v3.5H3z"/><path d="M12 7.5V20.5"/></svg> Invite friends — you both earn coins</button>
     <div class="map-bottom">
@@ -2420,6 +2432,16 @@ setTimeout(window.dismissBrandSplash, 2500);
   </div>
 
   <!-- ===== RANKS / LEADERBOARDS ===== -->
+  <div class="scrim" id="missions-scrim">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Daily missions</h2>
+        <button class="close" aria-label="Close" data-close="missions-scrim">&times;</button>
+      </div>
+      <div id="missions-list"></div>
+      <p class="modal-sub" id="missions-sub"></p>
+    </div>
+  </div>
   <div class="scrim" id="ranks-scrim">
     <div class="modal">
       <div class="modal-head">
@@ -3800,6 +3822,7 @@ function holesCreatedBy(placedCells) {
 /* commit a piece to the grid model + handle clears, coins, objective */
 function placePiece(piece, originR, originC) {
   SFX.place();
+  window.Missions?.add("pieces");
   const placed = [];
   for (const [dr, dc] of piece.shape.cells) {
     const r = originR + dr, c = originC + dc;
@@ -3885,6 +3908,7 @@ function placePiece(piece, originR, originC) {
     combo++;
     comboChances = COMBO_CHANCES;
     P.totals.bestCombo = Math.max(P.totals.bestCombo || 0, combo);
+    window.Missions?.best("combo", combo);
     clearLines(fullRows, fullCols, placed, surged);
   } else {
     // placement cleared nothing -> the coin streak ends, the combo loses a chance
@@ -4024,6 +4048,9 @@ function clearLines(rows, cols, originCells, surgedClear) {
   const lines = rows.length + cols.length;
   stats.linesCleared += lines;
   P.totals.linesCleared += lines;
+  window.Missions?.add("lines", lines);
+  if (lines >= 2) window.Missions?.add("multi");
+  if (lines >= 3) window.Missions?.add("triple");
 
   // SURGE CHARGE — only genuine clears feed the meter (a hot streak
   // feeds it double); surge detonations never recharge themselves
@@ -5396,7 +5423,6 @@ function startLevelSpec(spec) {
   busy = false;
   rescueOffered = false;
   continuesUsed = 0;
-  ADS.usedContinueThisAttempt = false;
   disarmPowerup();
   levelScore = 0;
   netReportEarnings();               // coins from an attempt that was left unfinished
@@ -5681,6 +5707,7 @@ function startClassic() {
   targets = []; objectives = [];
   streak = 0; combo = comboChances = 0; held = null;
   levelScore = 0;
+  continuesUsed = 0;
   surgeCharge = 0;
   openingTraysLeft = 1;
   onboardingLeft = ONBOARDING_LENGTH;
@@ -5700,7 +5727,9 @@ function startClassic() {
 function addClassicScore(points) {
   const best = P.classicBest || 0, before = levelScore;
   levelScore += points;
-  if (best > 0 && before <= best && levelScore > best) { toast("New best score!"); SFX.coin(); }
+  window.Missions?.best("classic", levelScore);
+  const told = continuesUsed > 0 && before === best;     // the first ending already said so
+  if (best > 0 && before <= best && levelScore > best && !told) { toast("New best score!"); SFX.coin(); }
   updateClassicScore();
 }
 function updateClassicScore() {
@@ -5738,11 +5767,29 @@ function classicOver() {
       el.onclick = () => { scrim.classList.remove("open"); action(); };
       btns.append(el);
     };
+    const again = adsContinueButton(scrim, reviveClassic);
     button("Map", "secondary", openMap);
-    button("Play again", "primary", startClassic);
+    button("Play again", again ? "secondary" : "primary", startClassic);
+    if (again) btns.append(again);        // third and last: gets a row of its own on top
     scrim.classList.add("open");
     if (record && best > 0) confettiBurst(scrim.querySelector(".modal"));
   }, 900);
+}
+
+/* the second chance: same score, some space, three new pieces */
+function reviveClassic() {
+  continuesUsed++;
+  levelDone = false;
+  busy = false;
+  combo = comboChances = streak = 0;
+  makeRoom();
+  makeRoom();
+  dealTray();
+  updateStreakBadge();
+  updateHUD();
+  render();
+  saveSnapshot();
+  toast("Second chance! New pieces, more space");
 }
 
 /* A brand-new player sees one drag shown on the board, until they touch a piece. */
@@ -5929,6 +5976,7 @@ function levelWin() {
     const day = level.seed;                        // may be yesterday's, if finished after midnight
     const firstToday = !(Number(P.dailyRun.lastWin) >= day);
     if (firstToday) P.dailyRun.lastWin = day;
+    window.Missions?.add("daily");
     P.dailyRun.bestScore = Math.max(P.dailyRun.bestScore || 0, levelScore);
     const reward = firstToday ? 150 : 25;
     netReportEarnings();
@@ -5955,6 +6003,7 @@ function levelWin() {
   };
   if (level.id === P.currentLevel) P.currentLevel = level.id + 1;
   P.totals.levelsWon++;
+  window.Missions?.add("wins");
   const runCoins = runCoinsEarned;                 // NET: in-run coins for the server grant
   runCoinsEarned = 0;
   netEconomy("level-complete", { level: level.id, stars, score: levelScore, runCoins, difficulty: level.difficulty || "legacy", idemKey: idemKey() });
@@ -7204,7 +7253,6 @@ const ADS = {
   },
   endsSinceInterstitial: 0,
   lastInterstitialAt: 0,
-  usedContinueThisAttempt: false,
 };
 function adsBridge() { return (typeof window !== "undefined" && window.BPAdsBridge) || null; }
 function adsAvailable(type) {
@@ -7250,19 +7298,21 @@ function adsMaybeInterstitial() {
   try { b.showInterstitial && b.showInterstitial(); } catch (e) {}
 }
 /* shared "free continue" button for the fail modal + the rescue offer */
-function adsContinueButton(scrim) {
-  if (!adsAvailable("rewarded") || ADS.usedContinueThisAttempt || adsCapReached("continue")) return null;
+/* CLASSIC SECOND CHANCE — one per game: watch an ad, get space and new pieces.
+   Pays no coins, so the server has nothing to verify. */
+function adsContinueButton(scrim, revive) {
+  if (!adsAvailable("rewarded") || continuesUsed > 0 || adsCapReached("continue")) return null;
   const b = document.createElement("button");
   b.className = "modal-btn primary";
-  b.textContent = "Free continue \u00b7 ad";
+  b.textContent = "Second chance \u00b7 ad";
   b.onclick = () => {
     b.disabled = true;
     adsShowRewarded("continue").then(got => {
-      if (!got) { b.disabled = false; return; }
-      ADS.usedContinueThisAttempt = true;
+      if (!b.isConnected || !scrim.classList.contains("open")) return;   // moved on meanwhile
+      if (!got) { b.disabled = false; toast("The ad wasn't finished"); return; }
       adsCount("continue");
       scrim.classList.remove("open");
-      resumeAttempt();
+      revive();
     });
   };
   return b;
@@ -7412,6 +7462,7 @@ function handleNativeBack() {
   const shut = id => document.getElementById(id).classList.remove("open");
   if (isOpen("rotate-scrim")) { closeRotateChooser(); return true; }
   if (isOpen("name-scrim")) { submitFirstName(true); return true; }
+  if (isOpen("missions-scrim")) { shut("missions-scrim"); return true; }
   if (isOpen("ranks-scrim")) { shut("ranks-scrim"); return true; }
   if (isOpen("invite-scrim")) { shut("invite-scrim"); return true; }
   if (isOpen("settings-scrim")) { shut("settings-scrim"); return true; }
@@ -7899,6 +7950,7 @@ function mergeServerSave(server) {
   if (typeof server.gauntletBest === "number") P.gauntletBest = Math.max(P.gauntletBest || 0, server.gauntletBest);
   if (typeof server.classicBest === "number") P.classicBest = Math.max(P.classicBest || 0, server.classicBest);
   P.noAds = !!server.noAds;
+  window.Missions?.fromServer(server.missions);
   persist();
   // repaint everything the merge may have changed
   coinCount.textContent = coins.toLocaleString();
@@ -8019,11 +8071,11 @@ async function netEquip() {
 /* fire-and-forget mirrors (gauntlet best, client blob) */
 function netGauntlet(score) {
   if (!NET.online) return;
-  netFetch("/economy/gauntlet-score", { method: "POST", body: JSON.stringify({ score }) }).catch(() => {});
+  netFetch("/economy/gauntlet-score", { method: "POST", body: JSON.stringify({ score }) }).catch(netLost);
 }
 function netClassic(score) {
   if (!NET.online || !(score > 0)) return;
-  netFetch("/economy/classic-score", { method: "POST", body: JSON.stringify({ score }) }).catch(() => {});
+  netFetch("/economy/classic-score", { method: "POST", body: JSON.stringify({ score }) }).catch(netLost);
 }
 function netPushBlob() {
   if (!NET.online) return;
@@ -8043,6 +8095,7 @@ init();
 setTimeout(window.dismissBrandSplash, 650);
 </script>
 <script src="battle.js"></script>
+<script src="missions.js"></script>
 <script src="bpads.js"></script>
 <script src="bpiap.js"></script>
 <script src="bpaccount.js"></script>
