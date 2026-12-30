@@ -20,6 +20,8 @@ const BattleNet = {
   pending: null,      // a newer match state that waits for a clear animation
   heard: 0, asked: 0, // last message from, and last ping to, the server
   backUntil: 0,
+  lastSeen: 0,        // clock time of the last message; keeps counting while the phone sleeps
+  goneSince: 0,       // lastSeen when the line dropped
   retried: false,     // one new sign-in per call
   watcher: null,
 
@@ -59,6 +61,12 @@ const BattleNet = {
     if (extra) Battle.button(buttons, extra[0], "primary", extra[1]);
     document.getElementById("intro-scrim").classList.add("open");
   },
+  /* No way back into the match. The server gives it to the other player after 20 seconds. */
+  lost() {
+    if (Date.now() - this.goneSince < 20000) { this.failed("The connection was lost, so the battle ended."); return; }
+    this.quit();
+    Battle.ended("You lost the battle", "You were disconnected for more than 20 seconds, so it counts as a loss.", false);
+  },
   failed(text) {
     this.quit();
     if (Battle.match && Battle.match.online) { Battle.ended("The battle stopped", text, false); return; }
@@ -92,6 +100,7 @@ const BattleNet = {
     socket.onmessage = e => {
       if (socket !== this.socket) return;
       this.heard = performance.now();
+      this.lastSeen = Date.now();
       let message;
       try { message = JSON.parse(e.data); } catch (_) { return; }
       this.got(message);
@@ -118,8 +127,14 @@ const BattleNet = {
   closed(socket) {
     if (socket !== this.socket) return;                     // one we hung up on
     this.socket = null;
+    if (this.state === "match" && Battle.match && Battle.match.phase === "done") {   // the result stands; only the rematch is gone
+      this.quit();
+      Battle.askedAgain(false);
+      return;
+    }
     if (this.state === "match") {
       this.state = "back";
+      this.goneSince = this.lastSeen;
       this.backUntil = performance.now() + 25000;           // the server waits 20 seconds
       busy = true;
       cancelDrag();
@@ -127,7 +142,7 @@ const BattleNet = {
     }
     if (this.state === "back") {
       if (performance.now() < this.backUntil) setTimeout(() => { if (this.state === "back" && !this.socket) this.connect(); }, 1200);
-      else this.failed("The connection was lost.");
+      else this.lost();
     } else if (this.state !== "off") this.failed("Can't reach the server. Check your internet and try again.");
   },
   /* Twice a second: notice a dead line, a closed window and a slow server. */
@@ -143,7 +158,7 @@ const BattleNet = {
         return;
       }
       if (this.state === "back") {
-        if (now >= this.backUntil) this.failed("The connection was lost.");
+        if (now >= this.backUntil) this.lost();
         return;
       }
       if (now - this.asked > 4000) { this.asked = now; this.send({ t: "ping" }); }
@@ -154,7 +169,7 @@ const BattleNet = {
   /* ----- messages ----- */
   got(m) {
     if (m.t === "hi") {
-      if (this.state === "back" && !m.playing) { this.failed("The connection was lost, so the battle ended."); return; }
+      if (this.state === "back" && !m.playing) { this.lost(); return; }
       if (this.state === "calling") { this.state = "ready"; if (!m.playing) this.send(this.wish); }
     } else if (m.t === "waiting") {
       this.state = "waiting";

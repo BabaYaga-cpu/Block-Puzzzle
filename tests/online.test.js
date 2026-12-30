@@ -105,11 +105,38 @@ pair('a friend joins with a code, a lost connection comes back, and leaving give
   assert.strictEqual(await a.page.evaluate('handleNativeBack()'), true);
   assert.ok(await a.page.isVisible('#settings-scrim.open'));
   await a.page.click('#focus-home');
+  await a.page.waitForSelector('#bt-leave');
+  if (process.env.SHOTS) await a.page.screenshot({ path: process.env.SHOTS + '/leave.png' });
+  assert.strictEqual(await a.page.evaluate('handleNativeBack()'), true);          // Back means stay
+  assert.deepStrictEqual(await a.page.evaluate('[document.getElementById("bt-leave"), BattleNet.state]'), [null, 'match']);
+  await a.page.evaluate('goHome()');
+  await a.page.click('text=Keep playing');
+  assert.ok(await a.page.evaluate('auto()'));
+  await same(a, b);
+  await a.page.evaluate('goHome()');
+  await a.page.click('#bt-leave >> text="Leave"');
   await b.page.waitForSelector('#end-scrim.open');
   assert.strictEqual(await b.page.textContent('#end-title'), 'You won the battle!');
   assert.match(await b.page.textContent('#bt-note'), /has gone|left the battle/);
   assert.strictEqual(await b.page.locator('#bt-again').count(), 0);
   assert.deepStrictEqual(await a.page.evaluate('[Battle.match, BattleNet.state, BattleNet.socket]'), [null, 'off', null]);
+});
+
+pair('too long without a connection counts as a loss, on both phones', async (a, b) => {
+  await friends(a, b);
+  await a.page.evaluate('goHome(); window.realConnect = BattleNet.connect; BattleNet.connect = async function () { this.closed(this.socket); }; BattleNet.socket.close()');
+  await b.page.waitForSelector('#end-scrim.open', { timeout: 30000 });
+  assert.match(await b.page.textContent('#bt-note'), /lost the connection/);
+  await a.page.evaluate('BattleNet.connect = realConnect');                         // back in time to ask, too late to play
+  await a.page.waitForSelector('#end-scrim.open', { timeout: 15000 });
+  if (process.env.SHOTS) await a.page.screenshot({ path: process.env.SHOTS + '/lost.png' });
+  assert.strictEqual(await a.page.textContent('#end-title'), 'You lost the battle');
+  assert.match(await a.page.textContent('#bt-note'), /counts as a loss/);
+  assert.strictEqual(await a.page.locator('#bt-leave').count(), 0);
+  // the winner's line dropping afterwards must not change the result
+  await b.page.evaluate('BattleNet.socket && BattleNet.socket.close()');
+  await b.page.waitForTimeout(1500);
+  assert.strictEqual(await b.page.textContent('#end-title'), 'You won the battle!');
 });
 
 pair('a phone that is out of step gets the real board', async (a, b) => {
