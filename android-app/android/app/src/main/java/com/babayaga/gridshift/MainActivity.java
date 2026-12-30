@@ -1,15 +1,19 @@
 package com.babayaga.gridshift;
 
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 
 /** Runs the game full screen and tells it how tall the phone's navigation bar is. */
 public class MainActivity extends BridgeActivity {
@@ -46,11 +50,32 @@ public class MainActivity extends BridgeActivity {
             getWindow().setAttributes(params);
         }
         enterImmersiveMode();
+        showLaunchPictureUntilLoaded();
         getBridge().getWebView().addJavascriptInterface(new LayoutInsets(), "GridShiftLayout");
         getWindow()
             .getDecorView()
             .addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> updateLayoutInsets());
         getWindow().getDecorView().post(() -> updateLayoutInsets());
+    }
+
+    /** The page is see-through while it loads, so the splash picture behind it stays in view. */
+    private void showLaunchPictureUntilLoaded() {
+        WebView page = getBridge().getWebView();
+        page.setBackgroundColor(Color.TRANSPARENT);
+        getBridge()
+            .addWebViewListener(
+                new WebViewListener() {
+                    @Override
+                    public void onPageLoaded(WebView view) {
+                        // by now the game has long covered it: stop drawing it on every frame
+                        view.postDelayed(() -> {
+                            int color = getColor(R.color.splash_background);
+                            view.setBackgroundColor(color);
+                            getWindow().setBackgroundDrawable(new ColorDrawable(color));
+                        }, 3000);
+                    }
+                }
+            );
     }
 
     @Override

@@ -246,18 +246,22 @@ function prepareBurst(layer) {
   burst.scale = dpr; burst.w = w; burst.h = h;
   return true;
 }
+// What the special blocks break into: colours, and a shape for the pieces.
+const DEBRIS = { ice: ["#ffffff", "#c4ecfd", "#7ecbf6"], crate: ["#f0b56b", "#c67f3f", "#8a4d1d"], stone: ["#c0c6de", "#8990b0", "#5f6584"], gem: [] };
+const SWELL = { ice: "#a9def9", crate: "#cf8f4b", stone: "#8b91b0" };
 function burstTiles(layer, tiles, power, more) {
   if (!tiles.length || !prepareBurst(layer)) return;
   const { lines = [], color = "#fff", ink = false } = more || {}, size = tiles[0].size;
   const each = Math.max(3, Math.min(6, Math.floor(110 / tiles.length))), bits = [];
-  for (const t of tiles) for (let i = 0; i < each; i++) {
+  for (const t of tiles) for (let i = 0, n = t.chips ? 3 : each; i < n; i++) {
     const angle = Math.random() * Math.PI * 2, speed = (60 + Math.random() * 150) * (1 + power * .12);
     bits.push({ x: t.x + size * (.25 + Math.random() * .5), y: t.y + size * (.25 + Math.random() * .5),
       vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 90, spin: (Math.random() - .5) * 14, turn: Math.random() * 3,
-      s: size * (.13 + Math.random() * .17), born: t.delay / 1000 + .07, life: .42 + Math.random() * .3, color: i === 0 && !ink ? "#fff" : t.color });
+      s: size * (.13 + Math.random() * .17), born: t.delay / 1000 + .07, life: .42 + Math.random() * .3, color: ink ? t.color : DEBRIS[t.kind]?.[i % 3] || (i === 0 ? "#fff" : t.color), kind: t.kind });
   }
   const first = tiles.reduce((a, b) => b.delay < a.delay ? b : a);
-  burst.live.push({ tiles, lines, bits, color, ink, power, size, x: first.x + size / 2, y: first.y + size / 2,
+  const whole = tiles.filter(t => !t.chips).map(t => ink || !SWELL[t.kind] ? t : { ...t, color: SWELL[t.kind] });
+  burst.live.push({ tiles: whole, lines, bits, color, ink, power, size, x: first.x + size / 2, y: first.y + size / 2,
     start: performance.now(), last: Math.max(...bits.map(b => b.born + b.life)) });
   if (!burst.running) { burst.running = true; requestAnimationFrame(drawBursts); }
 }
@@ -321,7 +325,12 @@ function drawBurst(g, b, t) {
     g.translate(p.x + p.vx * a * slow, p.y + p.vy * a * slow + 420 * a * a);
     g.rotate(p.turn + p.spin * a);
     g.fillStyle = p.color;
-    g.fillRect(-s / 2, -s / 2, s, s);
+    if (p.kind === "crate") g.fillRect(-s * 1.1, -s * .3, s * 2.2, s * .6);            // splinters
+    else if (p.kind === "ice") { g.beginPath(); g.moveTo(-s * .7, s * .5); g.lineTo(s * .8, s * .2); g.lineTo(-s * .1, -s * .8); g.fill(); }
+    else if (p.kind === "gem") {                                                      // sparkles
+      const a = s * .95, b = s * .22;
+      g.beginPath(); g.moveTo(0, -a); g.lineTo(b, -b); g.lineTo(a, 0); g.lineTo(b, b); g.lineTo(0, a); g.lineTo(-b, b); g.lineTo(-a, 0); g.lineTo(-b, -b); g.fill();
+    } else g.fillRect(-s / 2, -s / 2, s, s);
     g.restore();
   }
 }

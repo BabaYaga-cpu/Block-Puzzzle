@@ -224,18 +224,9 @@
   .cell .target {
     position: absolute; inset: 0;
     border-radius: 8px;
-    border: 3px solid var(--mint);
-    box-shadow: 0 0 16px rgba(132,210,191,.6), inset 0 0 10px rgba(132,210,191,.3);
     animation: pulse 2.4s ease-in-out infinite;
     pointer-events: none;
   }
-  /* a target cell that's currently covered by a piece keeps a strong white
-     ring so it stays visible against the block color on top of it. */
-  .cell.filled .target {
-    border-color: rgba(255,255,255,.95);
-    box-shadow: 0 0 14px rgba(255,255,255,.55), inset 0 0 0 2px rgba(0,0,0,.3);
-  }
-
   /* ghost preview while dragging */
   .cell.ghost::after {
     content: ""; position: absolute; inset: 0;
@@ -726,60 +717,12 @@
   .obj-row.done .prog { color: var(--text-dim); }
 
   /* ---- OBSTACLES: ICE + STONE ---------------------------------------- */
-  .cell.ice::after {
-    content: ""; position: absolute; inset: 0;
-    border-radius: 8px;
-    background: linear-gradient(135deg, rgba(255,255,255,.45), rgba(190,225,255,.12) 45%, rgba(255,255,255,.25));
-    border: 1px solid rgba(215,238,255,.55);
-    pointer-events: none;
-  }
-  .cell.ice.cracked::after {
-    background:
-      linear-gradient(23deg,  transparent 46%, rgba(255,255,255,.85) 48%, transparent 51%),
-      linear-gradient(-64deg, transparent 55%, rgba(255,255,255,.7)  57%, transparent 60%),
-      linear-gradient(78deg,  transparent 30%, rgba(255,255,255,.6)  32%, transparent 34%),
-      linear-gradient(135deg, rgba(255,255,255,.4), rgba(190,225,255,.1) 45%, rgba(255,255,255,.2));
-  }
   .cell.ice-hit { animation: icehit .42s ease; }
   @keyframes icehit {
     0%, 100% { transform: scale(1); }
     35% { transform: scale(1.1); }
   }
-  .cell.stone {
-    background-image: radial-gradient(circle at 30% 25%, rgba(255,255,255,.09), transparent 55%);
-  }
-  /* a pre-placed block with a gem locked inside — clear a line through it
-     to collect. The gem is a rotated, glowing square; color set per cell. */
-  .cell.gemblock::after {
-    content: ""; position: absolute; inset: 27%;
-    background:
-      radial-gradient(circle at 32% 28%, rgba(255,255,255,.85), transparent 55%),
-      var(--gem-color, #5db8ff);
-    transform: rotate(45deg);
-    border-radius: 20%;
-    box-shadow: 0 0 10px var(--gem-color, #5db8ff), inset 0 -2px 4px rgba(0,0,0,.35);
-    pointer-events: none;
-    animation: gemtwinkle 2.8s ease-in-out infinite;
-  }
-  /* wooden crate: plank stripes + an X brace, smashed by one line clear */
-  .cell.crate {
-    background-image:
-      repeating-linear-gradient(0deg, transparent 0 9px, rgba(0,0,0,.16) 9px 11px),
-      radial-gradient(circle at 30% 25%, rgba(255,255,255,.10), transparent 55%);
-  }
-  .cell.crate::after {
-    content: ""; position: absolute; inset: 10%;
-    border: 2px solid rgba(58,34,14,.6);
-    border-radius: 4px;
-    background:
-      linear-gradient(45deg,  transparent 45%, rgba(58,34,14,.6) 45% 55%, transparent 55%),
-      linear-gradient(-45deg, transparent 45%, rgba(58,34,14,.6) 45% 55%, transparent 55%);
-    pointer-events: none;
-  }
-  @keyframes gemtwinkle {
-    0%,100% { filter: brightness(1); }
-    50%     { filter: brightness(1.35); }
-  }
+  /* what ice, crates, stones, gems and glowing tiles look like: blocks.js */
 
   /* ---- SAGA MAP -------------------------------------------------------- */
   .map-screen {
@@ -1588,8 +1531,6 @@
   .minimalist .toggle.on { background:#222; border-color:#222; }
   .minimalist .toggle .knob { background:#fff; }
   .minimalist .piece-cell.on, .minimalist .cell.filled { background-color:#555 !important; }
-  .minimalist .cell .target { border-color:#111; box-shadow:inset 0 0 0 1px #fff; animation:none; }
-  .minimalist .cell.filled .target { border-color:#fff; box-shadow:inset 0 0 0 1px #111; }
   .minimalist .cell.ghost::after { background:#333; outline:2px solid #111; outline-offset:-2px; }
   .minimalist .cell.ghost-bad::after { background:repeating-linear-gradient(45deg,#111 0 3px,transparent 3px 7px); outline:2px dashed #111; outline-offset:-2px; opacity:.65; }
   .minimalist .hard-complete-badge { background:#222; color:#fff; border-color:#fff; }
@@ -1618,8 +1559,6 @@
   body.minimalist-dark .difficulty-options { background:#222; border-color:#555; }
   body.minimalist-dark .toggle.on { background:#eee; }
   body.minimalist-dark .toggle.on .knob { background:#222; }
-  body.minimalist-dark .cell .target { border-color:#fff; box-shadow:inset 0 0 0 1px #111; }
-  body.minimalist-dark .cell.filled .target { border-color:#111; box-shadow:inset 0 0 0 1px #fff; }
   body.minimalist-dark .cell.ghost::after { background:#fff; outline-color:#fff; }
   body.minimalist-dark .cell.ghost-bad::after { background:repeating-linear-gradient(45deg,#fff 0 3px,transparent 3px 7px); outline-color:#fff; }
   body.minimalist-dark button:focus-visible, body.minimalist-dark input:focus-visible { outline-color:#fff; }
@@ -1651,8 +1590,6 @@
   .piece-cell { width:var(--preview-cell,21px); height:var(--preview-cell,21px); }
   /* Ancestor desaturation would remove the warm objective tint. */
   .minimalist > * { filter:none; }
-  body.minimalist .cell .target { background:rgba(255,239,209,.35); border:3px solid #fff0d4; box-shadow:inset 0 0 0 1px #88775b,0 0 0 1px #88775b; }
-  body.minimalist .cell.filled .target { background:rgba(255,239,209,.12); border-color:#fff0d4; box-shadow:inset 0 0 0 1px #88775b; }
 </style>
 <style id="hold-drop-feedback">
   .hold { position:relative; isolation:isolate; --hold-glow:230,190,110; transition:border-color .18s ease, box-shadow .18s ease; }
@@ -1746,13 +1683,18 @@
 </style>
 <style id="brand-splash-style">
 #brand-splash { position:fixed; inset:0; z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; background:#2a1873; color:#f4f1e9; transition:opacity .3s ease; }
-#brand-splash .brand-mark { width:132px; }
-#brand-splash .brand-mark { animation:brand-arrive .4s cubic-bezier(.3,1.5,.5,1) both; }
+/* The cube has the size and place it has on Android's own splash, so it never seems to jump. */
+#brand-splash .brand-mark { position:absolute; left:50%; top:50%; width:138px; transform:translate(-50%,-50%); }
+#brand-splash .brand-name { position:absolute; left:0; right:0; top:calc(50% + 96px); display:grid; justify-items:center; gap:18px; animation:brand-arrive .35s ease-out both; }
 #brand-splash .wordmark { width:190px; }
 .logo-mark, .wordmark { display:block; width:100%; height:auto; } .w1 { fill:#ff8a84; } .e1 { fill:#c23f52; } .w2 { fill:#4fe3cf; } .e2 { fill:#1d8f88; }
 body.minimalist .home-logo :is(.w1,.w2) { fill:var(--text); } body.minimalist .home-logo :is(.e1,.e2) { display:none; }
 .home-logo { width:min(50vw,24dvh,240px); }
 body.map-expanded .home-logo { display:none; }
+#journey-next { white-space:nowrap; } #map-classic .long { white-space:pre; }
+body:not(.focus-ui) #map-classic .long, body.map-expanded #map-classic .long { display:none; }
+@media(max-height:650px){ #map-classic .long { display:none; } }
+@media(max-width:359px){ body.focus-ui.map-expanded .journey-action { padding-inline:14px; gap:8px; } body.focus-ui.map-expanded .journey-action strong { font-size:17px; } body.focus-ui.map-expanded .play-buttons { gap:6px; } body.focus-ui.map-expanded .play-buttons button { padding:10px; font-size:14px; } }
 body.focus-ui:not(.map-expanded) .journey-action small { display:none; }
 body.focus-ui:not(.map-expanded) .map-screen .map-top { margin-bottom:-12px; }
 @media(max-height:700px){ body.focus-ui:not(.map-expanded) .home-logo { width:min(38vw,135px); } body.focus-ui:not(.map-expanded) .map-screen .map-top { margin-bottom:-44px; } }
@@ -1765,7 +1707,7 @@ body .map-screen .map-top { justify-content:flex-end; }
 #brand-splash p { margin:0; font-size:11px; letter-spacing:.24em; opacity:.55; }
 #brand-splash.leaving { opacity:0; pointer-events:none; }
 @keyframes brand-arrive { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
-@media(prefers-reduced-motion:reduce) { #brand-splash, #brand-splash .brand-mark { animation:none; transition:none; } }
+@media(prefers-reduced-motion:reduce) { #brand-splash, #brand-splash .brand-name { animation:none; transition:none; } }
 </style>
 <style id="ui-refinement">
 /* Shared surfaces and controls. Tile skins and drag geometry stay independent. */
@@ -1847,8 +1789,7 @@ body .noads-offer { position:fixed; z-index:130; bottom:max(16px,env(safe-area-i
 .noads-offer p { font-size:13px; line-height:1.5; margin:8px 0 12px; }
 .noads-offer .modal-btn-row { margin:0; }
 </style><style id="objective-collection-effects">
-.objective-flight { position:fixed; width:18px; height:18px; left:0; top:0; pointer-events:none; will-change:transform,opacity; color:var(--collect-color); }
-.objective-flight svg { width:100%; height:100%; display:block; fill:currentColor; stroke:var(--panel); stroke-width:1.3; }
+.objective-flight { position:fixed; width:26px; height:26px; left:0; top:0; pointer-events:none; will-change:transform,opacity; background:none center/100% 100% no-repeat; }
 .obj-chip.collect-hit, .obj-row.collect-hit { animation:objective-arrival .24s ease-out; }
 @keyframes objective-arrival { 45% { box-shadow:inset 0 0 0 2px var(--mint); background:var(--panel-hi); } }
 @media(prefers-reduced-motion:reduce) { .obj-chip.collect-hit,.obj-row.collect-hit { animation:none; } }
@@ -2047,10 +1988,6 @@ body:not(.focus-ui) .play-buttons button,body.map-expanded .play-buttons button{
 /* POLISH: colours that match the goal chips, readable toasts, tidy rows */
 body.minimalist{--tile-mark:#d9b36c;--ice-mark:#a3cbe2;--crate-mark:#c4976a;--stone-mark:#8d918c}
 body.minimalist-dark{--tile-mark:#e6c78d;--ice-mark:#86b9d6;--crate-mark:#b88a5d;--stone-mark:#7d817b}
-body.minimalist .cell.filled.ice{background:var(--ice-mark)!important}
-body.minimalist .cell.filled.crate{background:var(--crate-mark)!important}
-body.minimalist .cell.filled.stone{background:var(--stone-mark)!important}
-body.minimalist .cell.ice.cracked::after{background:linear-gradient(23deg,transparent 46%,#fff 48%,transparent 52%),linear-gradient(-64deg,transparent 55%,#fff 57%,transparent 61%),linear-gradient(78deg,transparent 30%,#fff 32%,transparent 35%)}
 body .toast{text-wrap:balance;bottom:auto;top:max(12px,env(safe-area-inset-top));max-width:calc(100vw - 132px);border:1px solid var(--line)}
 body .map-screen .map-bottom{grid-template-columns:repeat(12,minmax(0,1fr))}
 body .map-screen .map-bottom .iconbtn{grid-column:span 3!important}
@@ -2248,7 +2185,6 @@ body .rk-row.me{border-color:#35d5bf}
 body .map-screen .map-bottom .iconbtn:has(.icon){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:50px}
 .map-bottom .iconbtn .icon{width:20px;height:20px}
 .coach{position:fixed;z-index:90;width:46px;height:46px;margin:-23px;border-radius:50%;pointer-events:none;border:3px solid var(--gold);background:color-mix(in srgb,var(--gold) 30%,transparent);animation:coach 2.2s ease-in-out infinite}
-body.minimalist .obj-row .pip{background:var(--tile-mark)}
 @media(max-width:340px){body.focus-ui .map-top .title{font-size:29px}}
 header .title{min-width:0;overflow-wrap:anywhere}
 header .title+div{flex:none}
@@ -2284,9 +2220,9 @@ body.relax #objective-panel{display:none}
 #relax-sky i{position:absolute;display:block}
 #relax-sky .strip{left:0;width:200vw;background-size:100vw 100%;background-repeat:repeat-x;will-change:transform;animation:slide linear infinite}
 #relax-sky .stars{top:8%;height:67%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400' preserveAspectRatio='none'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='124' cy='159' r='0.6' opacity='0.9'/%3E%3Ccircle cx='206' cy='249' r='0.8' opacity='0.4'/%3E%3Ccircle cx='38' cy='14' r='1.5' opacity='0.9'/%3E%3Ccircle cx='152' cy='395' r='0.6' opacity='0.4'/%3E%3Ccircle cx='270' cy='278' r='1.1' opacity='0.6'/%3E%3Ccircle cx='92' cy='58' r='1.1' opacity='0.4'/%3E%3Ccircle cx='17' cy='332' r='1.1' opacity='0.6'/%3E%3Ccircle cx='103' cy='88' r='1.1' opacity='0.6'/%3E%3Ccircle cx='325' cy='378' r='1.1' opacity='0.4'/%3E%3Ccircle cx='314' cy='176' r='1.5' opacity='0.9'/%3E%3Ccircle cx='131' cy='95' r='0.8' opacity='0.6'/%3E%3Ccircle cx='147' cy='49' r='1.1' opacity='0.4'/%3E%3Ccircle cx='153' cy='297' r='1.1' opacity='0.9'/%3E%3Ccircle cx='103' cy='215' r='1.5' opacity='0.9'/%3E%3Ccircle cx='151' cy='224' r='1.5' opacity='0.4'/%3E%3Ccircle cx='123' cy='160' r='1.1' opacity='0.4'/%3E%3Ccircle cx='45' cy='27' r='1.5' opacity='0.9'/%3E%3Ccircle cx='147' cy='269' r='1.5' opacity='0.9'/%3E%3Ccircle cx='179' cy='78' r='0.8' opacity='0.4'/%3E%3Ccircle cx='215' cy='107' r='1.5' opacity='0.6'/%3E%3Ccircle cx='98' cy='186' r='1.5' opacity='0.9'/%3E%3Ccircle cx='305' cy='168' r='0.8' opacity='0.6'/%3E%3Ccircle cx='55' cy='35' r='0.8' opacity='0.6'/%3E%3Ccircle cx='395' cy='302' r='0.8' opacity='0.4'/%3E%3Ccircle cx='173' cy='94' r='1.1' opacity='0.6'/%3E%3Ccircle cx='17' cy='25' r='1.1' opacity='0.9'/%3E%3Ccircle cx='46' cy='150' r='1.1' opacity='0.4'/%3E%3Ccircle cx='169' cy='151' r='1.1' opacity='0.4'/%3E%3Ccircle cx='337' cy='214' r='0.6' opacity='0.6'/%3E%3Ccircle cx='320' cy='102' r='1.5' opacity='0.6'/%3E%3Ccircle cx='73' cy='132' r='1.5' opacity='0.9'/%3E%3Ccircle cx='85' cy='173' r='0.6' opacity='0.6'/%3E%3Ccircle cx='26' cy='236' r='0.8' opacity='0.6'/%3E%3Ccircle cx='189' cy='152' r='0.6' opacity='0.6'/%3E%3Ccircle cx='110' cy='221' r='0.8' opacity='0.4'/%3E%3Ccircle cx='34' cy='35' r='0.6' opacity='0.9'/%3E%3Ccircle cx='90' cy='308' r='0.8' opacity='0.9'/%3E%3Ccircle cx='24' cy='283' r='1.5' opacity='0.9'/%3E%3Ccircle cx='131' cy='168' r='0.6' opacity='0.4'/%3E%3Ccircle cx='274' cy='153' r='1.5' opacity='0.9'/%3E%3Ccircle cx='106' cy='248' r='0.8' opacity='0.4'/%3E%3Ccircle cx='228' cy='214' r='1.5' opacity='0.4'/%3E%3Ccircle cx='116' cy='219' r='1.5' opacity='0.4'/%3E%3Ccircle cx='335' cy='223' r='0.8' opacity='0.6'/%3E%3Ccircle cx='100' cy='20' r='0.6' opacity='0.6'/%3E%3Ccircle cx='133' cy='128' r='0.8' opacity='0.4'/%3E%3C/g%3E%3C/svg%3E");animation-duration:260s}
-#relax-sky .moon{top:57%;right:14%;width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 36% 34%,#fff9e6,#ffe2a6 62%,#f3c481);box-shadow:0 0 70px 24px rgba(255,220,160,.22)}
-#relax-sky .far{top:47%;height:24%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'%3E%3Cg fill='%23fff'%3E%3Cg transform='translate(120 72) scale(1.5)' opacity='0.1'%3E%3Cpath d='M0 40a18 18 0 0 1 4-35 30 30 0 0 1 56-8 22 22 0 0 1 36 10 17 17 0 0 1 2 33z'/%3E%3C/g%3E%3Cg transform='translate(20 150) scale(0.6)' opacity='0.14'%3E%3Cpath d='M0 40a18 18 0 0 1 4-35 30 30 0 0 1 56-8 22 22 0 0 1 36 10 17 17 0 0 1 2 33z'/%3E%3C/g%3E%3Cg transform='translate(290 30) scale(0.55)' opacity='0.14'%3E%3Cpath d='M0 40a18 18 0 0 1 4-35 30 30 0 0 1 56-8 22 22 0 0 1 36 10 17 17 0 0 1 2 33z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");animation-duration:120s}
-#relax-sky .near{top:56%;height:22%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'%3E%3Cg fill='%23fff'%3E%3Cg transform='translate(30 60) scale(1)' opacity='0.16'%3E%3Cpath d='M0 40a18 18 0 0 1 4-35 30 30 0 0 1 56-8 22 22 0 0 1 36 10 17 17 0 0 1 2 33z'/%3E%3C/g%3E%3Cg transform='translate(250 110) scale(0.75)' opacity='0.12'%3E%3Cpath d='M0 40a18 18 0 0 1 4-35 30 30 0 0 1 56-8 22 22 0 0 1 36 10 17 17 0 0 1 2 33z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");animation-duration:70s}
+#relax-sky .moon{top:8.5%;right:24%;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 36% 34%,#fff9e6,#ffe2a6 62%,#f3c481);box-shadow:0 0 70px 24px rgba(255,220,160,.22)}
+#relax-sky .far{top:51%;height:24%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'%3E%3Cg fill='%23fff'%3E%3Cg transform='translate(120 72) scale(1.5)' opacity='0.1'%3E%3Cpath d='M0 40a18 18 0 0 1 4-35 30 30 0 0 1 56-8 22 22 0 0 1 36 10 17 17 0 0 1 2 33z'/%3E%3C/g%3E%3Cg transform='translate(20 150) scale(0.6)' opacity='0.14'%3E%3Cpath d='M0 40a18 18 0 0 1 4-35 30 30 0 0 1 56-8 22 22 0 0 1 36 10 17 17 0 0 1 2 33z'/%3E%3C/g%3E%3Cg transform='translate(290 30) scale(0.55)' opacity='0.14'%3E%3Cpath d='M0 40a18 18 0 0 1 4-35 30 30 0 0 1 56-8 22 22 0 0 1 36 10 17 17 0 0 1 2 33z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");animation-duration:120s}
+#relax-sky .near{top:59%;height:22%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'%3E%3Cg fill='%23fff'%3E%3Cg transform='translate(30 60) scale(1)' opacity='0.16'%3E%3Cpath d='M0 40a18 18 0 0 1 4-35 30 30 0 0 1 56-8 22 22 0 0 1 36 10 17 17 0 0 1 2 33z'/%3E%3C/g%3E%3Cg transform='translate(250 110) scale(0.75)' opacity='0.12'%3E%3Cpath d='M0 40a18 18 0 0 1 4-35 30 30 0 0 1 56-8 22 22 0 0 1 36 10 17 17 0 0 1 2 33z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");animation-duration:70s}
 #relax-sky .back{bottom:0;height:34%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'%3E%3Cpath fill='%233a2c7a' d='M0 90C50 40 90 40 140 80S230 20 290 55 360 110 400 90V200H0z'/%3E%3C/svg%3E");animation-duration:110s}
 #relax-sky .front{bottom:0;height:25%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'%3E%3Cpath fill='%23241d5a' d='M0 120C60 80 120 90 170 125S290 80 330 95 380 130 400 120V200H0z'/%3E%3C/svg%3E");animation-duration:60s}
 @keyframes slide{to{transform:translate3d(-100vw,0,0)}}
@@ -2294,7 +2230,7 @@ body.relax #objective-panel{display:none}
 @keyframes rise{to{transform:translate3d(24px,-115vh,0) rotate(200deg)}}
 body.relax-sky:not(.minimalist) .board{background:rgba(10,8,36,.55)}
 body.relax:not(.minimalist) #mode-title{opacity:.8}
-@media(max-height:640px){#relax-sky .moon{display:none}}
+@media(max-height:739px){#relax-sky .moon{display:none}}
 @media(prefers-reduced-motion:reduce){#relax-sky .strip{animation:none}#relax-sky .tile{display:none}}
 body:has(.scrim.open) #relax-sky *{animation-play-state:paused}
 
@@ -2331,6 +2267,12 @@ body:not(.minimalist) #end-scrim #end-buttons .modal-btn.primary.gold{background
 body:not(.minimalist) #end-scrim #end-buttons .modal-btn.primary:active{transform:translateY(4px);box-shadow:none}
 @media(max-height:620px){body #end-scrim #end-buttons .modal-btn.primary{min-height:50px}.res-big{font-size:48px}}
 
+/* goal icons are small copies of the blocks themselves */
+body :is(.obj-chip,.obj-row,.intro-obj,.objective) .pip{width:20px;height:20px;flex:none;border-radius:0;background:none center/100% 100% no-repeat;box-shadow:none!important;animation:none}
+body.focus-ui .obj-chip .pip{width:24px;height:24px}body .intro-obj .pip{width:26px;height:26px}
+@media(max-height:700px){body.focus-ui .obj-chip .pip{width:20px;height:20px}}
+/* Relax has no goal bar, so the board shares the spare space with the pieces */
+body.relax.focus-ui .board-wrap{margin-top:auto}
 .board-wrap{will-change:translate}
 body:not(.minimalist).focus-ui .hold:not(.drop-ok){border:1.5px dashed rgba(255,255,255,.5);background:rgba(8,12,30,.5)}
 body:not(.minimalist) .hold:not(.drop-ok).empty .hold-well::after{border-color:rgba(255,255,255,.45)}
@@ -2356,7 +2298,7 @@ body.focus-ui:not(.minimalist):not(.map-expanded) .home-blocks{display:grid;grid
 <body>
 <div id="brand-splash" role="status" aria-label="Loading GridShift">
  <div class="brand-mark"><svg class="logo-mark" viewBox="14 9 72 82" aria-hidden="true"><g transform="translate(50 50) scale(1.14) translate(-50 -47.5)"><path d="M38.08 19.12L50.00 26.00L50.00 39.76L38.08 32.88z" fill="#ffd166" stroke="#ffd166" stroke-width="1.2" stroke-linejoin="round"/><path d="M61.92 19.12L50.00 26.00L50.00 39.76L61.92 32.88z" fill="#e0a030" stroke="#e0a030" stroke-width="1.2" stroke-linejoin="round"/><path d="M50.00 12.24L61.92 19.12L50.00 26.00L38.08 19.12z" fill="#ffe6a0" stroke="#ffe6a0" stroke-width="1.2" stroke-linejoin="round"/><path d="M51.94 55.12L63.86 62.00L63.86 75.76L51.94 68.88z" fill="#b18aff" stroke="#b18aff" stroke-width="1.2" stroke-linejoin="round"/><path d="M75.77 55.12L63.86 62.00L63.86 75.76L75.77 68.88z" fill="#8258dc" stroke="#8258dc" stroke-width="1.2" stroke-linejoin="round"/><path d="M63.86 48.24L75.77 55.12L63.86 62.00L51.94 55.12z" fill="#d6c0ff" stroke="#d6c0ff" stroke-width="1.2" stroke-linejoin="round"/><path d="M24.23 55.12L36.14 62.00L36.14 75.76L24.23 68.88z" fill="#5ca9ff" stroke="#5ca9ff" stroke-width="1.2" stroke-linejoin="round"/><path d="M48.06 55.12L36.14 62.00L36.14 75.76L48.06 68.88z" fill="#3578d6" stroke="#3578d6" stroke-width="1.2" stroke-linejoin="round"/><path d="M36.14 48.24L48.06 55.12L36.14 62.00L24.23 55.12z" fill="#a4d0ff" stroke="#a4d0ff" stroke-width="1.2" stroke-linejoin="round"/><path d="M51.94 39.12L63.86 46.00L63.86 59.76L51.94 52.88z" fill="#5ca9ff" stroke="#5ca9ff" stroke-width="1.2" stroke-linejoin="round"/><path d="M75.77 39.12L63.86 46.00L63.86 59.76L75.77 52.88z" fill="#3578d6" stroke="#3578d6" stroke-width="1.2" stroke-linejoin="round"/><path d="M63.86 32.24L75.77 39.12L63.86 46.00L51.94 39.12z" fill="#a4d0ff" stroke="#a4d0ff" stroke-width="1.2" stroke-linejoin="round"/><path d="M24.23 39.12L36.14 46.00L36.14 59.76L24.23 52.88z" fill="#ff756f" stroke="#ff756f" stroke-width="1.2" stroke-linejoin="round"/><path d="M48.06 39.12L36.14 46.00L36.14 59.76L48.06 52.88z" fill="#d94f5c" stroke="#d94f5c" stroke-width="1.2" stroke-linejoin="round"/><path d="M36.14 32.24L48.06 39.12L36.14 46.00L24.23 39.12z" fill="#ffa39c" stroke="#ffa39c" stroke-width="1.2" stroke-linejoin="round"/><path d="M38.08 63.12L50.00 70.00L50.00 83.76L38.08 76.88z" fill="#ff756f" stroke="#ff756f" stroke-width="1.2" stroke-linejoin="round"/><path d="M61.92 63.12L50.00 70.00L50.00 83.76L61.92 76.88z" fill="#d94f5c" stroke="#d94f5c" stroke-width="1.2" stroke-linejoin="round"/><path d="M50.00 56.24L61.92 63.12L50.00 70.00L38.08 63.12z" fill="#ffa39c" stroke="#ffa39c" stroke-width="1.2" stroke-linejoin="round"/><path d="M38.08 47.12L50.00 54.00L50.00 67.76L38.08 60.88z" fill="#35d5bf" stroke="#35d5bf" stroke-width="1.2" stroke-linejoin="round"/><path d="M61.92 47.12L50.00 54.00L50.00 67.76L61.92 60.88z" fill="#1d9f97" stroke="#1d9f97" stroke-width="1.2" stroke-linejoin="round"/><path d="M50.00 40.24L61.92 47.12L50.00 54.00L38.08 47.12z" fill="#8cf0e0" stroke="#8cf0e0" stroke-width="1.2" stroke-linejoin="round"/></g></svg></div>
- <svg class="wordmark" viewBox="-2 -76 333 166" role="img" aria-label="GridShift"><g transform="translate(24.3 0)"><path class="e1" d="M61.9 0H30.4Q17.8 0 11.8 -5Q5.8 -10 5.8 -20.4V-51.6Q5.8 -62 11.8 -67Q17.8 -72 30.4 -72H55.4Q59 -72 59 -68.4V-56.3Q59 -52.7 55.4 -52.7H34.6Q28.5 -52.7 28.5 -47.7V-23.8Q28.5 -18.9 33.1 -18.9H42.8V-34.5Q42.8 -38.1 46.4 -38.1H61.9Q65.5 -38.1 65.5 -34.5V-3.6Q65.5 0 61.9 0ZM96.7 0H81.3Q77.7 0 77.7 -3.6V-68.4Q77.7 -72 81.3 -72H114.6Q122.1 -72 126.4 -69.9Q130.7 -67.8 132.5 -64Q134.3 -60.3 134.3 -55.3V-50.7Q134.3 -46.5 133.1 -43.6Q131.9 -40.7 128.7 -39.3Q134.2 -38.7 137.5 -34.9Q140.8 -31.1 140.8 -24.8V-3.6Q140.8 0 137.2 0H121.7Q118.1 0 118.1 -3.6V-18.9Q118.1 -21.2 117.2 -22.2Q116.4 -23.2 114.3 -23.2H100.3V-3.6Q100.3 0 96.7 0ZM100.3 -54V-41.2H107.8Q110.4 -41.2 111.3 -42.6Q112.2 -43.9 112.2 -45.9V-49.3Q112.2 -51.3 111.3 -52.7Q110.4 -54 107.8 -54ZM154 0Q150.4 0 150.4 -3.6V-15.5Q150.4 -19.1 154 -19.1H163.9V-52.7H154Q150.4 -52.7 150.4 -56.3V-68.4Q150.4 -72 154 -72H196.6Q200.2 -72 200.2 -68.4V-56.3Q200.2 -52.7 196.6 -52.7H186.9V-19.1H196.6Q200.2 -19.1 200.2 -15.5V-3.6Q200.2 0 196.6 0ZM249.8 0H216.1Q212.5 0 212.5 -3.6V-68.4Q212.5 -72 216.1 -72H249.8Q262.4 -72 268.4 -67Q274.4 -62 274.4 -51.6V-20.4Q274.4 -10 268.4 -5Q262.4 0 249.8 0ZM235.2 -52.9V-18.9H247.1Q251.8 -18.9 251.8 -23.8V-48.1Q251.8 -52.9 247.1 -52.9Z" transform="translate(8 8)"/><path class="e1" d="M61.9 0H30.4Q17.8 0 11.8 -5Q5.8 -10 5.8 -20.4V-51.6Q5.8 -62 11.8 -67Q17.8 -72 30.4 -72H55.4Q59 -72 59 -68.4V-56.3Q59 -52.7 55.4 -52.7H34.6Q28.5 -52.7 28.5 -47.7V-23.8Q28.5 -18.9 33.1 -18.9H42.8V-34.5Q42.8 -38.1 46.4 -38.1H61.9Q65.5 -38.1 65.5 -34.5V-3.6Q65.5 0 61.9 0ZM96.7 0H81.3Q77.7 0 77.7 -3.6V-68.4Q77.7 -72 81.3 -72H114.6Q122.1 -72 126.4 -69.9Q130.7 -67.8 132.5 -64Q134.3 -60.3 134.3 -55.3V-50.7Q134.3 -46.5 133.1 -43.6Q131.9 -40.7 128.7 -39.3Q134.2 -38.7 137.5 -34.9Q140.8 -31.1 140.8 -24.8V-3.6Q140.8 0 137.2 0H121.7Q118.1 0 118.1 -3.6V-18.9Q118.1 -21.2 117.2 -22.2Q116.4 -23.2 114.3 -23.2H100.3V-3.6Q100.3 0 96.7 0ZM100.3 -54V-41.2H107.8Q110.4 -41.2 111.3 -42.6Q112.2 -43.9 112.2 -45.9V-49.3Q112.2 -51.3 111.3 -52.7Q110.4 -54 107.8 -54ZM154 0Q150.4 0 150.4 -3.6V-15.5Q150.4 -19.1 154 -19.1H163.9V-52.7H154Q150.4 -52.7 150.4 -56.3V-68.4Q150.4 -72 154 -72H196.6Q200.2 -72 200.2 -68.4V-56.3Q200.2 -52.7 196.6 -52.7H186.9V-19.1H196.6Q200.2 -19.1 200.2 -15.5V-3.6Q200.2 0 196.6 0ZM249.8 0H216.1Q212.5 0 212.5 -3.6V-68.4Q212.5 -72 216.1 -72H249.8Q262.4 -72 268.4 -67Q274.4 -62 274.4 -51.6V-20.4Q274.4 -10 268.4 -5Q262.4 0 249.8 0ZM235.2 -52.9V-18.9H247.1Q251.8 -18.9 251.8 -23.8V-48.1Q251.8 -52.9 247.1 -52.9Z" transform="translate(6 6)"/><path class="e1" d="M61.9 0H30.4Q17.8 0 11.8 -5Q5.8 -10 5.8 -20.4V-51.6Q5.8 -62 11.8 -67Q17.8 -72 30.4 -72H55.4Q59 -72 59 -68.4V-56.3Q59 -52.7 55.4 -52.7H34.6Q28.5 -52.7 28.5 -47.7V-23.8Q28.5 -18.9 33.1 -18.9H42.8V-34.5Q42.8 -38.1 46.4 -38.1H61.9Q65.5 -38.1 65.5 -34.5V-3.6Q65.5 0 61.9 0ZM96.7 0H81.3Q77.7 0 77.7 -3.6V-68.4Q77.7 -72 81.3 -72H114.6Q122.1 -72 126.4 -69.9Q130.7 -67.8 132.5 -64Q134.3 -60.3 134.3 -55.3V-50.7Q134.3 -46.5 133.1 -43.6Q131.9 -40.7 128.7 -39.3Q134.2 -38.7 137.5 -34.9Q140.8 -31.1 140.8 -24.8V-3.6Q140.8 0 137.2 0H121.7Q118.1 0 118.1 -3.6V-18.9Q118.1 -21.2 117.2 -22.2Q116.4 -23.2 114.3 -23.2H100.3V-3.6Q100.3 0 96.7 0ZM100.3 -54V-41.2H107.8Q110.4 -41.2 111.3 -42.6Q112.2 -43.9 112.2 -45.9V-49.3Q112.2 -51.3 111.3 -52.7Q110.4 -54 107.8 -54ZM154 0Q150.4 0 150.4 -3.6V-15.5Q150.4 -19.1 154 -19.1H163.9V-52.7H154Q150.4 -52.7 150.4 -56.3V-68.4Q150.4 -72 154 -72H196.6Q200.2 -72 200.2 -68.4V-56.3Q200.2 -52.7 196.6 -52.7H186.9V-19.1H196.6Q200.2 -19.1 200.2 -15.5V-3.6Q200.2 0 196.6 0ZM249.8 0H216.1Q212.5 0 212.5 -3.6V-68.4Q212.5 -72 216.1 -72H249.8Q262.4 -72 268.4 -67Q274.4 -62 274.4 -51.6V-20.4Q274.4 -10 268.4 -5Q262.4 0 249.8 0ZM235.2 -52.9V-18.9H247.1Q251.8 -18.9 251.8 -23.8V-48.1Q251.8 -52.9 247.1 -52.9Z" transform="translate(4 4)"/><path class="e1" d="M61.9 0H30.4Q17.8 0 11.8 -5Q5.8 -10 5.8 -20.4V-51.6Q5.8 -62 11.8 -67Q17.8 -72 30.4 -72H55.4Q59 -72 59 -68.4V-56.3Q59 -52.7 55.4 -52.7H34.6Q28.5 -52.7 28.5 -47.7V-23.8Q28.5 -18.9 33.1 -18.9H42.8V-34.5Q42.8 -38.1 46.4 -38.1H61.9Q65.5 -38.1 65.5 -34.5V-3.6Q65.5 0 61.9 0ZM96.7 0H81.3Q77.7 0 77.7 -3.6V-68.4Q77.7 -72 81.3 -72H114.6Q122.1 -72 126.4 -69.9Q130.7 -67.8 132.5 -64Q134.3 -60.3 134.3 -55.3V-50.7Q134.3 -46.5 133.1 -43.6Q131.9 -40.7 128.7 -39.3Q134.2 -38.7 137.5 -34.9Q140.8 -31.1 140.8 -24.8V-3.6Q140.8 0 137.2 0H121.7Q118.1 0 118.1 -3.6V-18.9Q118.1 -21.2 117.2 -22.2Q116.4 -23.2 114.3 -23.2H100.3V-3.6Q100.3 0 96.7 0ZM100.3 -54V-41.2H107.8Q110.4 -41.2 111.3 -42.6Q112.2 -43.9 112.2 -45.9V-49.3Q112.2 -51.3 111.3 -52.7Q110.4 -54 107.8 -54ZM154 0Q150.4 0 150.4 -3.6V-15.5Q150.4 -19.1 154 -19.1H163.9V-52.7H154Q150.4 -52.7 150.4 -56.3V-68.4Q150.4 -72 154 -72H196.6Q200.2 -72 200.2 -68.4V-56.3Q200.2 -52.7 196.6 -52.7H186.9V-19.1H196.6Q200.2 -19.1 200.2 -15.5V-3.6Q200.2 0 196.6 0ZM249.8 0H216.1Q212.5 0 212.5 -3.6V-68.4Q212.5 -72 216.1 -72H249.8Q262.4 -72 268.4 -67Q274.4 -62 274.4 -51.6V-20.4Q274.4 -10 268.4 -5Q262.4 0 249.8 0ZM235.2 -52.9V-18.9H247.1Q251.8 -18.9 251.8 -23.8V-48.1Q251.8 -52.9 247.1 -52.9Z" transform="translate(2 2)"/><path class="w1" d="M61.9 0H30.4Q17.8 0 11.8 -5Q5.8 -10 5.8 -20.4V-51.6Q5.8 -62 11.8 -67Q17.8 -72 30.4 -72H55.4Q59 -72 59 -68.4V-56.3Q59 -52.7 55.4 -52.7H34.6Q28.5 -52.7 28.5 -47.7V-23.8Q28.5 -18.9 33.1 -18.9H42.8V-34.5Q42.8 -38.1 46.4 -38.1H61.9Q65.5 -38.1 65.5 -34.5V-3.6Q65.5 0 61.9 0ZM96.7 0H81.3Q77.7 0 77.7 -3.6V-68.4Q77.7 -72 81.3 -72H114.6Q122.1 -72 126.4 -69.9Q130.7 -67.8 132.5 -64Q134.3 -60.3 134.3 -55.3V-50.7Q134.3 -46.5 133.1 -43.6Q131.9 -40.7 128.7 -39.3Q134.2 -38.7 137.5 -34.9Q140.8 -31.1 140.8 -24.8V-3.6Q140.8 0 137.2 0H121.7Q118.1 0 118.1 -3.6V-18.9Q118.1 -21.2 117.2 -22.2Q116.4 -23.2 114.3 -23.2H100.3V-3.6Q100.3 0 96.7 0ZM100.3 -54V-41.2H107.8Q110.4 -41.2 111.3 -42.6Q112.2 -43.9 112.2 -45.9V-49.3Q112.2 -51.3 111.3 -52.7Q110.4 -54 107.8 -54ZM154 0Q150.4 0 150.4 -3.6V-15.5Q150.4 -19.1 154 -19.1H163.9V-52.7H154Q150.4 -52.7 150.4 -56.3V-68.4Q150.4 -72 154 -72H196.6Q200.2 -72 200.2 -68.4V-56.3Q200.2 -52.7 196.6 -52.7H186.9V-19.1H196.6Q200.2 -19.1 200.2 -15.5V-3.6Q200.2 0 196.6 0ZM249.8 0H216.1Q212.5 0 212.5 -3.6V-68.4Q212.5 -72 216.1 -72H249.8Q262.4 -72 268.4 -67Q274.4 -62 274.4 -51.6V-20.4Q274.4 -10 268.4 -5Q262.4 0 249.8 0ZM235.2 -52.9V-18.9H247.1Q251.8 -18.9 251.8 -23.8V-48.1Q251.8 -52.9 247.1 -52.9Z"/></g><g transform="translate(0.0 80)"><path class="e2" d="M40.3 0H8.7Q5.1 0 5.1 -3.6V-15.3Q5.1 -18.9 8.7 -18.9H35.6Q36.9 -18.9 37.5 -19.8Q38.2 -20.6 38.2 -21.8Q38.2 -23.5 37.5 -24.3Q36.9 -25.1 35.6 -25.2L20.6 -27.3Q13.6 -28.4 9.4 -32Q5.1 -35.5 5.1 -43.9V-54.4Q5.1 -63 10.6 -67.5Q16.1 -72 25.8 -72H53.8Q57.4 -72 57.4 -68.4V-56.5Q57.4 -52.9 53.8 -52.9H30.5Q27.8 -52.9 27.8 -49.9Q27.8 -47 30.5 -46.7L45.4 -44.7Q50.1 -44 53.6 -42.2Q57.1 -40.5 59 -37.1Q61 -33.7 61 -28.1V-17.6Q61 -9.1 55.5 -4.5Q50 0 40.3 0ZM91 0H75.5Q71.9 0 71.9 -3.6V-68.4Q71.9 -72 75.5 -72H91Q94.6 -72 94.6 -68.4V-46.7H111.3V-68.4Q111.3 -72 114.9 -72H130.4Q134 -72 134 -68.4V-3.6Q134 0 130.4 0H114.9Q111.3 0 111.3 -3.6V-25.8H94.6V-3.6Q94.6 0 91 0ZM149.8 0Q146.2 0 146.2 -3.6V-15.5Q146.2 -19.1 149.8 -19.1H159.7V-52.7H149.8Q146.2 -52.7 146.2 -56.3V-68.4Q146.2 -72 149.8 -72H192.4Q196 -72 196 -68.4V-56.3Q196 -52.7 192.4 -52.7H182.7V-19.1H192.4Q196 -19.1 196 -15.5V-3.6Q196 0 192.4 0ZM227.4 0H211.9Q208.3 0 208.3 -3.6V-68.4Q208.3 -72 211.9 -72H256.5Q260.1 -72 260.1 -68.4V-56.5Q260.1 -52.9 256.5 -52.9H231V-42.5H248.4Q252 -42.5 252 -38.9V-26.9Q252 -23.3 248.4 -23.3H231V-3.6Q231 0 227.4 0ZM304.1 0H287.9Q284.3 0 284.3 -3.6V-52.7H269.6Q266 -52.7 266 -56.3V-68.4Q266 -72 269.6 -72H322.4Q326 -72 326 -68.4V-56.3Q326 -52.7 322.4 -52.7H307.7V-3.6Q307.7 0 304.1 0Z" transform="translate(8 8)"/><path class="e2" d="M40.3 0H8.7Q5.1 0 5.1 -3.6V-15.3Q5.1 -18.9 8.7 -18.9H35.6Q36.9 -18.9 37.5 -19.8Q38.2 -20.6 38.2 -21.8Q38.2 -23.5 37.5 -24.3Q36.9 -25.1 35.6 -25.2L20.6 -27.3Q13.6 -28.4 9.4 -32Q5.1 -35.5 5.1 -43.9V-54.4Q5.1 -63 10.6 -67.5Q16.1 -72 25.8 -72H53.8Q57.4 -72 57.4 -68.4V-56.5Q57.4 -52.9 53.8 -52.9H30.5Q27.8 -52.9 27.8 -49.9Q27.8 -47 30.5 -46.7L45.4 -44.7Q50.1 -44 53.6 -42.2Q57.1 -40.5 59 -37.1Q61 -33.7 61 -28.1V-17.6Q61 -9.1 55.5 -4.5Q50 0 40.3 0ZM91 0H75.5Q71.9 0 71.9 -3.6V-68.4Q71.9 -72 75.5 -72H91Q94.6 -72 94.6 -68.4V-46.7H111.3V-68.4Q111.3 -72 114.9 -72H130.4Q134 -72 134 -68.4V-3.6Q134 0 130.4 0H114.9Q111.3 0 111.3 -3.6V-25.8H94.6V-3.6Q94.6 0 91 0ZM149.8 0Q146.2 0 146.2 -3.6V-15.5Q146.2 -19.1 149.8 -19.1H159.7V-52.7H149.8Q146.2 -52.7 146.2 -56.3V-68.4Q146.2 -72 149.8 -72H192.4Q196 -72 196 -68.4V-56.3Q196 -52.7 192.4 -52.7H182.7V-19.1H192.4Q196 -19.1 196 -15.5V-3.6Q196 0 192.4 0ZM227.4 0H211.9Q208.3 0 208.3 -3.6V-68.4Q208.3 -72 211.9 -72H256.5Q260.1 -72 260.1 -68.4V-56.5Q260.1 -52.9 256.5 -52.9H231V-42.5H248.4Q252 -42.5 252 -38.9V-26.9Q252 -23.3 248.4 -23.3H231V-3.6Q231 0 227.4 0ZM304.1 0H287.9Q284.3 0 284.3 -3.6V-52.7H269.6Q266 -52.7 266 -56.3V-68.4Q266 -72 269.6 -72H322.4Q326 -72 326 -68.4V-56.3Q326 -52.7 322.4 -52.7H307.7V-3.6Q307.7 0 304.1 0Z" transform="translate(6 6)"/><path class="e2" d="M40.3 0H8.7Q5.1 0 5.1 -3.6V-15.3Q5.1 -18.9 8.7 -18.9H35.6Q36.9 -18.9 37.5 -19.8Q38.2 -20.6 38.2 -21.8Q38.2 -23.5 37.5 -24.3Q36.9 -25.1 35.6 -25.2L20.6 -27.3Q13.6 -28.4 9.4 -32Q5.1 -35.5 5.1 -43.9V-54.4Q5.1 -63 10.6 -67.5Q16.1 -72 25.8 -72H53.8Q57.4 -72 57.4 -68.4V-56.5Q57.4 -52.9 53.8 -52.9H30.5Q27.8 -52.9 27.8 -49.9Q27.8 -47 30.5 -46.7L45.4 -44.7Q50.1 -44 53.6 -42.2Q57.1 -40.5 59 -37.1Q61 -33.7 61 -28.1V-17.6Q61 -9.1 55.5 -4.5Q50 0 40.3 0ZM91 0H75.5Q71.9 0 71.9 -3.6V-68.4Q71.9 -72 75.5 -72H91Q94.6 -72 94.6 -68.4V-46.7H111.3V-68.4Q111.3 -72 114.9 -72H130.4Q134 -72 134 -68.4V-3.6Q134 0 130.4 0H114.9Q111.3 0 111.3 -3.6V-25.8H94.6V-3.6Q94.6 0 91 0ZM149.8 0Q146.2 0 146.2 -3.6V-15.5Q146.2 -19.1 149.8 -19.1H159.7V-52.7H149.8Q146.2 -52.7 146.2 -56.3V-68.4Q146.2 -72 149.8 -72H192.4Q196 -72 196 -68.4V-56.3Q196 -52.7 192.4 -52.7H182.7V-19.1H192.4Q196 -19.1 196 -15.5V-3.6Q196 0 192.4 0ZM227.4 0H211.9Q208.3 0 208.3 -3.6V-68.4Q208.3 -72 211.9 -72H256.5Q260.1 -72 260.1 -68.4V-56.5Q260.1 -52.9 256.5 -52.9H231V-42.5H248.4Q252 -42.5 252 -38.9V-26.9Q252 -23.3 248.4 -23.3H231V-3.6Q231 0 227.4 0ZM304.1 0H287.9Q284.3 0 284.3 -3.6V-52.7H269.6Q266 -52.7 266 -56.3V-68.4Q266 -72 269.6 -72H322.4Q326 -72 326 -68.4V-56.3Q326 -52.7 322.4 -52.7H307.7V-3.6Q307.7 0 304.1 0Z" transform="translate(4 4)"/><path class="e2" d="M40.3 0H8.7Q5.1 0 5.1 -3.6V-15.3Q5.1 -18.9 8.7 -18.9H35.6Q36.9 -18.9 37.5 -19.8Q38.2 -20.6 38.2 -21.8Q38.2 -23.5 37.5 -24.3Q36.9 -25.1 35.6 -25.2L20.6 -27.3Q13.6 -28.4 9.4 -32Q5.1 -35.5 5.1 -43.9V-54.4Q5.1 -63 10.6 -67.5Q16.1 -72 25.8 -72H53.8Q57.4 -72 57.4 -68.4V-56.5Q57.4 -52.9 53.8 -52.9H30.5Q27.8 -52.9 27.8 -49.9Q27.8 -47 30.5 -46.7L45.4 -44.7Q50.1 -44 53.6 -42.2Q57.1 -40.5 59 -37.1Q61 -33.7 61 -28.1V-17.6Q61 -9.1 55.5 -4.5Q50 0 40.3 0ZM91 0H75.5Q71.9 0 71.9 -3.6V-68.4Q71.9 -72 75.5 -72H91Q94.6 -72 94.6 -68.4V-46.7H111.3V-68.4Q111.3 -72 114.9 -72H130.4Q134 -72 134 -68.4V-3.6Q134 0 130.4 0H114.9Q111.3 0 111.3 -3.6V-25.8H94.6V-3.6Q94.6 0 91 0ZM149.8 0Q146.2 0 146.2 -3.6V-15.5Q146.2 -19.1 149.8 -19.1H159.7V-52.7H149.8Q146.2 -52.7 146.2 -56.3V-68.4Q146.2 -72 149.8 -72H192.4Q196 -72 196 -68.4V-56.3Q196 -52.7 192.4 -52.7H182.7V-19.1H192.4Q196 -19.1 196 -15.5V-3.6Q196 0 192.4 0ZM227.4 0H211.9Q208.3 0 208.3 -3.6V-68.4Q208.3 -72 211.9 -72H256.5Q260.1 -72 260.1 -68.4V-56.5Q260.1 -52.9 256.5 -52.9H231V-42.5H248.4Q252 -42.5 252 -38.9V-26.9Q252 -23.3 248.4 -23.3H231V-3.6Q231 0 227.4 0ZM304.1 0H287.9Q284.3 0 284.3 -3.6V-52.7H269.6Q266 -52.7 266 -56.3V-68.4Q266 -72 269.6 -72H322.4Q326 -72 326 -68.4V-56.3Q326 -52.7 322.4 -52.7H307.7V-3.6Q307.7 0 304.1 0Z" transform="translate(2 2)"/><path class="w2" d="M40.3 0H8.7Q5.1 0 5.1 -3.6V-15.3Q5.1 -18.9 8.7 -18.9H35.6Q36.9 -18.9 37.5 -19.8Q38.2 -20.6 38.2 -21.8Q38.2 -23.5 37.5 -24.3Q36.9 -25.1 35.6 -25.2L20.6 -27.3Q13.6 -28.4 9.4 -32Q5.1 -35.5 5.1 -43.9V-54.4Q5.1 -63 10.6 -67.5Q16.1 -72 25.8 -72H53.8Q57.4 -72 57.4 -68.4V-56.5Q57.4 -52.9 53.8 -52.9H30.5Q27.8 -52.9 27.8 -49.9Q27.8 -47 30.5 -46.7L45.4 -44.7Q50.1 -44 53.6 -42.2Q57.1 -40.5 59 -37.1Q61 -33.7 61 -28.1V-17.6Q61 -9.1 55.5 -4.5Q50 0 40.3 0ZM91 0H75.5Q71.9 0 71.9 -3.6V-68.4Q71.9 -72 75.5 -72H91Q94.6 -72 94.6 -68.4V-46.7H111.3V-68.4Q111.3 -72 114.9 -72H130.4Q134 -72 134 -68.4V-3.6Q134 0 130.4 0H114.9Q111.3 0 111.3 -3.6V-25.8H94.6V-3.6Q94.6 0 91 0ZM149.8 0Q146.2 0 146.2 -3.6V-15.5Q146.2 -19.1 149.8 -19.1H159.7V-52.7H149.8Q146.2 -52.7 146.2 -56.3V-68.4Q146.2 -72 149.8 -72H192.4Q196 -72 196 -68.4V-56.3Q196 -52.7 192.4 -52.7H182.7V-19.1H192.4Q196 -19.1 196 -15.5V-3.6Q196 0 192.4 0ZM227.4 0H211.9Q208.3 0 208.3 -3.6V-68.4Q208.3 -72 211.9 -72H256.5Q260.1 -72 260.1 -68.4V-56.5Q260.1 -52.9 256.5 -52.9H231V-42.5H248.4Q252 -42.5 252 -38.9V-26.9Q252 -23.3 248.4 -23.3H231V-3.6Q231 0 227.4 0ZM304.1 0H287.9Q284.3 0 284.3 -3.6V-52.7H269.6Q266 -52.7 266 -56.3V-68.4Q266 -72 269.6 -72H322.4Q326 -72 326 -68.4V-56.3Q326 -52.7 322.4 -52.7H307.7V-3.6Q307.7 0 304.1 0Z"/></g></svg><p>YSGAMES</p>
+ <div class="brand-name"><svg class="wordmark" viewBox="-2 -76 333 166" role="img" aria-label="GridShift"><g transform="translate(24.3 0)"><path class="e1" d="M61.9 0H30.4Q17.8 0 11.8 -5Q5.8 -10 5.8 -20.4V-51.6Q5.8 -62 11.8 -67Q17.8 -72 30.4 -72H55.4Q59 -72 59 -68.4V-56.3Q59 -52.7 55.4 -52.7H34.6Q28.5 -52.7 28.5 -47.7V-23.8Q28.5 -18.9 33.1 -18.9H42.8V-34.5Q42.8 -38.1 46.4 -38.1H61.9Q65.5 -38.1 65.5 -34.5V-3.6Q65.5 0 61.9 0ZM96.7 0H81.3Q77.7 0 77.7 -3.6V-68.4Q77.7 -72 81.3 -72H114.6Q122.1 -72 126.4 -69.9Q130.7 -67.8 132.5 -64Q134.3 -60.3 134.3 -55.3V-50.7Q134.3 -46.5 133.1 -43.6Q131.9 -40.7 128.7 -39.3Q134.2 -38.7 137.5 -34.9Q140.8 -31.1 140.8 -24.8V-3.6Q140.8 0 137.2 0H121.7Q118.1 0 118.1 -3.6V-18.9Q118.1 -21.2 117.2 -22.2Q116.4 -23.2 114.3 -23.2H100.3V-3.6Q100.3 0 96.7 0ZM100.3 -54V-41.2H107.8Q110.4 -41.2 111.3 -42.6Q112.2 -43.9 112.2 -45.9V-49.3Q112.2 -51.3 111.3 -52.7Q110.4 -54 107.8 -54ZM154 0Q150.4 0 150.4 -3.6V-15.5Q150.4 -19.1 154 -19.1H163.9V-52.7H154Q150.4 -52.7 150.4 -56.3V-68.4Q150.4 -72 154 -72H196.6Q200.2 -72 200.2 -68.4V-56.3Q200.2 -52.7 196.6 -52.7H186.9V-19.1H196.6Q200.2 -19.1 200.2 -15.5V-3.6Q200.2 0 196.6 0ZM249.8 0H216.1Q212.5 0 212.5 -3.6V-68.4Q212.5 -72 216.1 -72H249.8Q262.4 -72 268.4 -67Q274.4 -62 274.4 -51.6V-20.4Q274.4 -10 268.4 -5Q262.4 0 249.8 0ZM235.2 -52.9V-18.9H247.1Q251.8 -18.9 251.8 -23.8V-48.1Q251.8 -52.9 247.1 -52.9Z" transform="translate(8 8)"/><path class="e1" d="M61.9 0H30.4Q17.8 0 11.8 -5Q5.8 -10 5.8 -20.4V-51.6Q5.8 -62 11.8 -67Q17.8 -72 30.4 -72H55.4Q59 -72 59 -68.4V-56.3Q59 -52.7 55.4 -52.7H34.6Q28.5 -52.7 28.5 -47.7V-23.8Q28.5 -18.9 33.1 -18.9H42.8V-34.5Q42.8 -38.1 46.4 -38.1H61.9Q65.5 -38.1 65.5 -34.5V-3.6Q65.5 0 61.9 0ZM96.7 0H81.3Q77.7 0 77.7 -3.6V-68.4Q77.7 -72 81.3 -72H114.6Q122.1 -72 126.4 -69.9Q130.7 -67.8 132.5 -64Q134.3 -60.3 134.3 -55.3V-50.7Q134.3 -46.5 133.1 -43.6Q131.9 -40.7 128.7 -39.3Q134.2 -38.7 137.5 -34.9Q140.8 -31.1 140.8 -24.8V-3.6Q140.8 0 137.2 0H121.7Q118.1 0 118.1 -3.6V-18.9Q118.1 -21.2 117.2 -22.2Q116.4 -23.2 114.3 -23.2H100.3V-3.6Q100.3 0 96.7 0ZM100.3 -54V-41.2H107.8Q110.4 -41.2 111.3 -42.6Q112.2 -43.9 112.2 -45.9V-49.3Q112.2 -51.3 111.3 -52.7Q110.4 -54 107.8 -54ZM154 0Q150.4 0 150.4 -3.6V-15.5Q150.4 -19.1 154 -19.1H163.9V-52.7H154Q150.4 -52.7 150.4 -56.3V-68.4Q150.4 -72 154 -72H196.6Q200.2 -72 200.2 -68.4V-56.3Q200.2 -52.7 196.6 -52.7H186.9V-19.1H196.6Q200.2 -19.1 200.2 -15.5V-3.6Q200.2 0 196.6 0ZM249.8 0H216.1Q212.5 0 212.5 -3.6V-68.4Q212.5 -72 216.1 -72H249.8Q262.4 -72 268.4 -67Q274.4 -62 274.4 -51.6V-20.4Q274.4 -10 268.4 -5Q262.4 0 249.8 0ZM235.2 -52.9V-18.9H247.1Q251.8 -18.9 251.8 -23.8V-48.1Q251.8 -52.9 247.1 -52.9Z" transform="translate(6 6)"/><path class="e1" d="M61.9 0H30.4Q17.8 0 11.8 -5Q5.8 -10 5.8 -20.4V-51.6Q5.8 -62 11.8 -67Q17.8 -72 30.4 -72H55.4Q59 -72 59 -68.4V-56.3Q59 -52.7 55.4 -52.7H34.6Q28.5 -52.7 28.5 -47.7V-23.8Q28.5 -18.9 33.1 -18.9H42.8V-34.5Q42.8 -38.1 46.4 -38.1H61.9Q65.5 -38.1 65.5 -34.5V-3.6Q65.5 0 61.9 0ZM96.7 0H81.3Q77.7 0 77.7 -3.6V-68.4Q77.7 -72 81.3 -72H114.6Q122.1 -72 126.4 -69.9Q130.7 -67.8 132.5 -64Q134.3 -60.3 134.3 -55.3V-50.7Q134.3 -46.5 133.1 -43.6Q131.9 -40.7 128.7 -39.3Q134.2 -38.7 137.5 -34.9Q140.8 -31.1 140.8 -24.8V-3.6Q140.8 0 137.2 0H121.7Q118.1 0 118.1 -3.6V-18.9Q118.1 -21.2 117.2 -22.2Q116.4 -23.2 114.3 -23.2H100.3V-3.6Q100.3 0 96.7 0ZM100.3 -54V-41.2H107.8Q110.4 -41.2 111.3 -42.6Q112.2 -43.9 112.2 -45.9V-49.3Q112.2 -51.3 111.3 -52.7Q110.4 -54 107.8 -54ZM154 0Q150.4 0 150.4 -3.6V-15.5Q150.4 -19.1 154 -19.1H163.9V-52.7H154Q150.4 -52.7 150.4 -56.3V-68.4Q150.4 -72 154 -72H196.6Q200.2 -72 200.2 -68.4V-56.3Q200.2 -52.7 196.6 -52.7H186.9V-19.1H196.6Q200.2 -19.1 200.2 -15.5V-3.6Q200.2 0 196.6 0ZM249.8 0H216.1Q212.5 0 212.5 -3.6V-68.4Q212.5 -72 216.1 -72H249.8Q262.4 -72 268.4 -67Q274.4 -62 274.4 -51.6V-20.4Q274.4 -10 268.4 -5Q262.4 0 249.8 0ZM235.2 -52.9V-18.9H247.1Q251.8 -18.9 251.8 -23.8V-48.1Q251.8 -52.9 247.1 -52.9Z" transform="translate(4 4)"/><path class="e1" d="M61.9 0H30.4Q17.8 0 11.8 -5Q5.8 -10 5.8 -20.4V-51.6Q5.8 -62 11.8 -67Q17.8 -72 30.4 -72H55.4Q59 -72 59 -68.4V-56.3Q59 -52.7 55.4 -52.7H34.6Q28.5 -52.7 28.5 -47.7V-23.8Q28.5 -18.9 33.1 -18.9H42.8V-34.5Q42.8 -38.1 46.4 -38.1H61.9Q65.5 -38.1 65.5 -34.5V-3.6Q65.5 0 61.9 0ZM96.7 0H81.3Q77.7 0 77.7 -3.6V-68.4Q77.7 -72 81.3 -72H114.6Q122.1 -72 126.4 -69.9Q130.7 -67.8 132.5 -64Q134.3 -60.3 134.3 -55.3V-50.7Q134.3 -46.5 133.1 -43.6Q131.9 -40.7 128.7 -39.3Q134.2 -38.7 137.5 -34.9Q140.8 -31.1 140.8 -24.8V-3.6Q140.8 0 137.2 0H121.7Q118.1 0 118.1 -3.6V-18.9Q118.1 -21.2 117.2 -22.2Q116.4 -23.2 114.3 -23.2H100.3V-3.6Q100.3 0 96.7 0ZM100.3 -54V-41.2H107.8Q110.4 -41.2 111.3 -42.6Q112.2 -43.9 112.2 -45.9V-49.3Q112.2 -51.3 111.3 -52.7Q110.4 -54 107.8 -54ZM154 0Q150.4 0 150.4 -3.6V-15.5Q150.4 -19.1 154 -19.1H163.9V-52.7H154Q150.4 -52.7 150.4 -56.3V-68.4Q150.4 -72 154 -72H196.6Q200.2 -72 200.2 -68.4V-56.3Q200.2 -52.7 196.6 -52.7H186.9V-19.1H196.6Q200.2 -19.1 200.2 -15.5V-3.6Q200.2 0 196.6 0ZM249.8 0H216.1Q212.5 0 212.5 -3.6V-68.4Q212.5 -72 216.1 -72H249.8Q262.4 -72 268.4 -67Q274.4 -62 274.4 -51.6V-20.4Q274.4 -10 268.4 -5Q262.4 0 249.8 0ZM235.2 -52.9V-18.9H247.1Q251.8 -18.9 251.8 -23.8V-48.1Q251.8 -52.9 247.1 -52.9Z" transform="translate(2 2)"/><path class="w1" d="M61.9 0H30.4Q17.8 0 11.8 -5Q5.8 -10 5.8 -20.4V-51.6Q5.8 -62 11.8 -67Q17.8 -72 30.4 -72H55.4Q59 -72 59 -68.4V-56.3Q59 -52.7 55.4 -52.7H34.6Q28.5 -52.7 28.5 -47.7V-23.8Q28.5 -18.9 33.1 -18.9H42.8V-34.5Q42.8 -38.1 46.4 -38.1H61.9Q65.5 -38.1 65.5 -34.5V-3.6Q65.5 0 61.9 0ZM96.7 0H81.3Q77.7 0 77.7 -3.6V-68.4Q77.7 -72 81.3 -72H114.6Q122.1 -72 126.4 -69.9Q130.7 -67.8 132.5 -64Q134.3 -60.3 134.3 -55.3V-50.7Q134.3 -46.5 133.1 -43.6Q131.9 -40.7 128.7 -39.3Q134.2 -38.7 137.5 -34.9Q140.8 -31.1 140.8 -24.8V-3.6Q140.8 0 137.2 0H121.7Q118.1 0 118.1 -3.6V-18.9Q118.1 -21.2 117.2 -22.2Q116.4 -23.2 114.3 -23.2H100.3V-3.6Q100.3 0 96.7 0ZM100.3 -54V-41.2H107.8Q110.4 -41.2 111.3 -42.6Q112.2 -43.9 112.2 -45.9V-49.3Q112.2 -51.3 111.3 -52.7Q110.4 -54 107.8 -54ZM154 0Q150.4 0 150.4 -3.6V-15.5Q150.4 -19.1 154 -19.1H163.9V-52.7H154Q150.4 -52.7 150.4 -56.3V-68.4Q150.4 -72 154 -72H196.6Q200.2 -72 200.2 -68.4V-56.3Q200.2 -52.7 196.6 -52.7H186.9V-19.1H196.6Q200.2 -19.1 200.2 -15.5V-3.6Q200.2 0 196.6 0ZM249.8 0H216.1Q212.5 0 212.5 -3.6V-68.4Q212.5 -72 216.1 -72H249.8Q262.4 -72 268.4 -67Q274.4 -62 274.4 -51.6V-20.4Q274.4 -10 268.4 -5Q262.4 0 249.8 0ZM235.2 -52.9V-18.9H247.1Q251.8 -18.9 251.8 -23.8V-48.1Q251.8 -52.9 247.1 -52.9Z"/></g><g transform="translate(0.0 80)"><path class="e2" d="M40.3 0H8.7Q5.1 0 5.1 -3.6V-15.3Q5.1 -18.9 8.7 -18.9H35.6Q36.9 -18.9 37.5 -19.8Q38.2 -20.6 38.2 -21.8Q38.2 -23.5 37.5 -24.3Q36.9 -25.1 35.6 -25.2L20.6 -27.3Q13.6 -28.4 9.4 -32Q5.1 -35.5 5.1 -43.9V-54.4Q5.1 -63 10.6 -67.5Q16.1 -72 25.8 -72H53.8Q57.4 -72 57.4 -68.4V-56.5Q57.4 -52.9 53.8 -52.9H30.5Q27.8 -52.9 27.8 -49.9Q27.8 -47 30.5 -46.7L45.4 -44.7Q50.1 -44 53.6 -42.2Q57.1 -40.5 59 -37.1Q61 -33.7 61 -28.1V-17.6Q61 -9.1 55.5 -4.5Q50 0 40.3 0ZM91 0H75.5Q71.9 0 71.9 -3.6V-68.4Q71.9 -72 75.5 -72H91Q94.6 -72 94.6 -68.4V-46.7H111.3V-68.4Q111.3 -72 114.9 -72H130.4Q134 -72 134 -68.4V-3.6Q134 0 130.4 0H114.9Q111.3 0 111.3 -3.6V-25.8H94.6V-3.6Q94.6 0 91 0ZM149.8 0Q146.2 0 146.2 -3.6V-15.5Q146.2 -19.1 149.8 -19.1H159.7V-52.7H149.8Q146.2 -52.7 146.2 -56.3V-68.4Q146.2 -72 149.8 -72H192.4Q196 -72 196 -68.4V-56.3Q196 -52.7 192.4 -52.7H182.7V-19.1H192.4Q196 -19.1 196 -15.5V-3.6Q196 0 192.4 0ZM227.4 0H211.9Q208.3 0 208.3 -3.6V-68.4Q208.3 -72 211.9 -72H256.5Q260.1 -72 260.1 -68.4V-56.5Q260.1 -52.9 256.5 -52.9H231V-42.5H248.4Q252 -42.5 252 -38.9V-26.9Q252 -23.3 248.4 -23.3H231V-3.6Q231 0 227.4 0ZM304.1 0H287.9Q284.3 0 284.3 -3.6V-52.7H269.6Q266 -52.7 266 -56.3V-68.4Q266 -72 269.6 -72H322.4Q326 -72 326 -68.4V-56.3Q326 -52.7 322.4 -52.7H307.7V-3.6Q307.7 0 304.1 0Z" transform="translate(8 8)"/><path class="e2" d="M40.3 0H8.7Q5.1 0 5.1 -3.6V-15.3Q5.1 -18.9 8.7 -18.9H35.6Q36.9 -18.9 37.5 -19.8Q38.2 -20.6 38.2 -21.8Q38.2 -23.5 37.5 -24.3Q36.9 -25.1 35.6 -25.2L20.6 -27.3Q13.6 -28.4 9.4 -32Q5.1 -35.5 5.1 -43.9V-54.4Q5.1 -63 10.6 -67.5Q16.1 -72 25.8 -72H53.8Q57.4 -72 57.4 -68.4V-56.5Q57.4 -52.9 53.8 -52.9H30.5Q27.8 -52.9 27.8 -49.9Q27.8 -47 30.5 -46.7L45.4 -44.7Q50.1 -44 53.6 -42.2Q57.1 -40.5 59 -37.1Q61 -33.7 61 -28.1V-17.6Q61 -9.1 55.5 -4.5Q50 0 40.3 0ZM91 0H75.5Q71.9 0 71.9 -3.6V-68.4Q71.9 -72 75.5 -72H91Q94.6 -72 94.6 -68.4V-46.7H111.3V-68.4Q111.3 -72 114.9 -72H130.4Q134 -72 134 -68.4V-3.6Q134 0 130.4 0H114.9Q111.3 0 111.3 -3.6V-25.8H94.6V-3.6Q94.6 0 91 0ZM149.8 0Q146.2 0 146.2 -3.6V-15.5Q146.2 -19.1 149.8 -19.1H159.7V-52.7H149.8Q146.2 -52.7 146.2 -56.3V-68.4Q146.2 -72 149.8 -72H192.4Q196 -72 196 -68.4V-56.3Q196 -52.7 192.4 -52.7H182.7V-19.1H192.4Q196 -19.1 196 -15.5V-3.6Q196 0 192.4 0ZM227.4 0H211.9Q208.3 0 208.3 -3.6V-68.4Q208.3 -72 211.9 -72H256.5Q260.1 -72 260.1 -68.4V-56.5Q260.1 -52.9 256.5 -52.9H231V-42.5H248.4Q252 -42.5 252 -38.9V-26.9Q252 -23.3 248.4 -23.3H231V-3.6Q231 0 227.4 0ZM304.1 0H287.9Q284.3 0 284.3 -3.6V-52.7H269.6Q266 -52.7 266 -56.3V-68.4Q266 -72 269.6 -72H322.4Q326 -72 326 -68.4V-56.3Q326 -52.7 322.4 -52.7H307.7V-3.6Q307.7 0 304.1 0Z" transform="translate(6 6)"/><path class="e2" d="M40.3 0H8.7Q5.1 0 5.1 -3.6V-15.3Q5.1 -18.9 8.7 -18.9H35.6Q36.9 -18.9 37.5 -19.8Q38.2 -20.6 38.2 -21.8Q38.2 -23.5 37.5 -24.3Q36.9 -25.1 35.6 -25.2L20.6 -27.3Q13.6 -28.4 9.4 -32Q5.1 -35.5 5.1 -43.9V-54.4Q5.1 -63 10.6 -67.5Q16.1 -72 25.8 -72H53.8Q57.4 -72 57.4 -68.4V-56.5Q57.4 -52.9 53.8 -52.9H30.5Q27.8 -52.9 27.8 -49.9Q27.8 -47 30.5 -46.7L45.4 -44.7Q50.1 -44 53.6 -42.2Q57.1 -40.5 59 -37.1Q61 -33.7 61 -28.1V-17.6Q61 -9.1 55.5 -4.5Q50 0 40.3 0ZM91 0H75.5Q71.9 0 71.9 -3.6V-68.4Q71.9 -72 75.5 -72H91Q94.6 -72 94.6 -68.4V-46.7H111.3V-68.4Q111.3 -72 114.9 -72H130.4Q134 -72 134 -68.4V-3.6Q134 0 130.4 0H114.9Q111.3 0 111.3 -3.6V-25.8H94.6V-3.6Q94.6 0 91 0ZM149.8 0Q146.2 0 146.2 -3.6V-15.5Q146.2 -19.1 149.8 -19.1H159.7V-52.7H149.8Q146.2 -52.7 146.2 -56.3V-68.4Q146.2 -72 149.8 -72H192.4Q196 -72 196 -68.4V-56.3Q196 -52.7 192.4 -52.7H182.7V-19.1H192.4Q196 -19.1 196 -15.5V-3.6Q196 0 192.4 0ZM227.4 0H211.9Q208.3 0 208.3 -3.6V-68.4Q208.3 -72 211.9 -72H256.5Q260.1 -72 260.1 -68.4V-56.5Q260.1 -52.9 256.5 -52.9H231V-42.5H248.4Q252 -42.5 252 -38.9V-26.9Q252 -23.3 248.4 -23.3H231V-3.6Q231 0 227.4 0ZM304.1 0H287.9Q284.3 0 284.3 -3.6V-52.7H269.6Q266 -52.7 266 -56.3V-68.4Q266 -72 269.6 -72H322.4Q326 -72 326 -68.4V-56.3Q326 -52.7 322.4 -52.7H307.7V-3.6Q307.7 0 304.1 0Z" transform="translate(4 4)"/><path class="e2" d="M40.3 0H8.7Q5.1 0 5.1 -3.6V-15.3Q5.1 -18.9 8.7 -18.9H35.6Q36.9 -18.9 37.5 -19.8Q38.2 -20.6 38.2 -21.8Q38.2 -23.5 37.5 -24.3Q36.9 -25.1 35.6 -25.2L20.6 -27.3Q13.6 -28.4 9.4 -32Q5.1 -35.5 5.1 -43.9V-54.4Q5.1 -63 10.6 -67.5Q16.1 -72 25.8 -72H53.8Q57.4 -72 57.4 -68.4V-56.5Q57.4 -52.9 53.8 -52.9H30.5Q27.8 -52.9 27.8 -49.9Q27.8 -47 30.5 -46.7L45.4 -44.7Q50.1 -44 53.6 -42.2Q57.1 -40.5 59 -37.1Q61 -33.7 61 -28.1V-17.6Q61 -9.1 55.5 -4.5Q50 0 40.3 0ZM91 0H75.5Q71.9 0 71.9 -3.6V-68.4Q71.9 -72 75.5 -72H91Q94.6 -72 94.6 -68.4V-46.7H111.3V-68.4Q111.3 -72 114.9 -72H130.4Q134 -72 134 -68.4V-3.6Q134 0 130.4 0H114.9Q111.3 0 111.3 -3.6V-25.8H94.6V-3.6Q94.6 0 91 0ZM149.8 0Q146.2 0 146.2 -3.6V-15.5Q146.2 -19.1 149.8 -19.1H159.7V-52.7H149.8Q146.2 -52.7 146.2 -56.3V-68.4Q146.2 -72 149.8 -72H192.4Q196 -72 196 -68.4V-56.3Q196 -52.7 192.4 -52.7H182.7V-19.1H192.4Q196 -19.1 196 -15.5V-3.6Q196 0 192.4 0ZM227.4 0H211.9Q208.3 0 208.3 -3.6V-68.4Q208.3 -72 211.9 -72H256.5Q260.1 -72 260.1 -68.4V-56.5Q260.1 -52.9 256.5 -52.9H231V-42.5H248.4Q252 -42.5 252 -38.9V-26.9Q252 -23.3 248.4 -23.3H231V-3.6Q231 0 227.4 0ZM304.1 0H287.9Q284.3 0 284.3 -3.6V-52.7H269.6Q266 -52.7 266 -56.3V-68.4Q266 -72 269.6 -72H322.4Q326 -72 326 -68.4V-56.3Q326 -52.7 322.4 -52.7H307.7V-3.6Q307.7 0 304.1 0Z" transform="translate(2 2)"/><path class="w2" d="M40.3 0H8.7Q5.1 0 5.1 -3.6V-15.3Q5.1 -18.9 8.7 -18.9H35.6Q36.9 -18.9 37.5 -19.8Q38.2 -20.6 38.2 -21.8Q38.2 -23.5 37.5 -24.3Q36.9 -25.1 35.6 -25.2L20.6 -27.3Q13.6 -28.4 9.4 -32Q5.1 -35.5 5.1 -43.9V-54.4Q5.1 -63 10.6 -67.5Q16.1 -72 25.8 -72H53.8Q57.4 -72 57.4 -68.4V-56.5Q57.4 -52.9 53.8 -52.9H30.5Q27.8 -52.9 27.8 -49.9Q27.8 -47 30.5 -46.7L45.4 -44.7Q50.1 -44 53.6 -42.2Q57.1 -40.5 59 -37.1Q61 -33.7 61 -28.1V-17.6Q61 -9.1 55.5 -4.5Q50 0 40.3 0ZM91 0H75.5Q71.9 0 71.9 -3.6V-68.4Q71.9 -72 75.5 -72H91Q94.6 -72 94.6 -68.4V-46.7H111.3V-68.4Q111.3 -72 114.9 -72H130.4Q134 -72 134 -68.4V-3.6Q134 0 130.4 0H114.9Q111.3 0 111.3 -3.6V-25.8H94.6V-3.6Q94.6 0 91 0ZM149.8 0Q146.2 0 146.2 -3.6V-15.5Q146.2 -19.1 149.8 -19.1H159.7V-52.7H149.8Q146.2 -52.7 146.2 -56.3V-68.4Q146.2 -72 149.8 -72H192.4Q196 -72 196 -68.4V-56.3Q196 -52.7 192.4 -52.7H182.7V-19.1H192.4Q196 -19.1 196 -15.5V-3.6Q196 0 192.4 0ZM227.4 0H211.9Q208.3 0 208.3 -3.6V-68.4Q208.3 -72 211.9 -72H256.5Q260.1 -72 260.1 -68.4V-56.5Q260.1 -52.9 256.5 -52.9H231V-42.5H248.4Q252 -42.5 252 -38.9V-26.9Q252 -23.3 248.4 -23.3H231V-3.6Q231 0 227.4 0ZM304.1 0H287.9Q284.3 0 284.3 -3.6V-52.7H269.6Q266 -52.7 266 -56.3V-68.4Q266 -72 269.6 -72H322.4Q326 -72 326 -68.4V-56.3Q326 -52.7 322.4 -52.7H307.7V-3.6Q307.7 0 304.1 0Z"/></g></svg><p>YSGAMES</p></div>
 </div>
 <script>
 // A bounded splash never waits on the network or traps an offline player.
@@ -4167,13 +4109,6 @@ function flyCollectedObjectives(keys, rows, cols, powerup) {
   const fx=document.getElementById('fx-layer'); if(!fx)return;
   const groups=collectionSources(keys,rows,cols,powerup);
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const paths={
-    gems:'<path d="M5 3h14l4 8-11 12L1 11z"/><path d="M1 11h22M5 3l7 20 7-20" fill="none"/>',
-    ice:'<path d="M3 2h18v20H3z"/><path d="m14 2-5 8 7 4-6 8" fill="none"/>',
-    crates:'<rect x="2" y="2" width="20" height="20" rx="3"/><path d="m4 4 16 16M20 4 4 20" fill="none"/>',
-    targets:'<rect x="3" y="3" width="18" height="18" rx="4"/><rect x="7" y="7" width="10" height="10" rx="2" fill="none"/>',
-    lines:'<rect x="1" y="8" width="6" height="8" rx="1"/><rect x="9" y="8" width="6" height="8" rx="1"/><rect x="17" y="8" width="6" height="8" rx="1"/>'
-  };
   const panel=objRows.getBoundingClientRect();
   let count=0;
   for(const [kind,sources] of Object.entries(groups)) {
@@ -4192,12 +4127,11 @@ function flyCollectedObjectives(keys, rows, cols, powerup) {
       const [r,c]=key.split(',').map(Number),cell=cellAt(r,c);if(!cell)return;
       const rect=cell.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
       const dot=document.createElement('span');dot.className='objective-flight';dot.setAttribute('aria-hidden','true');
-      dot.style.setProperty('--collect-color',kind==='gems'?(gemCells[key]||OBJ_META.gems.color):kind==='targets'?'#fff0d4':OBJ_META[kind].color);
-      dot.innerHTML='<svg viewBox="0 0 24 24">'+paths[kind]+'</svg>';fx.appendChild(dot);
+dot.style.backgroundImage=kind==='gems'&&gemCells[key]&&window.gemIconArt?.(gemCells[key])||OBJ_META[kind].art;fx.appendChild(dot);
       const animation=dot.animate([
-        {transform:'translate('+(x-9)+'px,'+(y-9)+'px) scale(1)',opacity:1},
-        {transform:'translate('+(x-9+(tx-x)*.18)+'px,'+(y-45)+'px) scale(1.3)',opacity:1,offset:.25},
-        {transform:'translate('+(tx-9)+'px,'+(ty-9)+'px) scale(.45)',opacity:.25}
+        {transform:'translate('+(x-13)+'px,'+(y-13)+'px) scale(1)',opacity:1},
+        {transform:'translate('+(x-13+(tx-x)*.18)+'px,'+(y-45)+'px) scale(1.3)',opacity:1,offset:.25},
+        {transform:'translate('+(tx-13)+'px,'+(ty-13)+'px) scale(.45)',opacity:.25}
       ],{duration:760,delay:count++*18,easing:'cubic-bezier(.3,.05,.35,1)',fill:'both'});
       animation.onfinish=()=>{dot.remove();if(!document.body.classList.contains('on-map'))pulse();};
       animation.oncancel=()=>dot.remove();setTimeout(()=>dot.remove(),1100);
@@ -4487,7 +4421,7 @@ function render() {
           if (hp === 1) el.classList.add("cracked");
         } else if (gem) {
           el.classList.add("gemblock");
-          el.style.setProperty("--gem-color", gem);
+          el.style.setProperty("--gem-art", window.gemBlockArt?.(gem, document.body.classList.contains("minimalist")) || gem);
         } else if (crateCells[r + "," + c]) {
           el.classList.add("crate");
         } else if (color === STONE_COLOR) {
@@ -5368,11 +5302,11 @@ function renderSummary() {
    HUD — mode title, moves pill, objective rows
    ===================================================================== */
 const OBJ_META = {
-  targets: { label: "Clear glowing tiles", short: "Tiles",  color: "var(--tile-mark, var(--mint))" },
-  gems:    { label: "Collect gems",        short: "Gems",   color: "#5db8ff" },
-  ice:     { label: "Break the ice",       short: "Ice",    color: "#9fd0f0" },
-  crates:  { label: "Break the crates",    short: "Crates", color: "#c98e55" },
-  lines:   { label: "Clear lines",         short: "Lines",  color: "var(--gold)" },
+  targets: { label: "Clear glowing tiles", short: "Tiles",  color: "var(--tile-mark, var(--mint))", art: "var(--art-glow)" },
+  gems:    { label: "Collect gems",        short: "Gems",   color: "#5db8ff", art: "var(--art-gem-icon)" },
+  ice:     { label: "Break the ice",       short: "Ice",    color: "#9fd0f0", art: "var(--art-ice)" },
+  crates:  { label: "Break the crates",    short: "Crates", color: "#c98e55", art: "var(--art-crate)" },
+  lines:   { label: "Clear lines",         short: "Lines",  color: "var(--gold)", art: "var(--art-lines)" },
 };
 
 function updateHUD() {
@@ -5414,7 +5348,7 @@ function updateObjectiveHUD() {
       chip.setAttribute("aria-label", meta.label + ": " + o.progress + " of " + o.target);
       chip.onclick = () => toast(meta.label + " · " + o.progress + "/" + o.target);
       chip.innerHTML =
-        `<span class="pip" style="background:${meta.color};box-shadow:0 0 8px ${meta.color};"></span>` +
+        `<span class="pip" style="background-image:${meta.art}"></span>` +
         `<span class="chip-name">${meta.short}</span>` +
         `<span class="prog">` + (done ? "✓" : o.progress + "/" + o.target) + `</span>`;
       objRows.appendChild(chip);
@@ -5431,7 +5365,7 @@ function updateObjectiveHUD() {
     row.className = "obj-row";
     row.dataset.objective = "targets";
     row.innerHTML =
-      `<div class="pip"></div>` +
+      `<div class="pip" style="background-image:var(--art-glow)"></div>` +
       `<div class="label">Objective: <b>clear the glowing tiles</b></div>` +
       `<div class="prog">` + (OBJ_TILES - targets.length) + " / " + OBJ_TILES + `</div>`;
     objRows.appendChild(row);
@@ -6033,7 +5967,7 @@ function showLevelIntro(n) {
     const el = document.createElement("div");
     el.className = "intro-obj";
     el.innerHTML =
-      `<div class="pip" style="background:${meta.color};"></div>` +
+      `<div class="pip" style="background-image:${meta.art}"></div>` +
       `<span>${meta.label}</span><span class="count">${o.target}</span>`;
     list.appendChild(el);
   }
@@ -6042,7 +5976,7 @@ function showLevelIntro(n) {
     el.className = "intro-obj";
     el.style.opacity = ".7";
     el.innerHTML =
-      `<div class="pip" style="background:${GEM_BLOCK_COLOR};"></div>` +
+      `<div class="pip" style="background-image:var(--art-stone)"></div>` +
       `<span>Blocks already on the board</span><span class="count">${spec.patternCells}</span>`;
     list.appendChild(el);
   }
@@ -6051,7 +5985,7 @@ function showLevelIntro(n) {
     el.className = "intro-obj";
     el.style.opacity = ".7";
     el.innerHTML =
-      `<div class="pip" style="background:var(--stone-mark, ${STONE_COLOR});"></div>` +
+      `<div class="pip" style="background-image:var(--art-stone)"></div>` +
       `<span>Stone blocks on the board</span><span class="count">${spec.stoneCount}</span>`;
     list.appendChild(el);
   }
@@ -6324,8 +6258,10 @@ function openMap() {
   disarmPowerup();
   renderMap();
   document.getElementById("map-coin-count").textContent = coins.toLocaleString();
-  document.getElementById("map-classic").textContent = (findSession("classic") ? "Resume Classic" : "Classic") +
-    (P.classicBest ? " \u00b7 " + P.classicBest.toLocaleString() : "");
+  const classic = document.getElementById("map-classic"), best = P.classicBest ? " \u00b7 " + P.classicBest.toLocaleString() : "";
+  // a row of buttons has no room for the parts marked .long
+  classic.innerHTML = findSession("classic") ? '<span class="long">Resume </span>Classic<span class="long">' + best + "</span>" : 'Classic<span class="long">' + best + "</span>";
+  classic.setAttribute("aria-label", classic.textContent);
   document.getElementById("map-daily").textContent =
     Number(P.dailyRun.lastWin) >= dailySeed() ? "Daily \u2713" : "Daily";
   document.getElementById("map-screen").classList.add("open");
@@ -7105,9 +7041,10 @@ function spawnClearBurst(cells, rows, cols, origin, lineCount) {
   rows.forEach(r => addLine(cells.filter(cell => cell.r === r), false));
   cols.forEach(c => addLine(cells.filter(cell => cell.c === c), true));
   const power = Math.min(5, Math.max(lineCount, Math.ceil(combo / 2)));
-  // Ice that survives does not break apart.
-  window.burstTiles?.(fx, cells.filter(({ key }) => !(iceHP[key] > 1)).map(({ key, r, c, rect, delay }) =>
-    ({ x: rect.left, y: rect.top, size: rect.width, color: ink || gemCells[key] || grid[r][c] || "#f2e6d3", delay })), power, { lines, color: beam, ink: !!ink });
+  // Ice, crates, stones and gems break in their own way. Ice that survives only loses a few chips.
+  const kind = key => iceHP[key] ? "ice" : crateCells[key] ? "crate" : gemCells[key] ? "gem" : grid[key[0]][key[2]] === STONE_COLOR ? "stone" : "";
+  window.burstTiles?.(fx, cells.map(({ key, r, c, rect, delay }) =>
+    ({ x: rect.left, y: rect.top, size: rect.width, color: ink || gemCells[key] || grid[r][c] || "#f2e6d3", delay, kind: kind(key), chips: iceHP[key] > 1 })), power, { lines, color: beam, ink: !!ink });
   // The board takes the hit.
   const wrap = boardEl.parentElement, kick = 2 + power * 1.4;
   if (wrap && wrap.animate) wrap.animate([{ translate: "0 0" }, { translate: "0 " + kick + "px" }, { translate: kick / 2 + "px " + -kick / 2 + "px" }, { translate: "0 0" }], { duration: 200 + power * 25, delay: 60, easing: "ease-out" });
@@ -8237,6 +8174,7 @@ setTimeout(window.dismissBrandSplash, 650);
 <script src="battle.js"></script>
 <script src="battle-online.js"></script>
 <script src="missions.js"></script>
+<script src="blocks.js"></script>
 <script src="clear.js"></script>
 <script src="music.js"></script>
 <script src="bpads.js"></script>

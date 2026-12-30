@@ -886,6 +886,120 @@ play('the home screen shows the name above the blocks and fits common phones', {
   }
 });
 
+play('the map header has room for a high level and a saved Classic game', { server: player({ currentLevel: 128 }) }, async d => {
+  const page = await d.open();
+  await page.evaluate('startClassic(); levelScore = 12522; P.classicBest = 12522; grid[7][0] = "#fff"; saveSnapshot(); openMap()');
+  assert.strictEqual(await page.textContent('#map-classic'), 'Resume Classic \u00b7 12,522');
+  for (const width of [320, 360, 412]) {
+    await page.setViewportSize({ width, height: 780 });
+    await page.waitForFunction(w => innerWidth === w, width);
+    await page.evaluate('document.body.classList.add("map-expanded")');
+    const r = await page.evaluate(`(() => { const box = id => document.getElementById(id).getBoundingClientRect();
+      return { level: [box('journey-next').left, box('journey-next').right, box('journey-next').height], play: box('journey-play').left, battle: box('map-battle').right }; })()`);
+    assert.ok(r.level[0] >= 12 && r.level[1] <= r.play && r.level[2] < 34, JSON.stringify(r));
+    assert.ok(r.battle <= width - 12, JSON.stringify(r));
+  }
+});
+
+play('every button on the end screens does its job', { server: player({ currentLevel: 3 }) }, async d => {
+  const page = await d.open();
+  await page.waitForSelector('#brand-splash', { state: 'detached' });
+  const press = async text => {
+    await page.waitForSelector('#end-scrim.open');
+    await page.click(`#end-buttons button:has-text("${text}")`);
+    await page.waitForFunction('!document.getElementById("end-scrim").classList.contains("open")');
+    return page.evaluate('[document.body.classList.contains("on-map") ? "home" : mode, levelDone, busy, document.getElementById("intro-scrim").classList.contains("open")]');
+  };
+  const end = async (code, title) => {
+    await page.evaluate(`document.querySelectorAll('.scrim.open').forEach(e => e.classList.remove('open')); ${code}`);
+    await page.waitForSelector('#end-scrim.open');
+    assert.strictEqual(await page.textContent('#end-title'), title);
+  };
+  const stars = n => `startLevel(3); levelDone = true; showLevelEnd(true, { stars: ${n}, reward: 10, firstClear: false, best: 900 })`;
+  for (const n of [1, 2, 3]) {
+    await end(stars(n), 'Level 3 complete!');
+    assert.strictEqual(await page.locator('#end-body .end-stars span:not(.off)').count(), n);
+  }
+  assert.match(await page.textContent('#end-body .res-tiles'), /900Best/);
+  assert.strictEqual((await press('Next level'))[3], true);
+  await end(stars(1), 'Level 3 complete!');
+  assert.strictEqual((await press('Map'))[0], 'home');
+
+  const lost = 'startLevel(3); levelDone = true; showLevelEnd(false, { reason: "Out of moves", ratio: .6 })';
+  await end(lost, 'Level failed');
+  assert.strictEqual((await press('Retry'))[0], 'journey');
+  assert.strictEqual(await page.evaluate('level.id'), 3);
+  await end(lost, 'Level failed');
+  assert.strictEqual((await press('Map'))[0], 'home');
+
+  const close = 'startLevel(3); movesLeft = 0; levelDone = busy = true; showRescueOffer("Out of moves", .8)';
+  await end(close, 'So close!');
+  assert.deepStrictEqual((await press('Free second chance')).slice(0, 3), ['journey', false, false]);
+  assert.strictEqual(await page.evaluate('movesLeft'), 5);
+  await end(close, 'So close!');
+  await page.click('#end-buttons button:has-text("Give up")');
+  assert.strictEqual((await press('Retry'))[0], 'journey');         // giving up leads to the plain result
+
+  await end('P.classicBest = 50; startClassic(); levelScore = 80; classicOver()', 'New best score!');
+  assert.match(await page.textContent('#end-body'), /80Best 80/);
+  assert.deepStrictEqual((await press('Play again')).slice(0, 3), ['classic', false, false]);
+  await end('levelScore = 20; classicOver()', 'No room left');
+  assert.strictEqual((await press('Map'))[0], 'home');
+
+  await end('P.gauntletBest = 50; startGauntlet(); levelScore = 90; gauntletOver()', 'Gauntlet over');
+  assert.match(await page.textContent('#end-body'), /90New best score!/);
+  assert.deepStrictEqual((await press('Run it back')).slice(0, 3), ['gauntlet', false, false]);
+  await end('levelScore = 10; gauntletOver()', 'Gauntlet over');
+  assert.match(await page.textContent('#end-body'), /10Best 90/);
+  assert.strictEqual((await press('Map'))[0], 'home');
+
+  await end('startLevel(3); level = { ...level, isDaily: true }; levelDone = true; showLevelEnd(true, { stars: 3, reward: 10, firstClear: true, best: 0 })', 'Daily challenge complete!');
+  assert.strictEqual(await page.locator('#end-buttons button').count(), 1);
+  assert.strictEqual((await press('Map'))[0], 'home');
+});
+
+play('2x coins on a finished level pays the reward once more and goes away', { server: player({ currentLevel: 3 }) }, async d => {
+  const page = await d.open();
+  await page.waitForSelector('#brand-splash', { state: 'detached' });
+  await page.evaluate(`window.BPAdsBridge = { isReady: () => true, showInterstitial() {}, showRewarded: async () => true };
+    startLevel(3); levelDone = true; showLevelEnd(true, { stars: 2, reward: 40, firstClear: true, best: 0 })`);
+  await page.click('#end-buttons button:has-text("coins")');
+  await page.waitForFunction('document.getElementById("end-reward-num").textContent === "80"');
+  assert.strictEqual(await page.locator('#end-buttons button').count(), 2);
+  await synced(page);
+  assert.deepStrictEqual(d.server.log.filter(r => r.path === '/economy/ad-reward').map(r => [r.body.placement, r.body.level]), [['double', 3]]);
+});
+
+play('special blocks and their goal icons each have their own picture, in both looks', { server: player({ currentLevel: 20 }) }, async d => {
+  const page = await d.open();
+  for (const ink of [false, true]) {
+    const seen = await page.evaluate(`P.settings.minimalist = ${ink}; applyMinimalistStyle(); startLevel(3); emptyBoard(); targets = ['0,0', '0,1'];
+      grid[0][1] = '#5ca9ff'; grid[1][0] = grid[1][1] = ICE_COLOR; iceHP['1,0'] = 2; iceHP['1,1'] = 1; grid[1][2] = CRATE_COLOR; crateCells['1,2'] = true;
+      grid[1][3] = STONE_COLOR; grid[1][4] = grid[1][5] = GEM_BLOCK_COLOR; gemCells['1,4'] = GEM_COLORS[0]; gemCells['1,5'] = GEM_COLORS[1];
+      objectives = ['targets', 'gems', 'ice', 'crates', 'lines'].map(kind => ({ kind, target: 5, progress: 0 })); render();
+      const look = e => getComputedStyle(e).backgroundImage;
+      [[0, 1, 2, 3, 4, 5].map(c => look(cellAt(1, c))).concat([0, 1].map(c => look(cellAt(0, c).querySelector('.target')))), [...document.querySelectorAll('.obj-chip .pip')].map(look)]`);
+    for (const list of seen) {
+      assert.ok(list.every(x => x.startsWith('url("data:image/svg+xml')), JSON.stringify(list.map(x => x.slice(0, 40))));
+      assert.strictEqual(new Set(list).size, list.length);
+    }
+    const sizes = await page.evaluate(list => Promise.all(list.map(u => new Promise(done => { const i = new Image(); i.onload = () => done(true); i.onerror = () => done(false); i.src = u.slice(5, -2); }))), seen.flat());
+    assert.ok(sizes.every(Boolean));
+  }
+});
+
+play('the Relax board sits between the top bar and the pieces', {}, async d => {
+  const page = await d.open();
+  await page.evaluate('startRelax()');
+  for (const [width, height] of [[360, 660], [384, 800], [412, 915]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(h => innerHeight === h, height);
+    await page.waitForTimeout(100);
+    const [above, below] = await page.evaluate(`(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return [r('.board').top - r('body > header').bottom, r('.tray-row').top - r('.board').bottom]; })()`);
+    assert.ok(above >= 6 && Math.abs(above - below) < 60, `${above} over, ${below} under at ${height}`);
+  }
+});
+
 play('the results show stars, score and coins, or how close it was', { server: player({ currentLevel: 3 }) }, async d => {
   const page = await d.open();
   await page.evaluate('startLevel(3); levelScore = 1234; showLevelEnd(true, { stars: 2, reward: 86, firstClear: true, best: 1234 })');
