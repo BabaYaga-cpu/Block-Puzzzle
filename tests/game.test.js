@@ -854,6 +854,49 @@ play('every clear and overdrive sound plays, for any number of lines and combo',
   assert.ok(await page.evaluate('CLEAR_SOUND in CLEAR_SOUNDS && OVERDRIVE_SOUND in OVERDRIVE_SOUNDS && WIN_SOUND in RESULT_SOUNDS'));
 });
 
+play('Relax has no task, not even in an older save, and a bought background replaces its sky', {}, async d => {
+  let page = await d.open();
+  const shown = id => page.evaluate(`getComputedStyle(document.querySelector('${id}')).display !== 'none'`);
+  await page.evaluate('startRelax()');
+  assert.deepStrictEqual(await page.evaluate('[targets.length, document.getElementById("mode-title").textContent]'), [0, 'Relax']);
+  assert.deepStrictEqual([await shown('#objective-panel'), await shown('#relax-sky')], [false, true]);
+  await page.evaluate('for (let i = 0; i < 3; i++) { emptyBoard(); clearRow(); finishClear(); }');
+  assert.strictEqual(await page.evaluate('targets.length'), 0);
+  await page.evaluate('targets = ["3,3", "4,4"]; saveSnapshot()');
+  page = await d.open();
+  await page.evaluate('restoreSnapshot(P.session)');
+  assert.deepStrictEqual(await page.evaluate('[mode, targets.length]'), ['relax', 0]);
+  await page.evaluate('equipped.bg = SKINS.bg.find(s => s.id !== "bg_default").id; applyBackgroundSkin()');
+  assert.strictEqual(await shown('#relax-sky'), false);
+  await page.evaluate('equipped.bg = "bg_default"; applyBackgroundSkin(); startClassic()');
+  assert.strictEqual(await shown('#relax-sky'), false);
+});
+
+play('the home screen shows the name above the blocks and fits common phones', {}, async d => {
+  const page = await d.open();
+  await page.evaluate('document.querySelector(".missions-chip").hidden = false');
+  for (const [width, height] of [[320, 568], [360, 660], [360, 701], [360, 780], [384, 832], [412, 915]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(h => innerHeight === h, height);
+    const at = await page.evaluate(`Object.fromEntries(['home-logo', 'home-blocks', 'play-buttons', 'missions-chip', 'focus-map-toggle', 'map-bottom'].map(c => {
+      const r = document.querySelector('.' + c).getBoundingClientRect(); return [c, [r.top, r.bottom]]; }))`);
+    if (at['home-blocks'][1]) assert.ok(at['home-logo'][1] <= at['home-blocks'][0], `name over the blocks at ${height}`);
+    assert.ok(at['missions-chip'][1] <= at['focus-map-toggle'][0], `buttons overlap at ${height}`);
+    assert.ok(at['map-bottom'][1] <= height + 1, `cut off at ${height}: ${at['map-bottom'][1]}`);
+  }
+});
+
+play('the results show stars, score and coins, or how close it was', { server: player({ currentLevel: 3 }) }, async d => {
+  const page = await d.open();
+  await page.evaluate('startLevel(3); levelScore = 1234; showLevelEnd(true, { stars: 2, reward: 86, firstClear: true, best: 1234 })');
+  assert.strictEqual(await page.getAttribute('#end-body .end-stars', 'aria-label'), '2 of 3 stars');
+  assert.strictEqual(await page.locator('#end-body .end-stars .off').count(), 1);
+  assert.match(await page.textContent('#end-body .res-tiles'), /1,234Score/);
+  await page.waitForFunction('document.getElementById("end-reward-num").textContent === "86"');
+  await page.evaluate('showLevelEnd(false, { reason: "Out of moves", ratio: .6 })');
+  assert.match(await page.textContent('#end-body'), /60% done/);
+});
+
 test('every music track is there', async () => {
   const list = [...fs.readFileSync(path.join(ROOT, 'music.js'), 'utf8').matchAll(/\["([a-z-]+)", "[A-Z]/g)].map(m => m[1]).filter(id => id !== 'mix');
   assert.strictEqual(list.length, 4);

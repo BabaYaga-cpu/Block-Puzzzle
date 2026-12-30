@@ -501,8 +501,8 @@ const Battle = {
     const scrim = document.getElementById("end-scrim"), buttons = document.getElementById("end-buttons");
     document.getElementById("end-title").textContent = title;
     document.getElementById("end-body").innerHTML =
-      '<div class="classic-result">' + m.wins[0] + " \u2013 " + m.wins[1] + '</div><p class="end-sub" id="bt-note"></p><p class="end-sub">Stones thrown ' + m.sent +
-      " \u00b7 Blocked " + m.blocked + " \u00b7 Best combo " + m.bestCombo + "</p>";
+      '<div class="res ' + (won ? "res-win" : "res-lose") + ' res-big">' + m.wins[0] + " \u2013 " + m.wins[1] + '</div><p class="end-sub" id="bt-note"></p>' +
+      resultTiles([[m.sent, "Stones thrown"], [m.blocked, "Blocked"], [m.bestCombo, "Best combo"]]);
     document.getElementById("bt-note").textContent = note;
     buttons.innerHTML = "";
     const leave = action => () => { scrim.classList.remove("open"); action(); };
