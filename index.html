@@ -5843,7 +5843,8 @@ function popCells(keys, kind, art) {
   const fx = document.getElementById("fx-layer");
   if (!fx || clearMotionReduced()) return;
   window.burstTiles?.(fx, keys.map(key => {
-    const [r, c] = key.split(",").map(Number), rect = cellAt(r, c).getBoundingClientRect();
+    const [r, c] = key.split(",").map(Number);
+    const rect = landed ? { left: landed.left + c * landed.across, top: landed.top + r * landed.down, width: landed.size } : cellAt(r, c).getBoundingClientRect();
     return { x: rect.left, y: rect.top, size: rect.width, color: "#fff", delay: 0, kind, art };
   }), 2, { color: "#fff", ink: document.body.classList.contains("minimalist") });
 }
@@ -5867,7 +5868,7 @@ function worldTurn() {
     if (--boss.left <= 0) {
       boss.left = trickMoves().boss;
       if (who.chains) {
-        const free = tray.filter(Boolean), pieces = free.filter(p => free.some(other => other !== p && pieceFits(other)));
+        const free = tray.filter(Boolean), pieces = free.filter(p => !(drag && drag.piece === p) && free.some(other => other !== p && pieceFits(other)));
         if (chained || pieces.length < 1) boss.left = 1;                   // waits for a piece it can take
         else { chained = pieces[(Math.random() * pieces.length) | 0].id; struck = true; news = who.strikes; }
       } else if (boss.aim) {

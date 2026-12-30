@@ -23,7 +23,7 @@ const play = (name, body) => test(name, { concurrency: true }, async () => {
   server.bonusClaimed = true; server.save.currentLevel = 150;
   const device = await phone(browser, { server });
   const reopen = device.open;
-  device.open = async () => { const page = await reopen(); await page.evaluate(HELPERS); return page; };
+  device.open = async () => { const page = await reopen(); await page.waitForFunction(`!document.elementFromPoint(20, 20)?.closest('#brand-splash')`); await page.evaluate(HELPERS); return page; };
   try { await body(await device.open(), device); assert.deepStrictEqual(device.errors, []); }
   finally { await device.close(); }
 });
@@ -100,9 +100,45 @@ play('a chained piece cannot be dragged until a line is cleared, and never ends 
   await page.mouse.down();
   assert.deepStrictEqual(await page.evaluate(`[drag, document.querySelectorAll('.tray-slot.chained').length]`), [null, 1]);
   await page.mouse.up();
+  const free = await page.locator('.tray-slot').nth([1, 2].find(i => i !== slot)).boundingBox();     // the other one can
+  await page.mouse.move(free.x + free.width / 2, free.y + free.height / 2);
+  await page.mouse.down();
+  assert.strictEqual(await page.evaluate('!!drag'), true);
+  await page.mouse.up();
   assert.strictEqual(await page.evaluate(`row(7); drop(7, 7); chained`), 0);
   // the only piece left that fits
   assert.deepStrictEqual(await page.evaluate(`give(); tray[1] = tray[2] = null; chained = tray[0].id; afterTurn(false); [chained, levelDone]`), [0, false]);
+});
+
+play('a boss may strike while the next piece is already in the hand', async page => {
+  const grab = async () => {
+    const box = await page.locator('.tray-slot').nth(1).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    assert.strictEqual(await page.evaluate('!!drag && drag.piece === tray[1]'), true);
+  };
+  const over = async (r, c) => {                          // moves until the piece is over this cell
+    const box = await page.locator('#board .cell').nth(r * 8 + c).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const off = await page.evaluate('[drag.originR, drag.originC]');
+    await page.mouse.move(box.x + box.width / 2 + (c - off[1]) * box.width, box.y + box.height / 2 + (r - off[0]) * box.height);
+  };
+  // the Locksmith takes another piece, not the one being dragged
+  await page.evaluate(`begin(60); boss.left = 1; row(7); placePiece(tray[0], 7, 7)`);
+  await grab();
+  assert.deepStrictEqual(await page.evaluate(`finishClear(); [chained === tray[2].id, chained === tray[1].id]`), [true, false]);
+  await page.mouse.up();
+  // Slider pushes the row under the piece: the drop follows the board as it is now
+  await page.evaluate(`begin(100); boss = { left: 1, aim: { cells: [], art: 'aim-right', row: 3, by: 1 } }; grid[3][2] = '#f00'; row(7); placePiece(tray[0], 7, 7)`);
+  await grab();
+  await over(3, 2);
+  assert.deepStrictEqual(await page.evaluate(`finishClear(); [!!grid[3][2], !!grid[3][3], canPlace(DOT, drag.originR, drag.originC), drag.originR, drag.originC]`), [false, true, true, 3, 2]);
+  await page.mouse.up();
+  assert.deepStrictEqual(await page.evaluate(`[grid[3][2], grid[3][3]]`), ['#35d5bf', '#f00']);
+  // marks and pops land on their cells when the positions stored at the pick-up are used
+  assert.ok(await page.evaluate(`(() => { const seen = [], real = burstTiles; window.burstTiles = (fx, tiles) => seen.push(tiles[0]); const box = (r, c) => cellAt(r, c).getBoundingClientRect(), a = box(0, 0);
+    landed = { left: a.left, top: a.top, size: a.width, across: box(0, 1).left - a.left, down: box(1, 0).top - a.top }; popCells(['5,6'], 'lock', 'lock'); landed = null; popCells(['5,6'], 'lock', 'lock'); window.burstTiles = real;
+    return Math.abs(seen[0].x - seen[1].x) < 1 && Math.abs(seen[0].y - seen[1].y) < 1; })()`));
 });
 
 play('the blocks and the boss never take the last move', async page => {
