@@ -64,8 +64,8 @@
   style.id = "block-art";
   const rules = [".ice", ".ice.cracked", ".crate", ".stone"].map(look).join("") +
     "body .cell.cell.filled.gemblock{background:var(--gem-art,var(--art-gem)) center/100% 100% no-repeat!important;box-shadow:none}" +
-    "body .cell .target{inset:0;border:0;border-radius:22%;background:var(--art-glow) center/100% 100% no-repeat;box-shadow:none}" +
-    "body:not(.minimalist) .cell:not(.filled) .target{box-shadow:0 0 14px rgba(95,240,207,.5)}body .cell.filled .target{background-image:var(--art-glow-on);box-shadow:none}";
+    "body .target{border-radius:22%;background:var(--art-glow) center/100% 100% no-repeat;box-shadow:none}" +
+    "body:not(.minimalist) .target:not(.on){box-shadow:0 0 14px rgba(95,240,207,.5)}body .target.on{background-image:var(--art-glow-on)}";
   style.textContent = `body{${vars(false)}}body.minimalist{${vars(true)}}` + rules;
   document.head.append(style);
 

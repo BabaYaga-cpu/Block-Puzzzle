@@ -202,7 +202,8 @@
       inset 0 2px 2px rgba(255,255,255,.22),
       0 2px 4px rgba(0,0,0,.3);
   }
-  .cell.settle { animation: settle .26s cubic-bezier(.34,1.56,.64,1); }
+  /* above the still cells, or each one between them would need a layer of its own */
+  .cell.settle { z-index: 2; animation: settle .26s cubic-bezier(.34,1.56,.64,1); }
   @keyframes settle { 0%{transform:scale(.62);opacity:.4} 100%{transform:scale(1);opacity:1} }
 
   /* a cell the player just sealed into a 1-tile hole — flashes red so the
@@ -221,12 +222,18 @@
   }
 
   /* objective target marker, sits inside an empty cell */
-  .cell .target {
-    position: absolute; inset: 0;
-    border-radius: 8px;
-    animation: pulse 2.4s ease-in-out infinite;
+  .target-layer, .preview-layer {
+    position: absolute; inset: 0; padding: inherit;
+    display: grid;
+    grid-template: repeat(8, var(--cell-size)) / repeat(8, var(--cell-size));
+    gap: var(--gap);
     pointer-events: none;
   }
+  .target-layer { z-index: 5; animation: pulse 2.4s ease-in-out infinite; }
+  .preview-layer { z-index: 4; will-change: opacity; animation: glowin .42s ease-in-out infinite alternate; }
+  .target-layer:empty, .preview-layer:empty { display: none; }
+  @keyframes glowin { from { opacity: 0; } to { opacity: 1; } }
+  .target { border-radius: 8px; }
   /* ghost preview while dragging */
   .cell.ghost::after {
     content: ""; position: absolute; inset: 0;
@@ -240,9 +247,8 @@
     background: var(--invalid);
     opacity: .4;
   }
-  /* A cleared tile hides when its turn comes; clear.js draws it breaking apart. */
-  .cell.clearing { animation: clearhide .01s both; }
-  @keyframes clearhide { from { visibility: visible; } to { visibility: hidden; } }
+  /* clear.js draws a cleared tile from the start, so the board repaints once */
+  .cell.clearing { visibility: hidden; }
 
   /* ---- TRAY + HOLD ------------------------------------------------ */
   /* The tray row holds: [HOLD slot] [ tray: 3 slots ]. The hold slot is
@@ -1251,7 +1257,7 @@
   body.minimalist .clear-splash { color:var(--mono-ink) !important; text-shadow:none; padding:.3em .7em; border-radius:12px; background:var(--bg); box-shadow:0 0 0 2px var(--mono-ink); }
   @media(prefers-reduced-motion:reduce) {
     .clear-batch,.clear-burst,.shard,.screen-flash { display:none !important; }
-    .cell.clearing { animation:none !important; opacity:.5; transform:none; }
+    .cell.clearing { visibility:visible; opacity:.5; transform:none; }
   }
 
   /* ---- OVERDRIVE SURGE METER ------------------------------------------ */
@@ -1262,14 +1268,14 @@
     border-radius: 11px;
     background: rgba(255,255,255,0.05);
     border: 1px solid rgba(255,255,255,0.09);
-    overflow: hidden;
     flex: none;
   }
-  .surge-fill {
-    position: absolute; left: 0; top: 0; bottom: 0;
-    width: 0%;
+  .surge-track { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+  .surge-fill {                 /* slides in: a changing width would lay out the page on every frame */
+    position: absolute; inset: 0;
+    transform: translateX(-100%);
     background: linear-gradient(90deg, #f06d4e, var(--gold));
-    transition: width .35s ease;
+    transition: transform .35s ease;
   }
   .surge-label {
     position: absolute; inset: 0;
@@ -1281,15 +1287,18 @@
   }
   .surge-bar.ready {
     border-color: var(--gold);
+    box-shadow: 0 0 6px rgba(224,169,96,.4);
+  }
+  .surge-bar.ready::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit;
+    box-shadow: 0 0 18px rgba(224,169,96,.85);
     animation: surgereadypulse 1.1s ease-in-out infinite;
   }
-  @keyframes surgereadypulse {
-    0%, 100% { box-shadow: 0 0 6px rgba(224,169,96,.4); }
-    50%      { box-shadow: 0 0 18px rgba(224,169,96,.85); }
-  }
+  body.focus-ui .surge-bar.ready::after { content: none; }
+  @keyframes surgereadypulse { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
   /* with a full meter, every piece in hand crackles gold */
-  body.surge-ready .piece .piece-cell.on,
-  body.surge-ready .floating .fc.on {
+  body.surge-ready .piece,
+  body.surge-ready .floating {
     animation: surgepiece 1s ease-in-out infinite;
   }
   @keyframes surgepiece {
@@ -1912,7 +1921,7 @@ body.focus-ui .obj-chip .chip-name{display:none}
 body.focus-ui #obj-rows .obj-chip{flex:1 0 calc(25% - 6px)}
 body.focus-ui .board-wrap{border:0;padding:0;box-shadow:none}
 body.focus-ui.minimalist .board{border:0;padding:4px;border-radius:5px}
-body.focus-ui .surge-bar{height:5px;flex-shrink:0;border:0;overflow:visible;background:var(--line);box-shadow:none;animation:none;margin:0 0 17px}
+body.focus-ui .surge-bar{height:5px;flex-shrink:0;border:0;overflow:visible;border-radius:4px;background:var(--line);box-shadow:none;margin:0 0 17px}
 body.focus-ui .surge-fill{opacity:1;background:var(--gold);border-radius:4px}
 body.focus-ui .surge-label{top:9px;height:13px;line-height:13px;font-size:8px;letter-spacing:.13em;color:var(--text-dim)}
 body.focus-ui .tray-row{gap:12px;min-height:100px}
@@ -2024,10 +2033,11 @@ body .journey-action .missions-chip[hidden],body.map-expanded .missions-chip{dis
    LINE PREVIEW — while a piece is held over the board, every line it would
    clear turns the piece's colour, glows and pulses.
    ===================================================================== */
-body:not(.minimalist) .cell.will-clear{z-index:3;animation:willclear .42s ease-in-out infinite alternate;box-shadow:0 0 16px 2px var(--will-color),inset 0 0 0 2px rgba(255,255,255,.95)!important}
-body:not(.minimalist) .cell.filled.will-clear:not(.ice):not(.stone):not(.crate):not(.gemblock){background:var(--will-color)!important}
-body .cell.ghost.will-clear::after{opacity:1}
-@keyframes willclear{from{filter:brightness(1.08);scale:1}to{filter:brightness(1.45);scale:1.05}}
+body:not(.minimalist) .cell.will-clear{z-index:3;filter:brightness(1.08)}
+body:not(.minimalist) .cell.will-glow{filter:brightness(1.45);scale:1.05}
+body:not(.minimalist) .cell:is(.will-clear,.will-glow){box-shadow:0 0 16px 2px var(--will-color),inset 0 0 0 2px rgba(255,255,255,.95)!important}
+body:not(.minimalist) .cell.filled:is(.will-clear,.will-glow):not(.ice):not(.stone):not(.crate):not(.gemblock){background:var(--will-color)!important}
+body .cell.ghost:is(.will-clear,.will-glow)::after{opacity:1}
 body.minimalist .cell.will-clear{animation:willclear-ink .42s ease-in-out infinite alternate}
 @keyframes willclear-ink{from{scale:1}to{scale:.86}}
 
@@ -2271,6 +2281,8 @@ body.focus-ui .obj-chip .pip{width:24px;height:24px}body .intro-obj .pip{width:2
 /* Relax has no goal bar, so the board shares the spare space with the pieces */
 body.relax.focus-ui .board-wrap{margin-top:auto}
 .board-wrap{will-change:translate}
+/* A layer each for the parts that change during a clear, so the rest of the page is left alone. */
+body:not(.on-map) :is(header,#objective-panel,#surge-bar,#tray,#hold,#pu-bar){will-change:transform}
 body:not(.minimalist).focus-ui .hold:not(.drop-ok){border:1.5px dashed rgba(255,255,255,.5);background:rgba(8,12,30,.5)}
 body:not(.minimalist) .hold:not(.drop-ok).empty .hold-well::after{border-color:rgba(255,255,255,.45)}
 body:not(.minimalist) .hold .hold-label{color:#fff}
@@ -2344,7 +2356,7 @@ setTimeout(window.dismissBrandSplash, 2500);
   </div>
 
   <div class="surge-bar" id="surge-bar">
-    <div class="surge-fill" id="surge-fill"></div>
+    <div class="surge-track"><div class="surge-fill" id="surge-fill"></div></div>
     <span class="surge-label" id="surge-label">SURGE 0 / 10</span>
   </div>
 
@@ -3342,6 +3354,8 @@ const objRows   = document.getElementById("obj-rows");
 const modeTitle = document.getElementById("mode-title");
 const movesPill = document.getElementById("moves-pill");
 const movesCount= document.getElementById("moves-count");
+const targetLayer = document.createElement("div"), previewLayer = document.createElement("div");   // above the cells, see renderTargets() and showPreviewGlow()
+targetLayer.className = "target-layer"; previewLayer.className = "preview-layer";
 const dragLayer = document.getElementById("drag-layer");
 const toastEl   = document.getElementById("toast");
 const streakEl  = document.getElementById("streak");
@@ -3370,6 +3384,8 @@ function init() {
       boardEl.appendChild(cell);
     }
   }
+  boardEl.appendChild(targetLayer);
+  boardEl.appendChild(previewLayer);
 
   sizeBoard();
   // restore the saved cosmetics before anything renders
@@ -4224,7 +4240,6 @@ function clearLines(rows, cols, originCells, surgedClear) {
     toClear.forEach(key => {
       const [r, c] = key.split(",").map(Number);
       const el = cellAt(r, c);
-      el.style.animationDelay = "";
       if (iceHP[key]) {
         iceHP[key]--;
         if (iceHP[key] <= 0) {
@@ -4403,6 +4418,24 @@ function cellAt(r, c) {
   return boardEl.children[r * GRID_SIZE + c];
 }
 
+/* Glowing tiles sit in one layer above the cells and pulse together. */
+const cellPlace = (r, c) => (r + 1) + "/" + (c + 1);
+let shownTargets = "";
+function renderTargets() {
+  const shown = targets.map(key => key.split(",").map(Number)).filter(([r, c]) => !cellAt(r, c).classList.contains("clearing"));
+  const now = shown.map(([r, c]) => r + "," + c + (grid[r][c] ? "+" : "")).join(" ");
+  if (now === shownTargets) return;
+  shownTargets = now;
+  targetLayer.innerHTML = "";
+  for (const [r, c] of shown) {
+    const mark = document.createElement("div");
+    mark.className = grid[r][c] ? "target on" : "target";
+    mark.dataset.at = r + "," + c;
+    mark.style.gridArea = cellPlace(r, c);
+    targetLayer.appendChild(mark);
+  }
+}
+
 let settleCleanupTimer = null;
 function render() {
   // grid
@@ -4426,14 +4459,9 @@ function render() {
       }
       if (el.className !== look) el.className = look;
       if (el.shownColor !== (color || "")) el.style.background = el.shownColor = color || "";
-      if (el.firstChild || !("firstChild" in el)) el.innerHTML = "";
-      if (targets.includes(r + "," + c)) {
-        const t = document.createElement("div");
-        t.className = "target";
-        el.appendChild(t);
-      }
     }
   }
+  renderTargets();
   // One cleanup timer, even when several updates render in the same turn.
   clearTimeout(settleCleanupTimer);
   settleCleanupTimer = setTimeout(() => {
@@ -4781,10 +4809,7 @@ function updateDragPosition(e) {
   });
   if (drag.trayTarget >= 0) {
     holdEl.classList.remove("drop-ok", "drop-bad");
-    boardEl.querySelectorAll(".ghost,.ghost-bad,.will-clear").forEach(el => {
-      el.classList.remove("ghost", "ghost-bad", "will-clear");
-      el.style.removeProperty("--ghost-color");
-    });
+    clearPreview();
     return;
   }
 
@@ -4794,21 +4819,39 @@ function updateDragPosition(e) {
     holdEl.classList.add(canHold ? "drop-ok" : "drop-bad");
     drag.canHold = canHold;
     // while hovering hold, the board ghost is misleading — clear it
-    boardEl.querySelectorAll(".ghost,.ghost-bad,.will-clear").forEach(el => {
-      el.classList.remove("ghost", "ghost-bad", "will-clear");
-      el.style.removeProperty("--ghost-color");
-    });
+    clearPreview();
   } else {
     paintGhost(piece.shape, originR, originC, piece.color);
   }
 }
 
-function paintGhost(shape, originR, originC, color) {
-  // clear any previous ghost
+function clearPreview() {
   boardEl.querySelectorAll(".ghost,.ghost-bad,.will-clear").forEach(el => {
     el.classList.remove("ghost", "ghost-bad", "will-clear");
     el.style.removeProperty("--ghost-color");
   });
+  targetLayer.querySelectorAll(".target").forEach(el => { el.style.opacity = ""; });
+  previewLayer.innerHTML = "";
+}
+
+/* The lines that would clear pulse as one picture: a brighter copy of their cells fades
+   in and out on top of them. An animation per cell cost phones a layer per cell. */
+function showPreviewGlow() {
+  const lit = document.body.classList.contains("minimalist") ? [] : Array.from(boardEl.querySelectorAll(".cell.will-clear"));
+  for (const el of lit) {
+    const copy = document.createElement("div");
+    copy.className = el.className.replace("will-clear", "will-glow");
+    copy.style.cssText = el.style.cssText;
+    copy.style.gridArea = cellPlace(+el.dataset.r, +el.dataset.c);
+    previewLayer.appendChild(copy);
+    const mark = el.classList.contains("ghost") && targetLayer.querySelector(`[data-at="${el.dataset.r},${el.dataset.c}"]`);
+    if (mark) mark.style.opacity = 0;      // the lit piece covers it
+  }
+}
+
+function paintGhost(shape, originR, originC, color) {
+  // clear any previous ghost
+  clearPreview();
 
   // is the pointer even over the board area?
   const anyInside = shape.cells.some(([dr, dc]) => {
@@ -4826,6 +4869,8 @@ function paintGhost(shape, originR, originC, color) {
     if (ok) {
       el.classList.add("ghost");
       el.style.setProperty("--ghost-color", color);
+      const mark = targetLayer.querySelector(`[data-at="${r},${c}"]`);   // the piece covers it, half see-through
+      if (mark) mark.style.opacity = .66;
     } else {
       el.classList.add("ghost-bad");
     }
@@ -4849,6 +4894,7 @@ function paintGhost(shape, originR, originC, color) {
         if (!grid[r][c] && !placedSet.has(r + "," + c)) { full = false; break; }
       if (full) for (let r = 0; r < GRID_SIZE; r++) cellAt(r, c).classList.add("will-clear");
     }
+    showPreviewGlow();
   }
 }
 
@@ -4860,10 +4906,7 @@ function onDragEnd(e) {
   if (e && e.type === "pointerup") updateDragPosition(e);
   const { piece, pieceEl, floatEl, originR, originC, source, overHold, canHold, trayScale, trayTarget } = drag;
 
-  boardEl.querySelectorAll(".ghost,.ghost-bad,.will-clear").forEach(el => {
-    el.classList.remove("ghost", "ghost-bad", "will-clear");
-    el.style.removeProperty("--ghost-color");
-  });
+  clearPreview();
   // clear any hold-slot hover highlight from onDragMove
   holdEl.classList.remove("drop-ok", "drop-bad");
   Array.from(trayEl.children).forEach(slot => slot.classList.remove("drop-ok"));
@@ -6943,7 +6986,7 @@ function updateSurgeHUD() {
   const fill = document.getElementById("surge-fill");
   const label = document.getElementById("surge-label");
   const ready = surgeCharge >= SURGE_REQ;
-  if (fill) fill.style.width = Math.round(surgeCharge / SURGE_REQ * 100) + "%";
+  if (fill) fill.style.transform = "translateX(" + (Math.round(surgeCharge / SURGE_REQ * 100) - 100) + "%)";
   bar.classList.toggle("ready", ready);
   document.body.classList.toggle("surge-ready", ready);
   if (label) label.textContent = ready
@@ -7065,9 +7108,9 @@ function triggerClearEffects(lineCount, cellKeys, originCells, rows, cols) {
   cells.forEach(cell => {
     const { key, r, c, el } = cell;
     cell.delay = reduced ? 0 : Math.min(7, ...origin.map(([or, oc]) => Math.abs(or - r) + Math.abs(oc - c))) * 20;
-    el.style.animationDelay = cell.delay + "ms";
     el.classList.add(iceHP[key] > 1 ? "ice-hit" : "clearing");
   });
+  renderTargets();
   if (!reduced) {
     spawnClearBurst(cells, rows || [], cols || [], origin, lineCount);
     showClearSplash(lineCount);
@@ -7093,7 +7136,8 @@ function spawnClearBurst(cells, rows, cols, origin, lineCount) {
   // Ice, crates, stones and gems break in their own way. Ice that survives only loses a few chips.
   const kind = key => iceHP[key] ? "ice" : crateCells[key] ? "crate" : gemCells[key] ? "gem" : grid[key[0]][key[2]] === STONE_COLOR ? "stone" : "";
   window.burstTiles?.(fx, cells.map(({ key, r, c, rect, delay }) =>
-    ({ x: rect.left, y: rect.top, size: rect.width, color: ink || gemCells[key] || grid[r][c] || "#f2e6d3", delay, kind: kind(key), chips: iceHP[key] > 1 })), power, { lines, color: beam, ink: !!ink });
+    ({ x: rect.left, y: rect.top, size: rect.width, color: ink || gemCells[key] || grid[r][c] || "#f2e6d3", delay, kind: kind(key), chips: iceHP[key] > 1,
+      art: ({ ice: "cracked", gem: "block " + gemCells[key] })[kind(key)] || kind(key), mark: targets.includes(key) })), power, { lines, color: beam, ink: !!ink });
   // The board takes the hit.
   const wrap = boardEl.parentElement, kick = 2 + power * 1.4;
   if (wrap && wrap.animate) wrap.animate([{ translate: "0 0" }, { translate: "0 " + kick + "px" }, { translate: kick / 2 + "px " + -kick / 2 + "px" }, { translate: "0 0" }], { duration: 200 + power * 25, delay: 60, easing: "ease-out" });
@@ -7164,7 +7208,8 @@ function spawnShards(cellEl, color, count) {
 function tickUp(el, to, ms) {
   if (!el) return;
   const t0 = Date.now();
-  const iv = setInterval(() => {
+  clearInterval(el.ticking);               // a count that is still running would end on its own number
+  const iv = el.ticking = setInterval(() => {
     const k = Math.min(1, (Date.now() - t0) / ms);
     el.textContent = Math.round(to * (1 - Math.pow(1 - k, 2)));   // ease-out
     if (k >= 1) clearInterval(iv);

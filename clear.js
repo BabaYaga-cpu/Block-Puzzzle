@@ -237,7 +237,7 @@ function prepareBurst(layer) {
     burst.g = canvas.getContext && canvas.getContext("2d");
     if (!burst.g) return false;
     canvas.className = "clear-burst";
-    canvas.style.cssText = "position:absolute;left:0;top:0;pointer-events:none";
+    canvas.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;will-change:transform";
     burst.canvas = canvas;
   }
   const c = burst.canvas;
@@ -264,10 +264,30 @@ function burstTiles(layer, tiles, power, more) {
   }
   const first = tiles.reduce((a, b) => b.delay < a.delay ? b : a);
   const hits = tiles.filter(t => t.chips);
-  const whole = tiles.filter(t => !t.chips).map(t => ink || !SWELL[t.kind] ? t : { ...t, color: SWELL[t.kind] });
+  const whole = tiles.filter(t => !t.chips).map(t => ({ ...t, look: blockLook(t, ink), color: !ink && SWELL[t.kind] || t.color }));
   burst.live.push({ tiles: whole, hits, lines, bits, color, ink, power, size, x: first.x + size / 2, y: first.y + size / 2,
     start: performance.now(), last: Math.max(...bits.map(b => b.born + b.life)) });
-  if (!burst.running) { burst.running = true; requestAnimationFrame(drawBursts); }
+  // The board hides these blocks now, so draw them in this very frame.
+  if (!burst.running) { burst.running = true; drawBursts(performance.now()); }
+}
+/* A block as the board shows it, until its turn to break comes. */
+const looks = {};
+function blockLook(t, ink) {
+  const picture = t.art && window.blockPicture?.(t.art, ink);
+  if (picture) return picture;
+  const px = Math.round(t.size * burst.scale), key = t.color + px + ink;
+  if (looks[key]) return looks[key];
+  const c = document.createElement("canvas"), g = c.getContext("2d"), r = ink ? 3 * burst.scale : px * .22;
+  c.width = c.height = px;
+  const shape = (x, y) => g.roundRect ? g.roundRect(x, y, px, px, r) : g.rect(x, y, px, px);
+  g.beginPath(); shape(0, 0); g.clip();
+  g.fillStyle = t.color; g.fillRect(0, 0, px, px);
+  // the shading of .cell.filled: each edge is the block without a shifted copy of itself
+  if (!ink) for (const [x, y, shade] of [[0, -.1, "rgba(0,0,0,.22)"], [-.06, 0, "rgba(0,0,0,.1)"], [.06, 0, "rgba(255,255,255,.16)"], [0, .08, "rgba(255,255,255,.42)"]]) {
+    g.beginPath(); g.rect(-px, -px, px * 3, px * 3); shape(x * px, y * px);
+    g.fillStyle = shade; g.fill("evenodd");
+  }
+  return looks[key] = c;
 }
 /* Collected goals fly to the goal bar. flights: {art, x, y, tx, ty, delay ms}; art is a name for blockPicture(). */
 function flyTiles(layer, flights) {
@@ -292,9 +312,19 @@ function drawBursts(now) {
   g.globalAlpha = 1;
   g.clearRect(0, 0, burst.w, burst.h);
   burst.live = burst.live.filter(b => now - b.start < b.last * 1000);
+  for (const b of burst.live) if (!b.flights) drawWaiting(g, b, now - b.start);
   for (const b of burst.live) (b.flights ? drawFlights : drawBurst)(g, b, Math.max(0, now - b.start) / 1000);
   g.globalAlpha = 1;
   if (burst.live.length) requestAnimationFrame(drawBursts); else burst.running = false;
+}
+/* the blocks whose turn has not come yet, under everything else */
+function drawWaiting(g, b, ms) {
+  for (const c of b.tiles) {
+    if (ms >= c.delay) continue;
+    const mark = c.mark && window.blockPicture?.("glow-on", b.ink);
+    g.drawImage(c.look, c.x, c.y, b.size, b.size);
+    if (mark) g.drawImage(mark, c.x, c.y, b.size, b.size);
+  }
 }
 function drawBurst(g, b, t) {
   const out = k => 1 - Math.pow(1 - k, 3);

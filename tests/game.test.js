@@ -876,6 +876,24 @@ play('a line clear bursts, cleans up after itself, and stays still with reduced 
   assert.strictEqual(await page.evaluate('burst.live.length'), 0);
 });
 
+play('glowing tiles and the pulsing preview lie exactly on their cells, and go away with them', { server: player({ currentLevel: 20 }) }, async d => {
+  const page = await d.open();
+  for (const [ink, focus] of [[false, true], [true, true], [false, false], [true, false]]) {
+    const [off, lit, after] = await page.evaluate(`P.settings.minimalist = ${ink}; P.settings.focusUI = ${focus}; applyMinimalistStyle(); startLevel(3); emptyBoard();
+      targets = ['0,0', '2,3', '5,7']; for (let c = 1; c < 8; c++) grid[5][c] = '#fff'; give({ name: 'dot', cells: [[0, 0]] }, LINE3, LINE3);
+      var gap = (el, r, c) => { const a = el.getBoundingClientRect(), b = cellAt(r, c).getBoundingClientRect(); return Math.abs(a.x + a.width / 2 - b.x - b.width / 2) + Math.abs(a.y + a.height / 2 - b.y - b.height / 2); };
+      paintGhost(tray[0].shape, 5, 0, '#35d5bf');
+      var off = Math.max(...[...targetLayer.children].map(el => gap(el, ...el.dataset.at.split(',').map(Number))), ...[...previewLayer.children].map((el, c) => gap(el, 5, c)));
+      var lit = previewLayer.children.length;
+      placePiece(tray[0], 5, 0); clearPreview();
+      [off, lit, [targetLayer.children.length, previewLayer.children.length]]`);
+    assert.ok(off < 1, `${ink} ${focus} ${off}`);
+    assert.strictEqual(lit, ink ? 0 : 8);
+    assert.deepStrictEqual(after, [2, 0]);
+    await page.evaluate('finishClear()');
+  }
+});
+
 play('every clear and overdrive sound plays, for any number of lines and combo', {}, async d => {
   const page = await d.open();
   const loud = await page.evaluate(async () => {
@@ -1016,7 +1034,7 @@ play('special blocks and their goal icons each have their own picture, in both l
       grid[1][3] = STONE_COLOR; grid[1][4] = grid[1][5] = GEM_BLOCK_COLOR; gemCells['1,4'] = GEM_COLORS[0]; gemCells['1,5'] = GEM_COLORS[1];
       objectives = ['targets', 'gems', 'ice', 'crates', 'lines'].map(kind => ({ kind, target: 5, progress: 0 })); render();
       const look = e => getComputedStyle(e).backgroundImage;
-      [[0, 1, 2, 3, 4, 5].map(c => look(cellAt(1, c))).concat([0, 1].map(c => look(cellAt(0, c).querySelector('.target')))), [...document.querySelectorAll('.obj-chip .pip')].map(look)]`);
+      [[0, 1, 2, 3, 4, 5].map(c => look(cellAt(1, c))).concat([0, 1].map(c => look(targetLayer.children[c]))), [...document.querySelectorAll('.obj-chip .pip')].map(look)]`);
     for (const list of seen) {
       assert.ok(list.every(x => /^url\("(data:image\/svg|blob:)/.test(x)), JSON.stringify(list.map(x => x.slice(0, 40))));
       assert.strictEqual(new Set(list).size, list.length);
