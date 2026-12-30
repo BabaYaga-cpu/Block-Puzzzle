@@ -6945,8 +6945,8 @@ function tone(freq, dur, type, vol, when, glideTo) {
   osc.start(t0); osc.stop(t0 + dur + 0.03);
 }
 const CLEAR_SOUND = "impact";          // outside the zones; one of CLEAR_SOUNDS in clear.js
-const OVERDRIVE_SOUND = "thunder";     // one of OVERDRIVE_SOUNDS
-const WIN_SOUND = "fanfare";           // one of RESULT_SOUNDS
+const OVERDRIVE_SOUND = "power";       // one of OVERDRIVE_SOUNDS
+const WIN_SOUND = "bloom";             // one of RESULT_SOUNDS
 const SFX = {
   place() { tone(170 + Math.random() * 24, 0.055, "triangle", 0.16); },
   clear(lineCount) {

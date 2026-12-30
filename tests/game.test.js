@@ -773,7 +773,7 @@ play('winning a level plays the win sound, then a note for each star', { server:
   await page.waitForSelector('#end-scrim.open');
   await page.waitForTimeout(1600);
   const { heard, stars } = await page.evaluate('({ heard, stars })');
-  assert.deepStrictEqual(heard.slice(heard.indexOf('fanfare')), ['fanfare', 0, 1, 2].slice(0, stars + 1));
+  assert.deepStrictEqual(heard.slice(heard.indexOf('bloom')), ['bloom', 0, 1, 2].slice(0, stars + 1));
   await page.evaluate('heard.length = 0; startLevel(3); levelFail("No moves left")');
   assert.deepStrictEqual(await page.evaluate('heard'), ['fail']);
 });
