@@ -1,0 +1,16 @@
+{
+  "name": "gridshift-android",
+  "private": true,
+  "scripts": {
+    "sync": "node copy-web.js && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "7.2.0",
+    "@capacitor/android": "7.6.11",
+    "@capacitor/app": "7.1.2",
+    "@capacitor/cli": "7.6.11",
+    "@capacitor/core": "7.6.11",
+    "@capacitor/haptics": "7.0.5",
+    "cordova-plugin-purchase": "13.17.2"
+  }
+}
