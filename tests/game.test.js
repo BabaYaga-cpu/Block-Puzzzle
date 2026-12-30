@@ -1,0 +1,370 @@
+// Run with: node --test tests/game.test.js
+// Plays the real game in Chromium (needs Playwright) against a pretend server.
+const test = require('node:test');
+const assert = require('node:assert');
+const { chromium } = require('playwright');
+const { Server, phone } = require('./browser.js');
+
+let browser;
+test.before(async () => { browser = await chromium.launch(); });
+test.after(() => browser.close());
+
+const HELPERS = `
+  var LINE3 = PIECES.find(p => p.name === 'd3h'), DOT = { name: 'dot', cells: [[0, 0]], w: 5 };
+  var give = (...shapes) => { tray = [0, 1, 2].map(i => shapes[i] ? { id: ++pieceId, shape: shapes[i], color: '#35d5bf' } : null); render(); };
+  var emptyBoard = () => { grid = Array.from({ length: 8 }, () => Array(8).fill(null)); iceHP = {}; gemCells = {}; crateCells = {}; targets = []; };
+  var holesOnly = () => { emptyBoard(); for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2) grid[r][c] = '#fff'; };
+  var clearRow = () => { for (let c = 0; c < 7; c++) grid[7][c] = '#fff'; give(DOT, LINE3, LINE3); placePiece(tray[0], 7, 7); };
+  var winLevel = () => { emptyBoard(); objectives.forEach(o => o.progress = o.target); clearRow(); finishClear(); };
+`;
+/* A test gets a phone, and every page error fails it. */
+function play(name, options, body) {
+  test(name, { concurrency: true }, async () => {
+    const device = await phone(browser, options);
+    const reopen = device.open;
+    device.open = async o => { const page = await reopen(o); if (!o || o.helpers !== false) await page.evaluate(HELPERS); return page; };
+    try { await body(device, device.server); assert.deepStrictEqual(device.errors, []); }
+    finally { await device.close(); }
+  });
+}
+const synced = page => page.waitForFunction('NET.online && !NET.booting && !NET.draining && !NET.queue.length');
+const player = (over = {}) => { const s = new Server(); s.bonusClaimed = true; Object.assign(s.save, over); return s; };
+
+// ---------- never stuck ----------------------------------------------------
+play('tapping beside "Welcome back" does not leave an empty board', {}, async d => {
+  let page = await d.open();
+  await page.evaluate('startLevel(3)');
+  page = await d.open();
+  assert.strictEqual(await page.textContent('#end-title'), 'Welcome back!');
+  await page.waitForSelector('#brand-splash', { state: 'detached' });
+  await page.touchscreen.tap(195, 12);
+  assert.ok(await page.evaluate('document.getElementById("end-scrim").classList.contains("open")'));
+});
+
+play('the phone back button closes what is on top', {}, async d => {
+  const page = await d.open();
+  for (const open of ['openRanks()', 'openInvite()', 'openDeletionRequest()', 'openReviewerAccess()',
+    'document.getElementById("name-scrim").classList.add("open")', 'openSettings()']) {
+    await page.evaluate(open);
+    assert.strictEqual(await page.evaluate('handleNativeBack()'), true, open);
+    assert.strictEqual(await page.locator('.scrim.open, dialog[open]').count(), 0, open);
+  }
+  assert.strictEqual(await page.evaluate('handleNativeBack()'), false);
+});
+
+play('relax mode opens up a board on which nothing can fit', {}, async d => {
+  const page = await d.open();
+  await page.evaluate('startRelax(); holesOnly(); give(LINE3); afterTurn()');
+  assert.ok(await page.evaluate('trayHasMove()'));
+});
+
+play('a second chance always has a playable piece, and keeps objectives', {}, async d => {
+  const page = await d.open();
+  const r = await page.evaluate(`startLevel(24); busy = false; holesOnly(); iceHP['0,1'] = 2; crateCells['7,0'] = true;
+    held = { id: ++pieceId, shape: LINE3, color: '#fff' }; give(LINE3); afterTurn();
+    const lost = levelDone; acceptRescue(); [lost, trayHasMove(), !!grid[0][1], !!grid[7][0]]`);
+  assert.deepStrictEqual(r, [true, true, true, true]);
+});
+
+play('a damaged save opens the game, from the backup when there is one', {}, async d => {
+  let page = await d.open();
+  await page.evaluate('P.currentLevel = 7; coins = 321; persist()');
+  await page.waitForTimeout(1700);           // the backup is written a moment later
+  d.server.up = false;
+  await page.evaluate('localStorage.setItem(SAVE_KEY, "{broken")');
+  page = await d.open({ helpers: false });   // it reloads itself once restored
+  await page.waitForFunction('typeof P !== "undefined" && P.currentLevel === 7');
+  await page.evaluate(`localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 5, coins: 'x', owned: 5, session: { mode: 'journey' } }))`);
+  page = await d.open();
+  assert.strictEqual(await page.evaluate('coins >= 0 && P.session === null && ownedSkins.size'), 3);
+});
+
+play('a wiped phone gets back the same player, not a new account', {}, async d => {
+  let page = await d.open();
+  await page.evaluate('P.currentLevel = 4; persist()');
+  const key = await page.evaluate('localStorage.getItem("bp_device_key")');
+  await page.waitForTimeout(1700);
+  await page.evaluate('localStorage.clear()');
+  d.server.up = false;
+  page = await d.open({ helpers: false });   // it reloads itself once restored
+  await page.waitForFunction('typeof P !== "undefined" && P.currentLevel === 4');
+  assert.strictEqual(await page.evaluate('localStorage.getItem("bp_device_key")'), key);
+});
+
+// ---------- playing --------------------------------------------------------
+play('swapping with Hold does not bring down boss stones', {}, async d => {
+  const page = await d.open();
+  const stones = 'grid.flat().filter(Boolean).length';
+  const r = await page.evaluate(`startLevel(20, 'hard'); busy = false;
+    const before = ${stones}; for (let i = 0; i < 6; i++) afterTurn(false); const held6 = ${stones};
+    for (let i = 0; i < 3; i++) afterTurn(); [held6 - before, ${stones} - before]`);
+  assert.deepStrictEqual(r, [0, 1]);
+});
+
+play('a piece can be dragged and dropped while a line is still clearing', { touch: false }, async d => {
+  const page = await d.open();
+  await page.waitForSelector('#brand-splash', { state: 'detached' });
+  await page.evaluate('startRelax(); emptyBoard(); clearRow()');
+  const at = await page.evaluate(`(() => { const a = trayEl.children[1].getBoundingClientRect(), b = cellAt(7, 1).getBoundingClientRect();
+    return [a.x + a.width / 2, a.y + a.height / 2, b.x + b.width / 2, b.y + b.height / 2]; })()`);
+  await page.mouse.move(at[0], at[1]); await page.mouse.down();
+  await page.mouse.move(at[2], at[3], { steps: 3 }); await page.mouse.up();
+  // Row 7 was full. It must be gone, with only the new three-block piece in it.
+  assert.deepStrictEqual(await page.evaluate('grid[7].map(Boolean)'), [true, true, true, false, false, false, false, false]);
+  assert.strictEqual(await page.evaluate('grid.flat().filter(Boolean).length'), 3);
+  assert.strictEqual(await page.evaluate('busy'), false);
+});
+
+play('a real finger can drag a piece onto the board', {}, async d => {
+  const page = await d.open();
+  await page.waitForSelector('#brand-splash', { state: 'detached' });
+  await page.evaluate('startRelax(); emptyBoard(); give(LINE3, LINE3, LINE3)');
+  const touch = await d.context.newCDPSession(page);
+  const at = await page.evaluate('(() => { const a = trayEl.children[1].getBoundingClientRect(); return [a.x + a.width / 2, a.y + a.height / 2]; })()');
+  const send = (type, x, y) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await send('touchStart', ...at);
+  for (let i = 1; i <= 8; i++) await send('touchMove', at[0], at[1] - i * 15);
+  await send('touchEnd');
+  assert.strictEqual(await page.evaluate('grid.flat().filter(Boolean).length'), 3);
+  assert.strictEqual(await page.evaluate('drag'), null);
+});
+
+play('each mode keeps its own paused game', {}, async d => {
+  let page = await d.open();
+  await page.evaluate(`startGauntlet(); levelScore = 777; saveSnapshot(); openMap();
+    startLevel(3); busy = false; movesLeft = 11; saveSnapshot(); openMap();
+    startRelax(); openMap(); startDailyChallenge(); openMap()`);
+  page = await d.open();
+  await page.evaluate('document.getElementById("end-scrim").classList.remove("open"); openMap()');
+  assert.strictEqual(await page.textContent('#journey-play'), 'Resume');
+  await page.evaluate('startGauntlet()');
+  assert.deepStrictEqual(await page.evaluate('[mode, levelScore]'), ['gauntlet', 777]);
+  await page.evaluate('openMap(); showLevelIntro(3); document.getElementById("intro-play").click()');
+  assert.deepStrictEqual(await page.evaluate('[mode, level.id, movesLeft]'), ['journey', 3, 11]);
+});
+
+play('leaving during a clear does not change the next game', {}, async d => {
+  const page = await d.open();
+  await page.evaluate('startRelax(); emptyBoard(); clearRow(); openMap(); startLevel(24)');
+  const before = await page.evaluate('JSON.stringify(grid)');
+  await page.waitForTimeout(1500);
+  assert.strictEqual(await page.evaluate('JSON.stringify(grid)'), before);
+});
+
+play('the daily board follows the UTC day, like its leaderboard', {}, async d => {
+  const page = await d.open();
+  const r = await page.evaluate(`startDailyChallenge(); const today = level.seed; level.seed = today - 1; winLevel();
+    [today === Number(new Date().toISOString().slice(0, 10).replaceAll('-', '')), NET.queue.some(q => q.path === 'daily-run')]`);
+  assert.deepStrictEqual(r, [true, false]);
+});
+
+// ---------- coins and progress ----------------------------------------------
+play('coins earned in Relax survive a sync and closing the app', { server: player({ coins: 100, currentLevel: 2 }) }, async (d, server) => {
+  let page = await d.open();
+  await page.evaluate('startRelax(); awardCoins(60); netResync()');
+  await synced(page);
+  assert.strictEqual(await page.evaluate('coins'), 160);
+  page = await d.open();
+  assert.strictEqual(await page.evaluate('coins'), 160);
+  await page.evaluate('startRelax(); awardCoins(60)');
+  await synced(page);
+  assert.strictEqual(server.save.coins, 220);
+});
+
+play('coins earned in a lost level are kept', { server: player({ coins: 100, currentLevel: 9 }) }, async (d, server) => {
+  const page = await d.open();
+  await page.evaluate('startLevel(9); awardCoins(75); movesLeft = 0; afterTurn()');
+  await synced(page);
+  assert.strictEqual(server.save.coins, 175);
+});
+
+play('a win is paid once, and the balance matches the server', { server: player({ coins: 100, currentLevel: 3 }) }, async (d, server) => {
+  const page = await d.open();
+  await page.evaluate('startLevel(3); busy = false; winLevel()');
+  await synced(page);
+  assert.strictEqual(server.save.currentLevel, 4);
+  assert.strictEqual(await page.evaluate('coins'), server.save.coins);
+  await page.waitForSelector('#end-scrim.open');
+});
+
+play('events reach the server in order, even with a slow connection', { server: player({ currentLevel: 3 }) }, async (d, server) => {
+  server.delay = 60;
+  const page = await d.open();
+  await page.evaluate('for (const n of [3, 4, 5]) { startLevel(n); busy = false; winLevel(); }');
+  await synced(page);
+  assert.strictEqual(server.save.currentLevel, 6);
+  assert.deepStrictEqual(await page.evaluate('[P.currentLevel, coins]'), [6, server.save.coins]);
+});
+
+play('a level won while the save is loading is not rolled back', { server: player({ currentLevel: 3 }) }, async (d, server) => {
+  server.delay = 400;
+  const page = await d.open({ ready: false });
+  await page.waitForFunction('NET.online');
+  await page.evaluate('P.currentLevel = 3; startLevel(3); busy = false; winLevel()');
+  await synced(page);
+  assert.deepStrictEqual([await page.evaluate('P.currentLevel'), server.save.currentLevel], [4, 4]);
+});
+
+play('playing offline syncs later without losing or repeating anything', { server: player({ coins: 100, currentLevel: 3 }) }, async (d, server) => {
+  let page = await d.open();
+  server.up = false;
+  await page.evaluate('NET.online = false; startLevel(3); busy = false; winLevel(); startGauntlet(); levelScore = 900; gauntletOver()');
+  const shown = await page.evaluate('coins');
+  server.up = true;
+  page = await d.open();
+  await synced(page);
+  assert.deepStrictEqual([server.save.coins, server.save.currentLevel, server.save.gauntletBest], [shown, 4, 900]);
+  assert.strictEqual(await page.evaluate('coins'), shown);
+});
+
+play('one refused event does not keep the game offline', { server: player({ coins: 40, currentLevel: 2 }) }, async (d, server) => {
+  server.reject['/economy/ad-reward'] = 403;
+  const page = await d.open();
+  await page.evaluate('netEconomy("ad-reward", { placement: "double", level: 1, idemKey: "a" }); awardCoins(30, true)');
+  await synced(page);
+  await page.waitForFunction('coins === 40');   // the refused coins are taken back
+});
+
+play('requests that expire together refresh the sign-in once', { server: player() }, async (d, server) => {
+  const page = await d.open();
+  server.access = 'expired'; server.log = [];
+  const status = await page.evaluate('Promise.all([1, 2, 3, 4].map(() => netFetch("/save").then(r => r.status)))');
+  assert.deepStrictEqual(status, [200, 200, 200, 200]);
+  assert.deepStrictEqual([server.count('/auth/refresh'), server.count('/auth/guest')], [1, 0]);
+});
+
+play('the daily bonus is paid once, also when the first launch is offline', { server: new Server() }, async (d, server) => {
+  server.up = false;
+  let page = await d.open();
+  await page.waitForFunction('coins === 50');
+  server.up = true;
+  page = await d.open();
+  await synced(page);
+  assert.deepStrictEqual([await page.evaluate('coins'), server.save.coins], [50, 50]);
+});
+
+play('an app left open past midnight still gets the bonus', { server: new Server() }, async (d, server) => {
+  const page = await d.open();
+  await page.waitForFunction('coins === 50');
+  server.bonusClaimed = false; server.keys.delete('daily');
+  await page.evaluate('P.daily.serverDay--; netResume()');
+  await page.waitForFunction('coins === 100');
+});
+
+// ---------- shop, chests, boosts, purchases --------------------------------------
+play('a bought skin is still worn after a restart', { server: player({ coins: 500, currentLevel: 2 }) }, async (d, server) => {
+  let page = await d.open();
+  await page.evaluate('buySkin("blocks_candy")');
+  await synced(page);
+  page = await d.open();
+  assert.deepStrictEqual(await page.evaluate('[equipped.blocks, coins]'), ['blocks_candy', 50]);
+  assert.strictEqual(server.save.equipped.blocks, 'blocks_candy');
+});
+
+play('coins just earned can be spent', { server: player({ coins: 400, currentLevel: 2 }) }, async (d, server) => {
+  const page = await d.open();
+  await page.evaluate('startRelax(); awardCoins(60); buySkin("blocks_candy")');
+  await synced(page);
+  assert.ok(server.save.owned.includes('blocks_candy'));
+  assert.deepStrictEqual([await page.evaluate('coins'), server.save.coins], [10, 10]);
+});
+
+play('a free skin stays unlocked after a restart', { server: player({ currentLevel: 2 }) }, async d => {
+  let page = await d.open();
+  await page.evaluate('buySkin("blocks_ukraine")');
+  await synced(page);
+  page = await d.open();
+  assert.deepStrictEqual(await page.evaluate('[ownedSkins.has("blocks_ukraine"), equipped.blocks]'), [true, 'blocks_ukraine']);
+});
+
+const stars = Object.fromEntries([1, 2, 3, 4, 5].map(n => [n, { stars: 3, highScore: 1 }]));
+play('a chest pays once and shows the power-up the server gave', { server: player({ coins: 10, currentLevel: 6, levelResults: stars }) }, async (d, server) => {
+  const page = await d.open();
+  await page.evaluate('openMap(); document.querySelector(".map-chest.ready").click()');
+  await page.waitForSelector('#end-scrim.open');
+  assert.match(await page.textContent('#end-body'), /Bomb/);
+  await page.evaluate('netReportEarnings()');
+  await synced(page);
+  assert.deepStrictEqual([server.save.coins, await page.evaluate('coins')], [160, 160]);
+});
+
+play('a used boost does not come back', { server: player({ currentLevel: 2, items: { hammer: 2, bomb: 0, shuffle: 0, rotate: 0 } }) }, async d => {
+  let page = await d.open();
+  await page.evaluate('startRelax(); grid[0][0] = "#fff"; applyHammer(0, 0)');
+  await synced(page);
+  page = await d.open();
+  assert.strictEqual(await page.evaluate('P.items.hammer'), 1);
+});
+
+const fakeStore = () => {
+  const tx = { state: 'approved', purchaseId: 'token-1', products: [{ id: 'coins_small' }], platform: 'gp' };
+  let approved;
+  window.finished = 0;
+  window.CdvPurchase = {
+    Platform: { GOOGLE_PLAY: 'gp' }, ProductType: {}, ErrorCode: {}, TransactionState: { APPROVED: 'approved' },
+    store: {
+      register() {}, error() {}, get() {},
+      localReceipts: [{ platform: 'gp', transactions: [tx] }],
+      when: () => ({ approved: f => { approved = f; }, pending() {}, productUpdated() {}, receiptUpdated() {}, finished() {} }),
+      getAdapter: () => ({ finish: async t => { window.finished++; t.state = 'finished'; } }),
+      initialize: async () => { approved(tx); return []; },
+    },
+  };
+};
+play('a purchase the store reports before the server answers is delivered', { server: player({ currentLevel: 2 }), init: fakeStore }, async (d, server) => {
+  server.delay = 500;
+  const page = await d.open();
+  await page.waitForFunction('window.finished === 1');
+  await page.waitForFunction('coins === 500');
+  assert.strictEqual(server.save.coins, 500);
+});
+
+// ---------- long play ----------------------------------------------------------
+for (const [name, start, over] of [
+  ['easy levels', 'startLevel(n, "easy")'], ['hard levels', 'startLevel(n, "hard")'],
+  ['relax', 'startRelax()'], ['gauntlet', 'startGauntlet()'],
+]) play('long play: ' + name, { server: player({ currentLevel: 200 }) }, async d => {
+  const page = await d.open();
+  const result = await page.evaluate(`(async () => {
+    const shut = () => document.getElementById('end-scrim').classList.remove('open');
+    const problems = new Set(); let ends = 0, wins = 0, moves = 0;
+    const until = performance.now() + 9000;
+    for (let n = 1; performance.now() < until; n++) {
+      if ('${name}' !== 'relax' || n === 1) { P.session = null; P.parked = {}; ${start}; }
+      busy = false;
+      for (let i = 0; i < 400 && !levelDone && performance.now() < until; i++) {
+        let best = null;
+        for (const piece of [...tray, held].filter(Boolean)) for (let turn = 0, shape = piece.shape; turn < 4; turn++, shape = rotateShape(shape, 'cw'))
+          for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (canPlace(shape, r, c)) {
+            shape.cells.forEach(([y, x]) => grid[r + y][c + x] = '#fff');
+            let score = Math.random();
+            for (let k = 0; k < 8; k++) { if (grid[k].every(Boolean)) score += 20; if (grid.every(row => row[k])) score += 20;
+              for (let m = 0; m < 8; m++) if (isHole(k, m)) score -= 3; }
+            shape.cells.forEach(([y, x]) => grid[r + y][c + x] = null);
+            for (const [y, x] of shape.cells) for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const g = grid[r + y + a]; if (!g || g[c + x + b] !== null) score += .5; }
+            if (!best || score > best.score) best = { score, piece, shape, r, c };
+          }
+        if (best) {
+          best.piece.shape = best.shape;
+          if (best.piece === held) held = null;
+          placePiece(best.piece, best.r, best.c); finishClear(); moves++;
+        } else if (!held && tray.filter(Boolean).length) {
+          const k = tray.findIndex(Boolean); held = tray[k]; tray[k] = null; render(); afterTurn(false);
+        } else { problems.add('stuck with nothing to play'); break; }
+        if (mode !== 'gauntlet' && !levelDone && !busy && !trayHasMove() && !hasPlayableRecovery()) problems.add('no move and no end');
+        if (busy && !levelDone && mode !== 'gauntlet') problems.add('input stayed blocked');
+        if (!levelDone && (tray.length !== 3 || tray.every(p => !p))) problems.add('empty tray');
+        if (!Number.isInteger(coins) || coins < 0) problems.add('bad coins ' + coins);
+        if (mode === 'gauntlet' && busy) break;
+        if (i % 40 === 0) await new Promise(r => setTimeout(r));
+      }
+      ends++;
+      if (levelDone && objectives.every(o => o.progress >= o.target)) wins++;
+      await new Promise(r => setTimeout(r)); shut();
+    }
+    return { problems: [...problems], ends, wins, moves };
+  })()`);
+  console.log(name, JSON.stringify(result));
+  assert.deepStrictEqual(result.problems, []);
+  assert.ok(result.moves > 100);
+});

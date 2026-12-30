@@ -44,6 +44,12 @@
       deliveries.set(token, job); return job;
     }
     store.when().approved(deliver);
+    // The store reports unfinished purchases once, often before the game has reached
+    // its server. The game calls this when it is connected, so a paid item still arrives.
+    window.bpIapRetry = function () {
+      store.localReceipts.filter(r => r.platform === GP).flatMap(r => r.transactions)
+        .filter(tx => tx.state === CP.TransactionState.APPROVED).forEach(deliver);
+    };
     store.when().pending(function(tx) { (tx.products || []).forEach(p => settle(p.id,{ok:false,reason:"pending"})); });
     store.when().productUpdated(refresh);
     store.when().receiptUpdated(refresh);
