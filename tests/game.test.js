@@ -30,6 +30,12 @@ function play(name, options, body) {
 const synced = page => page.waitForFunction('NET.online && !NET.booting && !NET.draining && !NET.queue.length');
 const player = (over = {}) => { const s = new Server(); s.bonusClaimed = true; Object.assign(s.save, over); return s; };
 
+// ---------- starting --------------------------------------------------------
+test('opening the game waits for nothing on the internet', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(process.env.GAME_DIR || `${__dirname}/..`, 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /<(link|script)[^>]+(href|src)="https?:/);
+});
+
 // ---------- never stuck ----------------------------------------------------
 play('tapping beside "Welcome back" does not leave an empty board', {}, async d => {
   let page = await d.open();
