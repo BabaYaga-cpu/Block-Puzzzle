@@ -553,6 +553,20 @@ play('messages during play stay clear of the title and combo', {}, async d => {
   }
 });
 
+play('closing the app while the last piece clears a line never loses the pieces', {}, async d => {
+  let page = await d.open();
+  await page.evaluate(`startClassic();
+    grid = grid.map((row, r) => row.map((_, c) => r === 7 && c > 0 ? COLORS[0] : null));
+    tray = [{ id: 901, shape: { cells: [[0,0]], w: 1, h: 1, name: 'dot' }, color: COLORS[1] }, null, null]; render(); saveSnapshot();
+    const p = tray[0]; tray[0] = null; placePiece(p, 7, 0); persist();`);
+  page = await d.open();
+  await page.evaluate('startClassic()');
+  assert.ok(await page.evaluate('tray.some(Boolean)'));
+  // a save already broken by an older version
+  await page.evaluate('P.session.tray = [null, null, null]; restoreSnapshot(P.session)');
+  assert.strictEqual(await page.evaluate('tray.filter(Boolean).length'), 3);
+});
+
 // ---------- long play ----------------------------------------------------------
 for (const [name, start, over] of [
   ['easy levels', 'startLevel(n, "easy")'], ['hard levels', 'startLevel(n, "hard")'],

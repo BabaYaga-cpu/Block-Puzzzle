@@ -4821,7 +4821,7 @@ function applyBlockSkin() {
   });
   if (held) held.color = COLORS[(Math.random() * COLORS.length) | 0];
   render();
-  if (P.session) saveSnapshot();
+  if (P.session && !busy) saveSnapshot();
 }
 
 function buySkin(id) {
@@ -6985,22 +6985,24 @@ function confettiBurst(container) {
    snapshot (from a previous date) is discarded silently — yesterday's
    daily board must not leak into today.
    ===================================================================== */
+const copyOf = o => JSON.parse(JSON.stringify(o));
 function saveSnapshot() {
   if (levelDone) return;
   if (!["journey", "relax", "gauntlet", "classic"].includes(mode)) return;
-  setSession({
+  setSession(copyOf({   // a copy: a later save in the middle of a turn must not change it
     mode, level, savedAt: new Date().toDateString(),
     grid, iceHP, gemCells, crateCells, targets, objectives,
     movesLeft, levelScore, streak, combo, comboChances, tray, held, objCleared,
     openingTraysLeft, onboardingLeft, gPlacements, gNextStoneAt, bossTick, rescueOffered, continuesUsed,
     surgeCharge, pieceId,
-  });
+  }));
   persist();
 }
 
 function restoreSnapshot(snap) {
   finishClear();
   setSession(snap);
+  snap = copyOf(snap);
   mode = snap.mode;
   level = snap.level || null;
   grid = snap.grid;
@@ -7036,6 +7038,7 @@ function restoreSnapshot(snap) {
   document.getElementById("map-screen").classList.remove("open");
   requestAnimationFrame(sizeBoard);   // chrome above/below the board changed
   document.body.classList.remove("on-map");
+  if (!tray.some(Boolean)) afterTurn(false);   // older versions could save an empty tray
 }
 
 /* boot-time prompt; returns true if it took over the screen */
