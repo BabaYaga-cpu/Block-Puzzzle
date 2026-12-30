@@ -884,12 +884,31 @@ play('music: another app keeps playing until the player picks a track', { init: 
 
 play('overdrive plays its own sound with the clear', {}, async d => {
   const page = await d.open();
-  const played = await page.evaluate(`(() => {
+  const played = await page.evaluate(`(async () => {
     const real = playClearSound, seen = []; playClearSound = (ctx, out, id) => { seen.push(id); real(ctx, out, id, 1, 1); };
     startLevel(3); emptyBoard(); surgeCharge = SURGE_REQ; give(DOT, LINE3, LINE3); placePiece(tray[0], 4, 4);
+    await new Promise(done => setTimeout(done, 200));   // they start right after the first frame
     return seen;
   })()`);
   assert.deepStrictEqual(played, await page.evaluate('[OVERDRIVE_SOUND, ZONES[0].sound]'));
+});
+
+play('a dragged overdrive clears from the right cells without measuring the page', {}, async d => {
+  const page = await d.open();
+  await page.evaluate(`startLevel(3); emptyBoard(); grid[4][0] = grid[1][3] = COLORS[1]; surgeCharge = SURGE_REQ; give(DOT, LINE3, LINE3); render()`);
+  await page.waitForTimeout(900);
+  const real = await page.evaluate(`(() => { const box = (r, c) => { const b = cellAt(r, c).getBoundingClientRect(); return [b.left, b.top, b.width]; };
+    window.reads = 0; window.count = false;
+    const own = Element.prototype.getBoundingClientRect; Element.prototype.getBoundingClientRect = function () { if (count) reads++; return own.call(this); };
+    const drop = placePiece; placePiece = (...a) => { count = true; drop(...a); count = false; window.drawn = burst.live.flatMap(b => b.tiles || []).map(t => [t.x, t.y, t.size]); window.at = parseFloat(toastEl.style.getPropertyValue("--play-top")); };
+    return { cells: [box(4, 0), box(1, 3), box(4, 7)], middle: (boardEl.getBoundingClientRect().bottom + trayEl.getBoundingClientRect().top) / 2 }; })()`);
+  await page.evaluate(`startDrag({ pointerType: 'touch', clientX: 200, clientY: 700, pointerId: 1, preventDefault() {} }, tray[0], trayEl.children[0].firstChild);
+    drag.originR = 4; drag.originC = 3; onDragEnd()`);
+  const seen = await page.evaluate('({ reads, drawn, at })');
+  assert.strictEqual(seen.reads, 0);
+  assert.strictEqual(seen.drawn.length, 15);
+  for (const [x, y, size] of real.cells) assert.ok(seen.drawn.some(t => Math.abs(t[0] - x) < 1 && Math.abs(t[1] - y) < 1 && Math.abs(t[2] - size) < 1), JSON.stringify([x, y, size, seen.drawn]));
+  assert.ok(Math.abs(seen.at - real.middle) < 1);
 });
 
 play('each zone has its own clear sound and look, and bought looks win', {}, async d => {

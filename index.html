@@ -3527,6 +3527,18 @@ function sizeBoard() {
   window.bakeBlockArt?.(cell);
   const fx = document.getElementById("fx-layer");
   if (fx && window.prepareBurst) prepareBurst(fx);   // so the first clear does not wait for its canvas
+  readyClears();
+}
+/* Draws what clears are made of in a quiet moment, before they are needed. */
+let readyTimer = null;
+function readyClears() {
+  clearTimeout(readyTimer);
+  readyTimer = setTimeout(() => {
+    const cell = cellAt(0, 0), ink = inkLook();
+    if (!cell || !window.readyBurst) return;
+    const tile = ink && getComputedStyle(document.body).getPropertyValue("--mono-tile").trim();
+    readyBurst(ink ? [tile] : [...COLORS, ...GEM_COLORS, STONE_COLOR], cell.offsetWidth, ink);
+  }, 700);
 }
 window.addEventListener("resize", () => { sizeBoard(); });
 if (window.visualViewport)
@@ -3928,7 +3940,6 @@ function placePiece(piece, originR, originC) {
     updateSurgeHUD();
     screenFlash();
     toast("\u26a1 OVERDRIVE!");
-    SFX.surge();
   }
 
   // --- PLACEMENT COINS -------------------------------------------------
@@ -4083,7 +4094,9 @@ function clearLines(rows, cols, originCells, surgedClear) {
   let objHits = 0;
   toClear.forEach(key => { if (targets.includes(key)) objHits++; });
 
-  flyCollectedObjectives(toClear, rows, cols, false);
+  // Their goals have to be measured, which costs nothing once the frame has been drawn.
+  const fly = () => flyCollectedObjectives(toClear, rows, cols, false);
+  if (landed) afterFrame(fly); else fly();
 
   // ALL clear visuals route through one entry point — see CLEAR EFFECTS
   triggerClearEffects(rows.length + cols.length, toClear, originCells, rows, cols, surgedClear);
@@ -4295,10 +4308,12 @@ function awardCoins(n, reported) {
   persist();
 }
 let toastTimer = null;
+let landed = null;   // while a dragged piece lands: where the board and its cells are, measured when it was picked up
 function toast(msg) {
-  toastEl.textContent = msg;
   // During play it sits between the board and the pieces, clear of the score and combo.
-  const middle = (boardEl.getBoundingClientRect().bottom + trayEl.getBoundingClientRect().top) / 2;
+  // (Measured first: after a change it would cost a layout, and a drop already knows.)
+  const middle = landed ? landed.middle : (boardEl.getBoundingClientRect().bottom + trayEl.getBoundingClientRect().top) / 2;
+  toastEl.textContent = msg;
   toastEl.style.setProperty("--play-top", middle + "px");
   toastEl.classList.add("show");
   clearTimeout(toastTimer);
@@ -4558,7 +4573,13 @@ function startDrag(e, piece, pieceEl) {
   const holdX = isTouch ? ((maxC + 1) * stride - gap) / 2 : grabDC * stride + cs / 2;
   const holdY = isTouch ? ((maxR + 1) * stride - gap) / 2 : grabDR * stride + cs / 2;
 
-  drag = { piece, pieceEl, holdX, holdY, floatEl, cs, gap, liftPx, isTouch,
+  // offsets, because a block that is still settling is drawn a little smaller
+  const first = cellAt(0, 0), next = cellAt(1, 1);
+  const place = { left: boardRect.left + boardEl.clientLeft + first.offsetLeft, top: boardRect.top + boardEl.clientTop + first.offsetTop,
+                  size: first.offsetWidth, across: next.offsetLeft - first.offsetLeft, down: next.offsetTop - first.offsetTop,
+                  middle: (boardRect.bottom + trayEl.getBoundingClientRect().top) / 2 };
+
+  drag = { place, piece, pieceEl, holdX, holdY, floatEl, cs, gap, liftPx, isTouch,
            maxR, maxC, source, boardRect, holdRect, trayRects, trayScale,
            startX: e.clientX, startY: e.clientY,   // amplification anchor
            lastR: null, lastC: null, lastOverHold: false };
@@ -4807,7 +4828,7 @@ function onDragEnd(e) {
   if (e && e.type === "pointerup") finishClear();
   // Flush the actual release point before committing; never use a queued frame.
   if (e && e.type === "pointerup") updateDragPosition(e);
-  const { piece, pieceEl, floatEl, originR, originC, source, overHold, canHold, trayScale, trayTarget } = drag;
+  const { piece, pieceEl, floatEl, originR, originC, source, overHold, canHold, trayScale, trayTarget, place } = drag;
 
   clearPreview();
   // clear any hold-slot hover highlight from onDragMove
@@ -4893,7 +4914,8 @@ function onDragEnd(e) {
     // if the piece came from hold, free the slot BEFORE placing — placePiece
     // looks in the tray to clear, and wouldn't know about hold otherwise
     if (source === "hold") held = null;
-    placePiece(piece, originR, originC);
+    landed = place;
+    try { placePiece(piece, originR, originC); } finally { landed = null; }
     return;
   }
 
@@ -6845,6 +6867,7 @@ function updateSurgeHUD() {
   const label = document.getElementById("surge-label");
   const ready = surgeCharge >= SURGE_REQ;
   if (fill) fill.style.transform = "translateX(" + (surgeCharge ? Math.round(surgeCharge / SURGE_REQ * 100) - 100 : -102) + "%)";   // empty: well out of sight
+  if (ready && !bar.classList.contains("ready")) readyClears();
   bar.classList.toggle("ready", ready);
   document.body.classList.toggle("surge-ready", ready);
   if (label) label.textContent = ready
@@ -6948,12 +6971,19 @@ function haptic(name) {
   } catch (_) {}
 }
 
+/* Runs each of these in a turn of its own, once the coming frame has been drawn. */
+function afterFrame(...jobs) {
+  const next = () => { const job = jobs.shift(); if (job) { job(); setTimeout(next, 0); } };
+  requestAnimationFrame(() => setTimeout(next, 0));
+}
+
 function clearMotionReduced() {
   return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
 
 function triggerClearEffects(lineCount, cellKeys, originCells, rows, cols, surged) {
-  SFX.clear(lineCount);
+  // A surge has the most to do in one frame, so its sounds are built right after it.
+  if (surged) afterFrame(() => SFX.surge(), () => SFX.clear(lineCount)); else SFX.clear(lineCount);
   haptic(surged ? "surge" : "line" + Math.min(3, lineCount));
   const reduced = clearMotionReduced();
   const rowSet = new Set(rows || []), colSet = new Set(cols || []);
@@ -6964,7 +6994,10 @@ function triggerClearEffects(lineCount, cellKeys, originCells, rows, cols, surge
   });
   // Cancel the placement scale before measuring scan endpoints.
   cells.forEach(({ el }) => el.classList.remove("settle"));
-  if (!reduced) cells.forEach(cell => { cell.rect = cell.el.getBoundingClientRect(); });
+  if (!reduced) cells.forEach(cell => {
+    const { size, across, down } = landed || {}, left = landed && landed.left + cell.c * across, top = landed && landed.top + cell.r * down;
+    cell.rect = landed ? { left, top, width: size, right: left + size, bottom: top + size } : cell.el.getBoundingClientRect();
+  });
   // The break starts at the piece that landed and runs outwards.
   const origin = originCells && originCells.length ? originCells : [[3.5, 3.5]];
   cells.forEach(cell => {

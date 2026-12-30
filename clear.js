@@ -255,16 +255,18 @@ const SWELL = { ice: "#a9def9", crate: "#cf8f4b", stone: "#8b91b0" };
 function burstTiles(layer, tiles, power, more) {
   if (!tiles.length || !prepareBurst(layer)) return;
   const { lines = [], color = "#fff", ink = false } = more || {}, size = tiles[0].size;
-  const each = Math.max(3, Math.min(6, Math.floor(110 / tiles.length))), bits = [];
-  for (const t of tiles) for (let i = 0, n = t.chips ? 3 : each; i < n; i++) {
+  // When half the board goes at once, fewer pieces but bigger ones: as full, and much less to draw.
+  const huge = tiles.length > 24, each = huge ? 2 : Math.max(3, Math.min(6, Math.floor(110 / tiles.length))), bits = [];
+  for (const t of tiles) for (let i = 0, n = t.chips && !huge ? 3 : each; i < n; i++) {
     const angle = Math.random() * Math.PI * 2, speed = (60 + Math.random() * 150) * (1 + power * .12);
     bits.push({ x: t.x + size * (.25 + Math.random() * .5), y: t.y + size * (.25 + Math.random() * .5),
       vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 90, spin: (Math.random() - .5) * 14, turn: Math.random() * 3,
-      s: size * (.13 + Math.random() * .17), born: t.delay / 1000 + .07, life: .42 + Math.random() * .3, color: ink ? t.color : DEBRIS[t.kind]?.[i % 3] || (i === 0 ? "#fff" : t.color), kind: t.kind });
+      s: size * (.13 + Math.random() * .17) * (huge ? 1.25 : 1), born: t.delay / 1000 + .07, life: .42 + Math.random() * .3, color: ink ? t.color : DEBRIS[t.kind]?.[i % 3] || (i === 0 ? "#fff" : t.color), kind: t.kind });
   }
   const first = tiles.reduce((a, b) => b.delay < a.delay ? b : a);
   const hits = tiles.filter(t => t.chips);
   const whole = tiles.filter(t => !t.chips).map(t => ({ ...t, look: blockLook(t, ink), color: !ink && SWELL[t.kind] || t.color }));
+  whole.sort((a, b) => (a.art + a.color).localeCompare(b.art + b.color));   // the same picture in a row draws faster
   burst.live.push({ tiles: whole, hits, lines, bits, color, ink, power, size, x: first.x + size / 2, y: first.y + size / 2,
     start: performance.now(), last: Math.max(...bits.map(b => b.born + b.life)) });
   // The board hides these blocks now, so draw them in this very frame.
@@ -288,6 +290,32 @@ function blockLook(t, ink, scale = burst.scale) {
     g.fillStyle = shade; g.fill("evenodd");
   }
   return looks[key] = c;
+}
+/* A beam of light, drawn once per colour: a bright bar with a soft edge, 1.7 times as thick as a line. */
+const beams = {};
+function beamLook(color, ink) {
+  if (beams[color + ink]) return beams[color + ink];
+  const c = document.createElement("canvas"), g = c.getContext("2d"), w = c.width = 256, h = c.height = 80;
+  const light = g.createLinearGradient(0, 0, w, 0);
+  light.addColorStop(0, "rgba(255,255,255,0)"); light.addColorStop(.22, color); light.addColorStop(.5, ink ? color : "#fff"); light.addColorStop(.78, color); light.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = light;
+  for (const [wide, alpha] of [[1.7, .16], [1.35, .22], [1, .9]]) { const tall = (h - 4) * wide / 1.7; g.globalAlpha = alpha; g.fillRect(0, (h - tall) / 2, w, tall); }
+  return beams[color + ink] = c;
+}
+/* A colour on its way to white, in tenths: one fill, instead of the colour with white over it. */
+const shades = {};
+function shade(color, tenths) {
+  if (!shades[color]) {
+    const g = document.createElement("canvas").getContext("2d");
+    g.fillStyle = color;                                       // the canvas turns any name into #rrggbb
+    const rgb = /^#[0-9a-f]{6}$/i.test(g.fillStyle) ? [1, 3, 5].map(i => parseInt(g.fillStyle.slice(i, i + 2), 16)) : [255, 255, 255];
+    shades[color] = Array.from({ length: 11 }, (_, n) => `rgb(${rgb.map(v => Math.round(v + (255 - v) * n / 10))})`);
+  }
+  return shades[color][tenths];
+}
+/* Makes the pictures before they are needed, so that no clear has to wait for them. */
+function readyBurst(colors, size, ink) {
+  if (burst.g) for (const color of colors) { blockLook({ size, color }, ink); beamLook(color, ink); shade(color, 0); }
 }
 /* Overdrive: a white flash over the whole screen that fades out. */
 function flashScreen(layer) {
@@ -356,45 +384,37 @@ function drawWaiting(g, b, ms) {
 }
 function drawBurst(g, b, t) {
   const out = k => 1 - Math.pow(1 - k, 3);
-  const tile = (x, y, s, r, color) => { g.fillStyle = color; g.beginPath(); if (g.roundRect) g.roundRect(x, y, s, s, r); else g.rect(x, y, s, s); g.fill(); };
+  const tile = (s, r, color) => { g.fillStyle = color; g.beginPath(); if (g.roundRect) g.roundRect(-s / 2, -s / 2, s, s, r); else g.rect(-s / 2, -s / 2, s, s); g.fill(); };
   // cheaper than save, translate, rotate and restore for each piece
   const place = (x, y, turn) => { const d = burst.scale, c = Math.cos(turn) * d, s = Math.sin(turn) * d; g.setTransform(c, s, -s, c, x * d, y * d); };
   // blocks: swell and turn white, then spin away to nothing
+  g.globalAlpha = 1;
   for (const c of b.tiles) {
     const k = (t - c.delay / 1000) / .28;
     if (k < 0 || k >= 1) continue;
     const size = b.size * (k < .3 ? 1 + k / .3 * .2 : k < .55 ? 1.2 - (k - .3) / .25 * .1 : 1.1 * (1 - out((k - .55) / .45)));
     place(c.x + b.size / 2, c.y + b.size / 2, k > .55 ? (k - .55) * 2 : 0);
-    g.globalAlpha = 1;
-    tile(-size / 2, -size / 2, size, size * .2, c.color);
-    if (!b.ink) { g.globalAlpha = Math.min(.9, k / .35); tile(-size / 2, -size / 2, size, size * .2, "#fff"); }
+    tile(size, size * .2, b.ink ? c.color : shade(c.color, Math.round(Math.min(.9, k / .35) * 10)));
   }
-  place(0, 0, 0);
   // ice that holds: a quick white flash
   for (const c of b.hits) {
     const k = (t - c.delay / 1000) / .3;
     if (k < 0 || k >= 1) continue;
     g.globalAlpha = .85 * (1 - k);
-    tile(c.x, c.y, b.size, b.size * .22, "#fff");
+    place(c.x + b.size / 2, c.y + b.size / 2, 0);
+    tile(b.size, b.size * .22, "#fff");
   }
   // beam: a bright bar with a soft edge that thins out
   const k = t / .46;
   if (k < 1) for (const l of b.lines) {
     const wide = l.w >= l.h, long = wide ? l.w : l.h, thick = wide ? l.h : l.w;
     const grow = k < .25 ? .1 + out(k / .25) * .94 : 1.04 + (k - .25) * .18, thin = k < .25 ? 1 : 1 - out((k - .25) / .75);
-    g.save();
-    g.translate(l.x + l.w / 2, l.y + l.h / 2);
-    if (!wide) g.rotate(Math.PI / 2);
-    const fade = (k < .25 ? k / .25 : 1 - (k - .25) / .75) * .85, half = long * grow / 2;
-    const paint = g.createLinearGradient(-half, 0, half, 0);
-    paint.addColorStop(0, "rgba(255,255,255,0)"); paint.addColorStop(.22, b.color); paint.addColorStop(.5, b.ink ? b.color : "#fff"); paint.addColorStop(.78, b.color); paint.addColorStop(1, "rgba(255,255,255,0)");
-    g.fillStyle = paint;
-    for (const [scale, alpha] of [[1.7, .16], [1.35, .22], [1, .9]]) {
-      g.globalAlpha = fade * alpha;
-      g.fillRect(-half, -thick * scale * thin / 2, half * 2, Math.max(1, thick * scale * thin));
-    }
-    g.restore();
+    place(l.x + l.w / 2, l.y + l.h / 2, wide ? 0 : Math.PI / 2);
+    g.globalAlpha = (k < .25 ? k / .25 : 1 - (k - .25) / .75) * .85;
+    const w = long * grow, h = Math.max(1, thick * 1.7 * thin);
+    g.drawImage(beamLook(b.color, b.ink), 0, 2, 256, 76, -w / 2, -h / 2, w, h);
   }
+  place(0, 0, 0);
   // ring, for the bigger clears
   const ring = t / .55;
   if (b.power >= 2 && ring < 1) {
