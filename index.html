@@ -4468,6 +4468,9 @@ function render() {
     boardEl.querySelectorAll(".settle").forEach(e => e.classList.remove("settle"));
   }, 280);
 
+  // the last turned piece may just have left the hand
+  if (rotateUsable() !== shownUsable) renderPowerupBar();
+
   // objective progress rows (relax: single row; journey: one per objective)
   updateObjectiveHUD();
 
@@ -6574,6 +6577,8 @@ const ownedRotates = () => level && !level.isDaily ? P.items.rotate || 0 : 0;
 const rotatesAvailable = () => rotatesLeft === null ? Infinity : rotatesLeft + ownedRotates();
 /* a piece that was turned once can be turned again at no cost */
 const canTurn = piece => !!piece && (piece.turned || rotatesAvailable() > 0);
+const rotateUsable = () => rotatesAvailable() > 0 || [...tray, held].some(canTurn);
+let shownUsable = true;
 function earnRotates(n) {
   if (mode !== "journey" || level.isDaily || rotatesLeft === null) return;
   rotatesLeft += n;
@@ -6788,7 +6793,7 @@ function renderPowerupBar() {
     const n = P.items[pu.id] || 0;
     if (pu.id !== "rotate") continue;
     const btn = document.createElement("button");
-    const left = rotatesAvailable(), usable = left > 0 || [...tray, held].some(piece => piece && piece.turned);
+    const left = rotatesAvailable(), usable = shownUsable = rotateUsable();
     btn.className = "pu-btn" + (armedPowerup === pu.id ? " armed" : "") + (usable ? "" : " none");
     btn.setAttribute("aria-label", left === Infinity ? "Rotate, no limit" : "Rotate, " + left + " left");
     btn.innerHTML = `<span class="ico">${pu.icon}</span><span>${pu.name}</span>` +

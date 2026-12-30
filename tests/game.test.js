@@ -1079,6 +1079,10 @@ play('levels have a few rotates, which can be earned back; Relax and Gauntlet ha
   await synced(page);
   assert.deepStrictEqual([await label(), await page.evaluate('P.items.rotate')], ['0', 0]);
   assert.strictEqual(d.server.log.filter(r => r.path === '/economy/use-item' && r.body.id === 'rotate').length, 1);
+  const dim = () => page.evaluate('document.querySelector("#pu-bar .pu-btn").classList.contains("none")');
+  assert.strictEqual(await dim(), false);                                      // the turned piece can still be turned
+  await page.evaluate('emptyBoard(); placePiece(tray[0], 0, 0)');
+  assert.strictEqual(await dim(), true);
   await page.evaluate(`${flat}; armPowerup('rotate')`);
   assert.deepStrictEqual(await page.evaluate('[armedPowerup, toastEl.textContent]'), [null, 'No rotates left. Clear 2 lines at once to earn one']);
   // two lines at once give one back, one line does not
