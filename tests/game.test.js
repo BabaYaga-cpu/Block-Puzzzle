@@ -567,6 +567,30 @@ play('closing the app while the last piece clears a line never loses the pieces'
   assert.strictEqual(await page.evaluate('tray.filter(Boolean).length'), 3);
 });
 
+play('Android: moves made just before an abrupt close are kept', { init: () => {
+  // The app's own copy, kept by Playwright's window.name so it outlives the page's localStorage.
+  const all = () => JSON.parse(window.name || '{}');
+  const save = o => { window.name = JSON.stringify(o); };
+  window.GridShiftDisk = {
+    readAll: () => window.name || '{}',
+    write: (k, v) => save({ ...all(), [k]: v }),
+    erase: k => { const o = all(); delete o[k]; save(o); },
+  };
+} }, async d => {
+  const page = await d.open();
+  await page.evaluate('localStorage.setItem("bp_gone", "1"); startClassic(); levelScore = 322; saveSnapshot()');
+  const late = await page.evaluate('JSON.stringify(localStorage)');
+  await page.evaluate('levelScore = 329; awardCoins(40); saveSnapshot(); netEconomy("test", {}); localStorage.removeItem("bp_gone")');
+  const coins = await page.evaluate('coins');
+  // The last seconds never reached localStorage.
+  await page.evaluate(`restoringBackup = true; const s = Object.getOwnPropertyNames(${late}); const old = ${late};
+    const f = document.createElement('iframe'); document.body.append(f);
+    for (const k of s) f.contentWindow.Storage.prototype.setItem.call(localStorage, k, old[k]);`);
+  await page.reload();
+  await page.waitForFunction('typeof P !== "undefined"');
+  assert.deepStrictEqual(await page.evaluate('[P.session.levelScore, coins, localStorage.getItem("bp_gone")]'), [329, coins, null]);
+});
+
 // ---------- long play ----------------------------------------------------------
 for (const [name, start, over] of [
   ['easy levels', 'startLevel(n, "easy")'], ['hard levels', 'startLevel(n, "hard")'],

@@ -2115,7 +2115,7 @@ body.minimalist .cell.filled.ice{background:var(--ice-mark)!important}
 body.minimalist .cell.filled.crate{background:var(--crate-mark)!important}
 body.minimalist .cell.filled.stone{background:var(--stone-mark)!important}
 body.minimalist .cell.ice.cracked::after{background:linear-gradient(23deg,transparent 46%,#fff 48%,transparent 52%),linear-gradient(-64deg,transparent 55%,#fff 57%,transparent 61%),linear-gradient(78deg,transparent 30%,#fff 32%,transparent 35%)}
-body .toast{bottom:auto;top:max(12px,env(safe-area-inset-top));max-width:calc(100vw - 132px);border:1px solid var(--line)}
+body .toast{text-wrap:balance;bottom:auto;top:max(12px,env(safe-area-inset-top));max-width:calc(100vw - 132px);border:1px solid var(--line)}
 body .map-screen .map-bottom{grid-template-columns:repeat(12,minmax(0,1fr))}
 body .map-screen .map-bottom .iconbtn{grid-column:span 3!important}
 body .map-screen .map-bottom :is(#map-daily,#map-gauntlet,#map-relax){grid-column:span 4!important}
@@ -2776,6 +2776,32 @@ const PIECES = [
    is the hook for future schema bumps — old saves never break.
    ===================================================================== */
 const SAVE_KEY = "blockpuzzle_save";
+/* ANDROID: localStorage reaches the disk seconds late, so the app keeps its own
+   copy that is written at once (GameStorePlugin.java). At start that copy wins. */
+(() => {
+  const disk = window.GridShiftDisk;
+  if (!disk) return;
+  try {
+    const { setItem, removeItem } = Storage.prototype;
+    const saved = JSON.parse(disk.readAll());
+    for (const key in saved) setItem.call(localStorage, key, saved[key]);
+    // The save goes last: once it is in the copy, the copy is complete.
+    for (const key of Object.keys(localStorage).sort((a, b) => (a === SAVE_KEY) - (b === SAVE_KEY))) {
+      if (key in saved) continue;
+      // Not in the copy: from before the copy existed, or removed just before closing.
+      if (SAVE_KEY in saved) removeItem.call(localStorage, key);
+      else disk.write(key, localStorage.getItem(key));
+    }
+    Storage.prototype.setItem = function (key, value) {
+      setItem.call(this, key, value);
+      if (this === localStorage) disk.write(String(key), String(value));
+    };
+    Storage.prototype.removeItem = function (key) {
+      removeItem.call(this, key);
+      if (this === localStorage) disk.erase(String(key));
+    };
+  } catch (e) { /* localStorage alone still works */ }
+})();
 const SAVE_VERSION = 5;
 const DAILY_BONUS = 50;
 
@@ -3711,7 +3737,7 @@ function updateStuckHint() {
   document.body.classList.toggle("need-rotate", help === "rotate");
   document.body.classList.toggle("need-hold", help === "hold");
   if (!help || was) return;
-  toast(help === "rotate" ? "Nothing fits like this. Try Rotate" : "Nothing fits. Put the last piece in Hold to get new ones");
+  toast(help === "rotate" ? "Nothing fits like this. Try Rotate" : "Nothing fits. Drag the last piece to Hold");
 }
 function pieceFits(piece) {
   for (let r = 0; r < GRID_SIZE; r++)
