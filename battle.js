@@ -264,7 +264,7 @@ const Battle = {
     mode = "battle";
     level = null; movesLeft = null; held = null;
     disarmPowerup();
-    iceHP = {}; gemCells = {}; crateCells = {}; targets = []; objectives = [];
+    iceHP = {}; gemCells = {}; crateCells = {}; resetTricks(); targets = []; objectives = [];
     levelScore = 0; surgeCharge = 0; openingTraysLeft = 0;
     this.match = { wins: [0, 0], sent: 0, blocked: 0, bestCombo: 0, ...match };
     objRows.innerHTML = "";

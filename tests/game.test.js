@@ -14,7 +14,7 @@ test.after(() => browser.close());
 const HELPERS = `
   var LINE3 = PIECES.find(p => p.name === 'd3h'), DOT = { name: 'dot', cells: [[0, 0]], w: 5 };
   var give = (...shapes) => { tray = [0, 1, 2].map(i => shapes[i] ? { id: ++pieceId, shape: shapes[i], color: '#35d5bf' } : null); render(); };
-  var emptyBoard = () => { grid = Array.from({ length: 8 }, () => Array(8).fill(null)); iceHP = {}; gemCells = {}; crateCells = {}; targets = []; };
+  var emptyBoard = () => { grid = Array.from({ length: 8 }, () => Array(8).fill(null)); iceHP = {}; gemCells = {}; crateCells = {}; specials = {}; targets = []; };
   var holesOnly = () => { emptyBoard(); for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2) grid[r][c] = '#fff'; };
   var clearRow = () => { for (let c = 0; c < 7; c++) grid[7][c] = '#fff'; give(DOT, LINE3, LINE3); placePiece(tray[0], 7, 7); };
   var winLevel = () => { emptyBoard(); objectives.forEach(o => o.progress = o.target); clearRow(); finishClear(); };
