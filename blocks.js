@@ -47,14 +47,15 @@
     p("M19 23h10l-5 19z", "#fff", 'opacity=".24"') + p("M29 23h13L24 42z", "#000", 'opacity=".2"') + (ink ? "" : p("M37 5q.6 4.9 5.5 5.5-4.9.6-5.5 5.5-.6-4.9-5.5-5.5Q36.4 9.9 37 5z", "#fff"));
   const gem = (color, ink) => (ink ? p(BLOCK, "#3a3f3b") : `<defs>${fade("a", "#565e9c", "#2a2f5e")}</defs>` + p(BLOCK, "url(#a)") + p(EDGE, "#12152f", 'opacity=".6"') + line("M8 2.5h32", "#8f97d6", 2)) +
     `<rect x="5" y="5.5" width="38" height="37" rx="8" fill="${ink ? "#2a2e2b" : "#171a3a"}"/>` + `<rect x="5" y="5.5" width="38" height="37" rx="8" fill="${color}" opacity=".2"/>` + `<g transform="translate(24 25) scale(.94) translate(-24 -26)">${cut(color, ink)}</g>`;
-  const glow = (ring, core, dark) => `<defs><radialGradient id="r"><stop stop-color="${core}" stop-opacity=".75"/><stop offset="1" stop-color="${ring}" stop-opacity=".14"/></radialGradient></defs>` +
-    `<rect x="2.5" y="2.5" width="43" height="43" rx="9.5" fill="${dark ? "none" : "url(#r)"}" stroke="${ring}" stroke-width="4"/>` +
-    p("M24 11.5q1.6 10.9 12.5 12.5Q25.6 25.6 24 36.5 22.4 25.6 11.5 24 22.4 22.4 24 11.5z", core, `stroke="${dark || ring}" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"`);
+  // The goal tiles are empty places, so their mark has no frame or corners a block could have: a spark that lies in the hole.
+  const SPARK = "M24 5q2.8 16.2 19 19-16.2 2.8-19 19-2.8-16.2-19-19Q21.2 21.2 24 5z";
+  const glow = (fill, edge, halo) => (halo ? `<defs><radialGradient id="r"><stop offset=".3" stop-color="${halo}" stop-opacity=".42"/><stop offset="1" stop-color="${halo}" stop-opacity="0"/></radialGradient></defs><circle cx="24" cy="24" r="24" fill="url(#r)"/>` : "") +
+    p(SPARK, fill, `stroke="${edge}" stroke-width="3" stroke-linejoin="round" paint-order="stroke"`);
   const row = (a, b) => [0, 1, 2].map(i => `<rect x="${1 + i * 16}" y="17" width="14" height="14" rx="4" fill="${a}"/>`).join("") + line("M9 7.5h30M9 40.5h30", b, 3.4);
 
   const art = {
     ice, cracked, crate, stone, gem: ink => gem("#4fb4ff", ink), "gem-icon": ink => `<g transform="translate(24 24) scale(1.250) translate(-24 -26)">${cut("#4fb4ff", ink)}</g>`,
-    glow: ink => ink ? glow("#c28a24", "#fff3d6") : glow("#5ff0cf", "#eafff9"), "glow-on": ink => glow("#fff", "#fff", ink ? "#5c4a22" : "#1d5f56"),
+    glow: ink => ink ? glow("#e3a93c", "#7a5613") : glow("#ffd166", "#8a5a10", "#ffd166"), "glow-on": ink => glow("#fff", ink ? "#5c4a22" : "rgba(20,22,50,.75)"),
     lines: ink => ink ? row("#8f8a78", "#8f8a78") : row("#ffd166", "#ffe9b3"),
   };
   const vars = ink => Object.entries(art).map(([name, draw]) => `--art-${name}:${url(draw(ink))}`).join(";");
@@ -64,8 +65,7 @@
   style.id = "block-art";
   const rules = [".ice", ".ice.cracked", ".crate", ".stone"].map(look).join("") +
     "body .cell.cell.filled.gemblock{background:var(--gem-art,var(--art-gem)) center/100% 100% no-repeat!important;box-shadow:none}" +
-    "body .target{border-radius:22%;background:var(--art-glow) center/100% 100% no-repeat;box-shadow:none}" +
-    "body:not(.minimalist) .target:not(.on){box-shadow:0 0 14px rgba(95,240,207,.5)}body .target.on{background-image:var(--art-glow-on)}";
+    "body .target{background:var(--art-glow) center/100% 100% no-repeat;box-shadow:none}body .target.on{background-image:var(--art-glow-on)}";
   style.textContent = `body{${vars(false)}}body.minimalist{${vars(true)}}` + rules;
   document.head.append(style);
 
