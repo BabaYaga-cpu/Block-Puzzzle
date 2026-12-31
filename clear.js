@@ -270,8 +270,9 @@ function prepareBurst(layer, sharp = burst.live.some(b => b.finish)) {
   return true;
 }
 // What the special blocks break into: colours, and a shape for the pieces.
-const DEBRIS = { ice: ["#ffffff", "#c4ecfd", "#7ecbf6"], crate: ["#f0b56b", "#c67f3f", "#8a4d1d"], stone: ["#c0c6de", "#8990b0", "#5f6584"], gem: [] };
-const SWELL = { ice: "#a9def9", crate: "#cf8f4b", stone: "#8b91b0" };
+const DEBRIS = { ice: ["#ffffff", "#c4ecfd", "#7ecbf6"], crate: ["#f0b56b", "#c67f3f", "#8a4d1d"], stone: ["#c0c6de", "#8990b0", "#5f6584"], gem: [],
+  vine: ["#a5ee62", "#5fcf4c", "#ff8fc4"], lock: ["#ffd257", "#a676ff", "#6236c9"], key: ["#fff3c4", "#ffc84a", "#6d3fd6"], fuse: ["#ffd84d", "#ff7a5c", "#2a2f5e"] };
+const SWELL = { ice: "#a9def9", crate: "#cf8f4b", stone: "#8b91b0", vine: "#5fcf4c", lock: "#8a5cf0", key: "#ffc84a", fuse: "#ff7a5c" };
 function burstTiles(layer, tiles, power, more) {
   if (!tiles.length || !prepareBurst(layer)) return;
   const { lines = [], color = "#fff", ink = false } = more || {}, size = tiles[0].size;

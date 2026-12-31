@@ -1,4 +1,4 @@
-/* The special blocks: ice, crates, stones, gems and glowing tiles.
+/* The special blocks: ice, crates, stones, gems, vines, locks, keys, fuses and glowing tiles.
    Each one is a small picture made here once and used as a background, on the
    board and as its icon in the goal bar, so it costs no more to draw than a plain block. */
 "use strict";
@@ -53,17 +53,57 @@
     p(SPARK, fill, `stroke="${edge}" stroke-width="3" stroke-linejoin="round" paint-order="stroke"`);
   const row = (a, b) => [0, 1, 2].map(i => `<rect x="${1 + i * 16}" y="17" width="14" height="14" rx="4" fill="${a}"/>`).join("") + line("M9 7.5h30M9 40.5h30", b, 3.4);
 
+  // One leaf, with its stem at x, y and turned by `a` degrees
+  const leaf = (x, y, a, k, fill, rib) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${p("M0 0C-7-3-8-11 0-17 8-11 7-3 0 0z", fill)}${line("M0-2V-11", rib, 1.4)}</g>`;
+  function vine(ink) {
+    const stem = "M4 40C14 44 20 36 17 28S20 12 30 14s10 14 2 16-10-8-3-9";
+    const [light, mid, rib, bark] = ink ? ["#b5cf9b", "#8fb273", "#4d6a3a", "#4d6a3a"] : ["#a5ee62", "#5fcf4c", "#2c8a35", "#d0f58c"];
+    const leaves = leaf(16, 31, -72, .95, mid, rib) + leaf(19, 20, -38, .95, light, rib) + leaf(37, 26, 68, .95, light, rib) + leaf(20, 38, 118, .9, light, rib) + leaf(33, 14, 34, .8, mid, rib) + leaf(31, 31, 160, .85, mid, rib);
+    const flower = [0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-4.6" rx="3.2" ry="4.2" transform="rotate(${a})" fill="${ink ? "#fff" : "#ff8fc4"}"/>`).join("") + `<circle r="2.8" fill="${ink ? "#4d6a3a" : "#ffe27a"}"/>`;
+    return (ink ? p(BLOCK, "#dfe8d3") : `<defs>${fade("a", "#1f7a4c", "#0f4a3a")}</defs>` + p(BLOCK, "url(#a)") + p(EDGE, "#06281f", 'opacity=".55"') + line("M8 2.5h32", "#4cb277", 2)) +
+      line(stem, ink ? "#4d6a3a" : "#083527", 6) + line(stem, bark, 3) + leaves + `<g transform="translate(29.5 21.5)">${flower}</g>`;
+  }
+  const padlock = (body, dark, hole) => line("M16.5 23v-5.5a7.5 7.5 0 0 1 15 0V23", dark, 7.6) + line("M16.5 23v-5.5a7.5 7.5 0 0 1 15 0V23", "#eef0ff", 3.8) +
+    `<rect x="11" y="21" width="26" height="19" rx="5" fill="${dark}"/><rect x="12.5" y="21" width="23" height="16.5" rx="4" fill="${body}"/>` + p("M24 25a3 3 0 0 1 1.7 5.5l.9 4h-5.2l.9-4A3 3 0 0 1 24 25z", hole);
+  function lock(ink) {
+    if (ink) return p(BLOCK, "#8d86a3") + padlock("#f4f1e8", "#3b3550", "#3b3550");
+    return `<defs>${fade("a", "#a676ff", "#6236c9")}</defs>` + p(BLOCK, "url(#a)") + p(EDGE, "#2f1478", 'opacity=".55"') + line("M8 2.5h32", "#d3baff", 2) +
+      `<g fill="#3d1d92">${[[7, 8], [41, 8], [7, 38], [41, 38]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2"/>`).join("")}</g>` + padlock("#ffd257", "#4a2208", "#6b3a08") + p("M15 23.5h9", "none", 'stroke="#fff3c4" stroke-width="2" stroke-linecap="round"');
+  }
+  function key(ink) {
+    const shape = "M19.5 19.5 37 37M31 31l5.5-5.5M35.5 35.5l4-4", ring = c => `<circle cx="15.5" cy="15.5" r="6.5" fill="none" stroke="${c[0]}" stroke-width="${c[1]}"/>`;
+    if (ink) return p(BLOCK, "#ece3c8") + line(shape, "#3b3550", 5) + ring(["#3b3550", 5]);
+    return `<defs>${fade("a", "#ffe58a", "#ffb52e")}</defs>` + p(BLOCK, "url(#a)") + p(EDGE, "#b0640a", 'opacity=".5"') + line("M8 2.5h32", "#fff8d8", 2) +
+      `<g transform="translate(0 1.5)" opacity=".35">${line(shape, "#7a3d00", 6)}${ring(["#7a3d00", 6])}</g>` + line(shape, "#6d3fd6", 5.6) + ring(["#6d3fd6", 5.6]) + line("M11.5 12.5q1.5-2.5 4-2.7", "#c9adff", 1.6);
+  }
+  // `n` is the number of moves left on it; without one it is the icon
+  const fuse = n => ink => {
+    const hot = n && n <= 3, ball = ink ? (hot ? "#b2452f" : "#3a3f3b") : "url(#b)";
+    const spark = ink ? "#b2452f" : "#ffd84d", rays = "M38 2v3M38 13v3M31.5 9h2.5M42 9h3M33.5 4.5l1.5 1.5M41 12l1.5 1.5M42.5 4.5 41 6M35 12l-1.5 1.5";
+    return (ink ? p(BLOCK, hot ? "#efc9b8" : "#e4dfd0") : `<defs>${fade("a", hot ? "#ffb199" : "#ff9a86", hot ? "#ff4326" : "#d9483f")}<radialGradient id="b" cx=".36" cy=".3" r=".8"><stop stop-color="${hot ? "#8a2130" : "#565d8f"}"/><stop offset="1" stop-color="${hot ? "#3d0714" : "#171a38"}"/></radialGradient></defs>` + p(BLOCK, "url(#a)") + p(EDGE, "#7a1420", 'opacity=".55"') + line("M8 2.5h32", "#ffd3c8", 2)) +
+      line("M29 14q3-6 8-5", ink ? "#3a3f3b" : "#5b2a10", 3.6) + (ink ? "" : line("M29 14q3-6 8-5", "#ffe1ae", 1.5)) + `<circle cx="21.5" cy="27.5" r="15.5" fill="${ball}"/>` + (ink ? "" : p("M10.5 23a12 12 0 0 1 6.5-7.5", "none", 'stroke="#fff" stroke-opacity=".6" stroke-width="2.4" stroke-linecap="round"')) +
+      line(rays, spark, 1.9) + `<circle cx="38" cy="9" r="2.8" fill="${ink ? "#b2452f" : "#fff"}"/>` +
+      (n ? `<text x="21.5" y="35" text-anchor="middle" font-family="Inter,Roboto,system-ui,sans-serif" font-weight="800" font-size="21" fill="#fff">${n}</text>` : p("M21.5 19q1.100 7.4 8.5 8.5-7.4 1.100-8.5 8.5-1.100-7.4-8.5-8.5 7.4-1.100 8.5-8.5z", spark));
+  };
+  // where a boss is about to strike
+  const aim = body => ink => `<rect x="2.5" y="2.5" width="43" height="43" rx="9.5" fill="${ink ? "none" : "#ff3d5a"}" fill-opacity=".22" stroke="${ink ? "#b2452f" : "#ff5470"}" stroke-width="4" stroke-dasharray="11 7" stroke-linecap="round"/>` +
+    line(body, ink ? "#fff" : "#4d0716", 8) + line(body, ink ? "#b2452f" : "#fff", 3.6);
+
   const art = {
     ice, cracked, crate, stone, gem: ink => gem("#4fb4ff", ink), "gem-icon": ink => `<g transform="translate(24 24) scale(1.250) translate(-24 -26)">${cut("#4fb4ff", ink)}</g>`,
     glow: ink => ink ? glow("#e3a93c", "#7a5613") : glow("#ffd166", "#8a5a10", "#ffd166"), "glow-on": ink => glow("#fff", ink ? "#5c4a22" : "rgba(20,22,50,.75)"),
     lines: ink => ink ? row("#8f8a78", "#8f8a78") : row("#ffd166", "#ffe9b3"),
+    score: ink => { const [disc, rim, star] = ink ? ["#e6c78d", "#7a5a24", "#5c4a22"] : ["#ffc933", "#e08a12", "#fff"]; return `<circle cx="24" cy="25.5" r="21" fill="${rim}"/><circle cx="24" cy="23" r="21" fill="${disc}"/>` + (ink ? "" : line("M10 16q4-8 12-9", "#fff1b8", 2.6)) + p("M24 10.5l3.9 8.2 9 1.2-6.6 6.2 1.7 8.9-8-4.4-8 4.4 1.7-8.9-6.6-6.2 9-1.2z", star, `stroke="${ink ? star : "#c06f06"}" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"`); },
+    ...Object.fromEntries(["#5db8ff", "#ff5d6d", "#6de08a", "#c98bff", "#ffc45d"].map((color, i) => ["gem-icon" + i, () => `<g transform="translate(24 24) scale(1.25) translate(-24 -26)">${cut(color)}</g>`])),
+    vine, lock, key, fuse: fuse(0), ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ["fuse" + n, fuse(n)])),
+    "aim-ice": aim("M24 13v22M14.5 18.5l19 11M33.5 18.5l-19 11"), "aim-vine": aim("M24 35V20M24 26q-9 0-9-8 9 0 9 8M24 23q9 0 9-8-9 0-9 8"), "aim-stone": aim("M24 13v21M15 26l9 9 9-9"), "aim-left": aim("M34 24H14M22 15l-9 9 9 9"), "aim-right": aim("M14 24h20M26 15l9 9-9 9"),
   };
   const vars = ink => Object.entries(art).map(([name, draw]) => `--art-${name}:${url(draw(ink))}`).join(";");
   // (.cell twice, to win over the shading of plain blocks)
   const look = kind => `body .cell.cell.filled${kind}{background:var(--art-${kind === ".ice.cracked" ? "cracked" : kind.slice(1)}) center/100% 100% no-repeat!important;box-shadow:none}`;
   const style = document.createElement("style");
   style.id = "block-art";
-  const rules = [".ice", ".ice.cracked", ".crate", ".stone"].map(look).join("") +
+  const rules = [".ice", ".ice.cracked", ".crate", ".stone", ".vine", ".lock", ".key", ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ".fuse" + n)].map(look).join("") +
     "body .cell.cell.filled.gemblock{background:var(--gem-art,var(--art-gem)) center/100% 100% no-repeat!important;box-shadow:none}" +
     "body .target{background:var(--art-glow) center/100% 100% no-repeat;box-shadow:none}body .target.on{background-image:var(--art-glow-on)}";
   style.textContent = `body{${vars(false)}}body.minimalist{${vars(true)}}` + rules;
