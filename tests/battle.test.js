@@ -109,7 +109,7 @@ play('the pause menu stops the battle, and "Start over" begins a new one', async
   await page.waitForTimeout(500);
   assert.strictEqual(await page.evaluate('Battle.match.clock'), at);
   await page.evaluate('Battle.match.wins = [1, 1]');
-  await page.click('#focus-restart'); await page.click('#focus-restart');
+  await page.click('#focus-restart'); await page.click('#restart-yes');
   assert.deepStrictEqual(await page.evaluate('[Battle.match.wins, Battle.match.phase]'), [[0, 0], 'count']);
 });
 

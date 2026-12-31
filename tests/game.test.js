@@ -181,7 +181,7 @@ play('each mode keeps its own paused game', {}, async d => {
     startRelax(); openMap(); startDailyChallenge(); openMap()`);
   page = await d.open();
   await page.evaluate('document.getElementById("end-scrim").classList.remove("open"); openMap()');
-  assert.strictEqual(await page.textContent('#journey-play'), 'Resume');
+  assert.strictEqual((await page.textContent('#journey-play')).split(' ')[0], 'Resume');
   await page.evaluate('startGauntlet()');
   assert.deepStrictEqual(await page.evaluate('[mode, levelScore]'), ['gauntlet', 777]);
   await page.evaluate('openMap(); showLevelIntro(3); document.getElementById("intro-play").click()');
@@ -526,13 +526,43 @@ play('Start over asks twice, and a Classic score still counts', {}, async d => {
   const page = await d.open();
   await page.evaluate('startClassic(); levelScore = 500; saveSnapshot(); openSettings()');
   await page.click('#focus-restart');
-  assert.strictEqual(await page.evaluate('levelScore'), 500);
+  await page.click('#restart-no');
+  assert.deepStrictEqual(await page.evaluate('[levelScore, document.getElementById("settings-scrim").classList.contains("open")]'), [500, false]);
+  await page.evaluate('openSettings()');
   await page.click('#focus-restart');
+  await page.click('#restart-yes');
   assert.deepStrictEqual(await page.evaluate('[mode, levelScore, P.classicBest, P.session.levelScore]'), ['classic', 0, 500, 0]);
   await page.evaluate('startLevel(24); busy = false; movesLeft = 5; restartGame()');
   assert.deepStrictEqual(await page.evaluate('[level.id, movesLeft === level.moveLimit]'), [24, true]);
   await page.evaluate('openMap(); openSettings()');
   assert.strictEqual(await page.isVisible('#focus-restart'), false);
+});
+
+play('the menu in a game is short, and Settings is one tap further', {}, async d => {
+  const page = await d.open();
+  await page.evaluate('startLevel(24)');
+  await page.click('#focus-pause');
+  const shown = () => page.evaluate(`[document.getElementById('settings-title').textContent, ...['focus-resume', 'focus-home', 'focus-settings', 'focus-restart', 'restart-yes', 'set-music'].map(id => document.getElementById(id).offsetParent !== null)]`);
+  assert.deepStrictEqual(await shown(), ['Menu', true, true, true, true, false, false]);
+  await page.click('#focus-settings');
+  assert.deepStrictEqual(await shown(), ['Settings', false, false, false, false, false, true]);
+  await page.evaluate('document.querySelector("[data-close=settings-scrim]").click(); openSettings()');
+  assert.strictEqual((await shown())[0], 'Menu');
+  await page.evaluate('openMap(); openSettings()');
+  assert.deepStrictEqual(await shown(), ['Settings', false, false, false, false, false, true]);
+});
+
+play("a level's results stand in front of its own zone, and other results do not", { server: player({ currentLevel: 60 }) }, async d => {
+  const page = await d.open();
+  const zone = () => page.evaluate(`[document.querySelector('.res-zone-name')?.textContent, !!document.querySelector('#end-scrim .res-zone svg')]`);
+  for (const [n, name] of [[27, 'Cinder Falls'], [37, 'Autumn Ruins'], [57, 'Crystal Gate']]) {
+    await page.evaluate(`startLevel(${n}); showLevelEnd(true, { stars: 2, reward: 5, firstClear: true, best: 0 })`);
+    assert.deepStrictEqual(await zone(), [name, true]);
+  }
+  await page.evaluate('showRescueOffer("No moves left", .9)');
+  assert.deepStrictEqual(await zone(), ['Crystal Gate', true]);
+  await page.evaluate('startDailyChallenge(); showLevelEnd(true, { stars: 2, reward: 5, firstClear: true, best: 0 })');
+  assert.deepStrictEqual(await zone(), [null, false].map(x => x ?? undefined));
 });
 
 play('the name question waits for the map instead of covering the results', { server: player({ currentLevel: 3 }) }, async d => {
@@ -1100,10 +1130,11 @@ play('the home screen shows the name above the blocks and fits common phones', {
   for (const [width, height] of [[320, 568], [360, 660], [360, 701], [360, 780], [384, 832], [412, 915]]) {
     await page.setViewportSize({ width, height });
     await page.waitForFunction(h => innerHeight === h, height);
-    const at = await page.evaluate(`Object.fromEntries(['home-logo', 'home-blocks', 'play-buttons', 'missions-chip', 'focus-map-toggle', 'map-bottom'].map(c => {
-      const r = document.querySelector('.' + c).getBoundingClientRect(); return [c, [r.top, r.bottom]]; }))`);
+    const at = await page.evaluate(`Object.fromEntries(['home-logo', 'home-blocks', 'play-buttons', 'missions-chip', 'journey-play', 'map-classic', 'map-battle', 'map-bottom'].map(c => {
+      const r = document.querySelector('.' + c + ', #' + c).getBoundingClientRect(); return [c, [r.top, r.bottom, r.right]]; }))`);
+    assert.ok(Math.max(at['map-classic'][2], at['map-battle'][2]) <= width, `too wide at ${width}`);
     if (at['home-blocks'][1]) assert.ok(at['home-logo'][1] <= at['home-blocks'][0], `name over the blocks at ${height}`);
-    assert.ok(at['missions-chip'][1] <= at['focus-map-toggle'][0], `buttons overlap at ${height}`);
+    assert.ok(at['play-buttons'][1] <= at['missions-chip'][0] && at['missions-chip'][1] <= at['journey-play'][0] && at['journey-play'][1] <= at['map-bottom'][0], `buttons overlap at ${height}`);
     assert.ok(at['map-bottom'][1] <= height + 1, `cut off at ${height}: ${at['map-bottom'][1]}`);
   }
 });
@@ -1152,7 +1183,7 @@ play('a chest on the staircase: tapped when ready, only once, and it says how ma
   const page = await d.open();
   await synced(page);
   await page.evaluate("P.settings.finishOffered = true; P.name = 'Test'; document.querySelectorAll('.scrim.open').forEach(el => el.classList.remove('open'))");
-  await page.click('#focus-map-toggle');
+  await page.click('#map-open');
   assert.deepStrictEqual(await page.evaluate("[...document.querySelectorAll('.map-chest')].slice(0, 2).map(el => el.textContent)"), ['Open me!', '2 of 15 stars']);
   await page.locator('.map-chest').nth(1).click();
   assert.match(await page.textContent('#toast'), /15.*Lantern Vale/);
