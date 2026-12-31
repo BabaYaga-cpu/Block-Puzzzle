@@ -45,6 +45,7 @@ const BattleNet = {
   },
   /* the same window while we wait: title, big text, small text */
   show(title, big, small, extra) {
+    introCard();
     document.getElementById("intro-title").textContent = title;
     document.getElementById("intro-moves").textContent = small;
     const list = document.getElementById("intro-objs"), buttons = document.getElementById("intro-buttons");
@@ -233,7 +234,7 @@ const BattleNet = {
     match.name = match.name || "Opponent";
     for (const e of m.events) {
       if (e.kind === "send") Battle.shot(e.mine ? boardEl : document.getElementById("bt-foe"), e.mine ? document.getElementById("bt-foe") : boardEl, e.count);
-      if (e.kind === "send" && !e.mine) haptic(12, "LIGHT");
+      if (e.kind === "send" && !e.mine) haptic("send");
       if (e.kind === "block" && e.mine) Battle.call("Blocked " + e.count, 800, "small");
     }
     match.wins = [m.you.wins, m.foe.wins];
@@ -282,7 +283,7 @@ const BattleNet = {
     if (stones.length) {
       stones.forEach(([r, c]) => cellAt(r, c).classList.add("settle"));
       SFX.boom();
-      haptic(35, "HEAVY");
+      haptic("crash");
     }
     if (drag && drag.lastPoint) { drag.lastR = null; updateDragPosition(drag.lastPoint); }
   },

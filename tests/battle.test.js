@@ -92,8 +92,12 @@ play('a win is remembered for its level, and battles pay no coins and save no ga
   await page.evaluate('var had = coins; begin("hard"); clearOne(); Battle.roundOver(true); Battle.nextRound(); go(); Battle.roundOver(true); Battle.result()');
   assert.strictEqual(await page.textContent('#end-title'), 'You won the battle!');
   assert.deepStrictEqual(await page.evaluate('[coins - had, P.session, loadSave().battle.wins]'), [0, null, { hard: 1 }]);
+  await page.click('#end-buttons :text("Play again")');
+  assert.deepStrictEqual(await page.evaluate('[!!Battle.match, document.getElementById("end-scrim").classList.contains("open")]'), [true, false]);
+  await page.evaluate('go(); Battle.roundOver(true); Battle.nextRound(); go(); Battle.roundOver(true); Battle.result()');
+  assert.strictEqual(await page.evaluate('loadSave().battle.wins.hard'), 2);
   await page.click('#end-buttons :text("Change level")');
-  assert.match(await page.textContent('#intro-objs'), /Hard1 win/);
+  assert.match(await page.textContent('#intro-objs'), /Hard2 win/);
   assert.strictEqual(d.server.log.filter(r => r.path.startsWith('/economy')).length, before);
 });
 
@@ -105,7 +109,7 @@ play('the pause menu stops the battle, and "Start over" begins a new one', async
   await page.waitForTimeout(500);
   assert.strictEqual(await page.evaluate('Battle.match.clock'), at);
   await page.evaluate('Battle.match.wins = [1, 1]');
-  await page.click('#focus-restart'); await page.click('#focus-restart');
+  await page.click('#focus-restart'); await page.click('#restart-yes');
   assert.deepStrictEqual(await page.evaluate('[Battle.match.wins, Battle.match.phase]'), [[0, 0], 'count']);
 });
 

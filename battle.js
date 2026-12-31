@@ -176,6 +176,7 @@ const Battle = {
     const record = this.record(), chosen = BATTLE_LEVELS[record.level] ? record.level : "easy";
     const old = document.getElementById("difficulty-picker");
     if (old) old.innerHTML = "";
+    introCard();
     document.getElementById("intro-title").textContent = "Battle";
     document.getElementById("intro-moves").textContent = "First to win " + BATTLE_WINS + " rounds.";
     document.getElementById("intro-tip-wrap").innerHTML = "";
@@ -429,7 +430,7 @@ const Battle = {
     render();
     cells.forEach(([r, c]) => cellAt(r, c).classList.add("settle"));
     SFX.boom();
-    haptic(35, "HEAVY");
+    haptic("crash");
   },
 
   /* ----- the computer's side ----- */
@@ -454,7 +455,7 @@ const Battle = {
       if (sent) {
         m.incoming.push({ n: sent, at: m.clock });
         this.shot(document.getElementById("bt-foe"), boardEl, sent);
-        haptic(12, "LIGHT");
+        haptic("send");
       }
     } else {
       if (foe.combo && --foe.chances <= 0) foe.combo = 0;
@@ -482,7 +483,7 @@ const Battle = {
     boardEl.parentElement.classList.remove("bt-danger");
     if (won) { SFX.win(); this.call("Round won!", 1700); }
     else { SFX.fail(); boardEl.classList.add("no-room"); this.call(why || "No room left", 1700); }
-    haptic(50);
+    haptic("over");
     this.hud();
   },
   result() {
@@ -501,8 +502,8 @@ const Battle = {
     const scrim = document.getElementById("end-scrim"), buttons = document.getElementById("end-buttons");
     document.getElementById("end-title").textContent = title;
     document.getElementById("end-body").innerHTML =
-      '<div class="classic-result">' + m.wins[0] + " \u2013 " + m.wins[1] + '</div><p class="end-sub" id="bt-note"></p><p class="end-sub">Stones thrown ' + m.sent +
-      " \u00b7 Blocked " + m.blocked + " \u00b7 Best combo " + m.bestCombo + "</p>";
+      '<div class="res ' + (won ? "res-win" : "res-lose") + ' res-big">' + m.wins[0] + " \u2013 " + m.wins[1] + '</div><p class="end-sub" id="bt-note"></p>' +
+      resultTiles([[m.sent, "Stones thrown"], [m.blocked, "Blocked"], [m.bestCombo, "Best combo"]]);
     document.getElementById("bt-note").textContent = note;
     buttons.innerHTML = "";
     const leave = action => () => { scrim.classList.remove("open"); action(); };
@@ -606,7 +607,7 @@ battleStyle.textContent = `
 .bt-wins{display:block;font-size:15px;letter-spacing:3px;color:var(--gold)}
 .bt-coming{height:40px;font-size:12px;line-height:1.2;white-space:nowrap;color:var(--text-dim);visibility:hidden}
 .bt-coming.on{visibility:visible}
-.bt-coming b:not(:empty)::before{content:"";display:inline-block;width:14px;height:14px;margin-right:6px;border-radius:4px;background:var(--stone-mark,${STONE_COLOR})}
+.bt-coming b:not(:empty)::before{content:"";display:inline-block;width:14px;height:14px;margin-right:6px;background:var(--art-stone) center/100% 100% no-repeat}
 .bt-coming b{display:block;font-size:22px;line-height:1;margin-bottom:2px;color:var(--text);font-variant-numeric:tabular-nums}
 #bt-coming.armed,#bt-coming.armed b{color:var(--invalid)}
 .bt-foe{--c:clamp(8px,1.45dvh,12px);flex:none;display:grid;grid-template-columns:repeat(8,var(--c));grid-auto-rows:var(--c);gap:1px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg-2)}
@@ -615,7 +616,7 @@ battleStyle.textContent = `
 body.minimalist .bt-foe i{background:var(--bg)}
 body.minimalist .bt-foe i.on{background:var(--mono-tile)!important}
 body.minimalist .bt-foe i.stone{background:var(--stone-mark)!important}
-.bt-stone{background:var(--stone-mark,${STONE_COLOR})!important}
+.bt-stone{background-image:var(--art-stone)!important}
 .board-wrap.bt-danger{outline:3px solid var(--invalid);outline-offset:1px}
 .board-wrap:has(.bt-call){position:relative}
 .bt-call{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 22px;border-radius:14px;background:var(--panel);color:var(--text);border:1px solid var(--line);font-size:30px;font-weight:700;white-space:nowrap;pointer-events:none;animation:bt-call .22s ease-out}

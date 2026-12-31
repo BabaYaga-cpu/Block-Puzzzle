@@ -7,6 +7,8 @@ const ORIGIN = 'https://localhost';
 const API = 'https://block-puzzzle.onrender.com/api';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript' };
 
+const FINISHES = { win_wave: 400, win_domino: 600, win_bubble: 700, win_lantern: 900, win_crystal: 1000, win_bang: 1200, win_whirl: 1500, win_crown: 2500 };
+
 /* Follows the rules in the block-puzzle-backend repository that matter to the game:
    repeat keys pay once, refresh tokens work once, 400/403/404/409 are final. */
 class Server {
@@ -49,7 +51,8 @@ class Server {
     if (p === '/save') return ok({ ...s, linked: this.google ? ['google'] : [] });
     if (p === '/save/client-blob') return [204];
     if (p === '/save/equip') {
-      if (!s.owned.includes(body.id)) return [409, {}];
+      if (body.kind === 'win' && this.old) return [400, {}];
+      if (!s.owned.includes(body.id) && body.id !== 'win_jump') return [409, {}];
       s.equipped[body.kind] = body.id; return [204];
     }
     if (p === '/referrals/me') return ok({ code: 'ABC234', referred: false, invited: 0, milestones: 0 });
@@ -85,12 +88,13 @@ class Server {
       case '/economy/chest':
         if (s.chests[body.zone]) return ok({ coins: s.coins, granted: 0, note: 'already_claimed' });
         s.chests[body.zone] = true; s.items.bomb++;
-        return paid('chest' + body.zone, 150 + 50 * body.zone, 'powerup:bomb');
+        return paid('chest' + body.zone, 150 + 50 * body.zone, 'powerup:' + (this.chestGift || 'bomb'));
       case '/economy/spend': {
-        const cost = { blocks_candy: 450, bg_retro: 400, blocks_ukraine: 0 }[body.id];
+        let cost = { blocks_candy: 450, bg_retro: 400, blocks_ukraine: 0, ...(!this.old && FINISHES) }[body.id];
+        if (FINISHES[body.id] && cost && !s.owned.some(id => FINISHES[id])) cost = 0;   // an account's first one is free
         if (cost === undefined) return [404, {}];
         if (s.coins < cost) return [409, { error: 'insufficient_funds' }];
-        if (cost && !s.owned.includes(body.id)) s.owned.push(body.id);   // today's server skips free skins
+        if ((cost || FINISHES[body.id]) && !s.owned.includes(body.id)) { s.owned.push(body.id); if (FINISHES[body.id]) s.equipped.win = body.id; }   // today's server skips free skins
         return paid(body.idemKey, -cost);
       }
       case '/economy/use-item':
