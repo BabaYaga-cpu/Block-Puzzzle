@@ -3141,7 +3141,7 @@ const LevelManager = {
     } else {
       const target = Math.round((500 + 2500 * t) / 50) * 50;   // more than an empty board gives by itself
       spec.objectives = [{ kind: "score", target, progress: 0 }];
-      spec.moveLimit = Math.round(41 + 38 * t);   // combos grow with a longer game, so the moves grow far less than the points
+      spec.moveLimit = Math.round(27 + 38 * t);   // combos grow with a longer game, so the moves grow far less than the points
       spec.tip = (n === 31 ? "New: points levels! " : "") + "1 point for each block you place, 10 for a line, and more for several lines or a combo. Empty the whole board for " + BOARD_CLEAR_POINTS + " extra.";
     }
     return spec;
@@ -3612,7 +3612,7 @@ function celebratePerfectClear(bonus) {
   const effect = document.createElement('div');
   effect.className = 'perfect-clear';
   effect.setAttribute('role', 'status');
-  effect.innerHTML = '<span class="perfect-clear-wave"></span><span class="perfect-clear-label">PERFECT CLEAR<small>' + (mode === 'battle' ? 'Extra stones' : '+' + Math.max(0, Math.round(bonus)) + ' coins' + (pointsLevel() ? ' · +' + BOARD_CLEAR_POINTS + ' points' : '')) + '</small></span>';
+  effect.innerHTML = '<span class="perfect-clear-wave"></span><span class="perfect-clear-label">PERFECT CLEAR<small>' + (mode === 'battle' ? 'Extra stones' : pointsLevel() ? '+' + BOARD_CLEAR_POINTS + ' points' : '+' + Math.max(0, Math.round(bonus)) + ' coins') + '</small></span>';
   wrap.appendChild(effect);
   haptic("line3");
   [0, 4, 7, 12].forEach((note, i) => tone(523.25 * Math.pow(2, note / 12), .18, 'triangle', .14, i * .065));
@@ -4351,7 +4351,7 @@ function clearLines(rows, cols, originCells, surgedClear) {
 
     /* ALL CLEAR — the whole board is empty. Rare, loud, well paid. */
     if (grid.every(row => row.every(cell => !cell))) {
-      const bonus = Math.round(COIN_ALLCLEAR * mult);
+      const bonus = pointsLevel() ? 0 : Math.round(COIN_ALLCLEAR * mult);   // there it pays in points, or those levels would be the best place to collect coins
       awardCoins(bonus);
       if (mode === "classic") addClassicScore(BOARD_CLEAR_POINTS);
       else if (pointsLevel()) { levelScore += BOARD_CLEAR_POINTS; countScore(); }

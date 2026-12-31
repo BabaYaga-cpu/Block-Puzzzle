@@ -192,6 +192,16 @@ play('points come from blocks, lines, combos and an empty board, and can win a l
     row(6); row(7); grid[6][7] = '#fff'; grid[7][7] = null; for (let r = 0; r < 7; r++) grid[r][7] = '#fff'; drop(7, 7); seen.push(levelScore);
     [seen, objectives[0].progress === levelScore, combo]`), [[1, 12, 12 + 1 + 60 * 2], true, 2]);
   assert.deepStrictEqual(await page.evaluate(`begin(31); row(7); drop(7, 7); [levelScore, grid.flat().some(Boolean), journeySpec(31, 'easy').objectives[0].target > levelScore]`), [311, false, true]);   // not enough to win by itself
+  // an empty board pays in points there and in coins elsewhere
+  const empty = n => page.evaluate(`begin(${n}); objectives.forEach(o => o.target = 9999); row(7); streak = 0; var before = coins; drop(7, 7); [coins - before, document.querySelector('.perfect-clear small').textContent]`);
+  const inPoints = await empty(31);
+  assert.ok(inPoints[0] < 20, 'only the line pays coins');
+  assert.strictEqual(inPoints[1], '+300 points');
+  const elsewhere = await empty(32);
+  assert.ok(elsewhere[0] > 100 && elsewhere[1].endsWith(' coins'));
+  // the moves grow, and Hard always has fewer of them for more points
+  const limits = await page.evaluate(`Array.from({ length: 173 }, (_, i) => i + 28).filter(n => LevelManager.goalKind(n) === 'points').map(n => ['easy', 'hard'].map(d => { const s = journeySpec(n, d); return [s.moveLimit, s.objectives[0].target]; }))`);
+  assert.ok(limits.every(([easy, hard], i) => hard[0] < easy[0] * .85 && hard[1] > easy[1] && (!i || hard[0] >= limits[i - 1][1][0])));
   // the last point can come from a block that clears nothing; the result shows the same points
   await page.evaluate(`begin(31); objectives[0].target = 300; levelScore = 299; placePiece(tray[0], 4, 4)`);
   assert.deepStrictEqual(await page.evaluate(`[levelDone, levelScore]`), [true, 300]);
