@@ -168,13 +168,30 @@ play('gems keep arriving inside the pieces and count by colour', async (page, de
   assert.deepStrictEqual(await page.evaluate(`restoreSnapshot(P.session); [Object.keys(gemCells), objectives.map(o => o.progress), tray.filter(Boolean).length]`), [['2,0'], [2, 2], 2]);
 });
 
+play('gems on the board and in the pieces follow a change of look in the middle of a level', async page => {
+  // how many gems of each place show the picture that belongs to a look
+  const shown = ink => page.evaluate(`(() => {
+    const right = (el, gem) => el.style.getPropertyValue('--gem-art') === gemBlockArt(gem, ${ink});
+    const board = Object.keys(gemCells).map(k => right(cellAt(+k[0], +k[2]), gemCells[k])), pieces = [...trayEl.querySelectorAll('.gemmed')].map(el => right(el, el.dataset.gem));
+    return [board, pieces].map(list => list.length > 0 && list.every(Boolean));
+  })()`);
+  await page.waitForFunction(`gemBlockArt(GEM_COLORS[0], false).includes('blob:') && gemBlockArt(GEM_COLORS[0], true).includes('blob:')`);
+  await page.evaluate(`startLevel(28); busy = false; render()`);
+  assert.deepStrictEqual([await shown(false), await shown(true)], [[true, true], [false, false]]);
+  for (const ink of [true, false]) {
+    await page.evaluate(`document.getElementById('set-minimalist').click()`);
+    await page.waitForTimeout(100);
+    assert.deepStrictEqual([await shown(ink), await shown(!ink)], [[true, true], [false, false]]);
+  }
+});
+
 play('points come from blocks, lines, combos and an empty board, and can win a level', async page => {
   assert.deepStrictEqual(await page.evaluate(`begin(31); objectives[0].target = 9999; const seen = []; grid[0][0] = '#fff';
     drop(3, 3); seen.push(levelScore);                       // 1 block
     row(7); drop(7, 7); seen.push(levelScore);               // 1 block, 1 line
     row(6); row(7); grid[6][7] = '#fff'; grid[7][7] = null; for (let r = 0; r < 7; r++) grid[r][7] = '#fff'; drop(7, 7); seen.push(levelScore);
     [seen, objectives[0].progress === levelScore, combo]`), [[1, 12, 12 + 1 + 60 * 2], true, 2]);
-  assert.deepStrictEqual(await page.evaluate(`begin(31); row(7); drop(7, 7); [levelScore, grid.flat().some(Boolean)]`), [311, false]);
+  assert.deepStrictEqual(await page.evaluate(`begin(31); row(7); drop(7, 7); [levelScore, grid.flat().some(Boolean), journeySpec(31, 'easy').objectives[0].target > levelScore]`), [311, false, true]);   // not enough to win by itself
   // the last point can come from a block that clears nothing; the result shows the same points
   await page.evaluate(`begin(31); objectives[0].target = 300; levelScore = 299; placePiece(tray[0], 4, 4)`);
   assert.deepStrictEqual(await page.evaluate(`[levelDone, levelScore]`), [true, 300]);

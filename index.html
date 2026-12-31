@@ -3134,9 +3134,9 @@ const LevelManager = {
       spec.moveLimit = Math.round(22 + total * 1.1);
       spec.tip = n === 28 ? "New: gem levels! Collect the gems shown here. More keep arriving inside your pieces, so you never run out." : null;
     } else {
-      const target = Math.round((300 + 2700 * Math.pow(t, 1.15)) / 50) * 50;
+      const target = Math.round((500 + 2500 * t) / 50) * 50;   // more than an empty board gives by itself
       spec.objectives = [{ kind: "score", target, progress: 0 }];
-      spec.moveLimit = Math.round(22 + target * .045);
+      spec.moveLimit = Math.round(41 + 38 * t);   // combos grow with a longer game, so the moves grow far less than the points
       spec.tip = (n === 31 ? "New: points levels! " : "") + "1 point for each block you place, 10 for a line, and more for several lines or a combo. Empty the whole board for " + BOARD_CLEAR_POINTS + " extra.";
     }
     return spec;
@@ -6877,7 +6877,10 @@ function applyRotateChoice() {
 }
 
 function applyMinimalistStyle() {
-  setTimeout(() => document.querySelectorAll(".gemmed").forEach(el => showGem(el, el.dataset.gem)));   // the other look has its own gems
+  setTimeout(() => {   // the other look has its own gems, in the pieces and on the board
+    document.querySelectorAll(".gemmed").forEach(el => showGem(el, el.dataset.gem));
+    for (const key in gemCells) cellAt(...key.split(",").map(Number)).style.setProperty("--gem-art", window.gemBlockArt?.(gemCells[key], inkLook()) || gemCells[key]);
+  });
   const focus = P.settings.focusUI !== false;
   document.body.classList.toggle('focus-ui',focus);
   const meter=document.getElementById('surge-bar'), board=document.querySelector('.board-wrap');
