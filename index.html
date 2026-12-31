@@ -2118,7 +2118,12 @@ body.minimalist #end-scrim .modal:has(.res){background:var(--sheet);border-color
 /* a level's results stand in front of its zone, painted as it is behind the board */
 #end-scrim .modal:has(.res-zone){isolation:isolate;border-color:color-mix(in srgb,var(--zone) 55%,transparent);--card:rgba(8,10,24,.5);--card-line:rgba(255,255,255,.14)}
 .res-zone{position:absolute;inset:0;z-index:-1;pointer-events:none}
-.res-zone .stair-scene{height:78%;opacity:.42}
+.res-zone{background:linear-gradient(color-mix(in srgb,var(--glow) 30%,var(--page)),var(--page) 75%)}
+.res-zone-sky{position:relative;height:201px;overflow:hidden;background:linear-gradient(color-mix(in srgb,var(--light) 30%,var(--page)),color-mix(in srgb,var(--light) 72%,var(--page)));border-bottom:2px solid color-mix(in srgb,var(--glow) 60%,var(--page))}
+.res-zone-sky .stair-scene{height:172px;opacity:.95;overflow:visible}
+.modal:has(.res-zone) .res-lose{height:104px}
+#end-scrim .modal:has(.res-zone) .modal-head h2,.res-zone-name{text-shadow:0 1px 8px rgba(0,0,0,.55)}
+body.minimalist .modal:has(.res-zone) .res-lose{height:auto}body.minimalist #end-scrim .modal:has(.res-zone) .modal-head h2,body.minimalist .res-zone-name{text-shadow:none}
 .res-zone-name{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--zone)}
 body.minimalist .res-zone{display:none}body.minimalist .res-zone-name{color:var(--text-dim)}
 body.minimalist #end-scrim .modal:has(.res-zone){--card:initial;--card-line:var(--line)}
@@ -6175,8 +6180,8 @@ const resultTiles = list => '<div class="res-tiles">' + list.map(([value, name])
 function resultZone(zone = level && !level.isDaily && zoneFor(level.id)) {
   const card = document.querySelector("#end-scrim .modal");
   if (!zone) return "";
-  card?.style.setProperty("--zone", `color-mix(in srgb,${zone.lights[0]} 60%,#fff)`);
-  return `<div class="res-zone" style="background:${zoneLight(zone)}">${zoneScene(zone, "stair-scene")}</div><p class="res-zone-name">${zone.name}</p>`;
+  card?.style.setProperty("--zone", `color-mix(in srgb,${zone.lights[0]} 35%,#fff)`);
+  return `<div class="res-zone" style="--page:${zone.page};--light:${zone.lights[1]};--glow:${zone.glow}"><div class="res-zone-sky">${zoneScene(zone, "stair-scene")}</div></div><p class="res-zone-name">${zone.name}</p>`;
 }
 function showLevelEnd(won, info) {
   document.querySelectorAll(".confetti").forEach(el => el.remove());
@@ -6367,8 +6372,6 @@ const STAIR = 68, STAIR_TOP = 150;                        // height of a step; r
 const stairSide = n => { const q = (n - 1) % 8; return (q < 4 ? q : 8 - q) - 2; };   // -2 (left) to 2 (right)
 const stairRises = n => (n - 1) % 8 < 4;                   // towards the right
 const zoneSky = zone => `linear-gradient(${zone.page},color-mix(in srgb,${zone.lights[1]} 50%,${zone.page}))`;
-const zoneLight = ({ page, lights }) => { const mix = (color, part) => `color-mix(in srgb,${color} ${part}%,${page})`;   // as applyBackgroundSkin() paints the page
-  return `radial-gradient(120% 80% at 50% -10%,${mix(lights[0], 46)},transparent 60%),radial-gradient(100% 60% at 50% 110%,${mix(lights[1], 46)},transparent 60%),${page}`; };
 const zoneScene = (zone, cls) => `<svg class="${cls}" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" fill="currentColor" style="color:${zone.glow}" aria-hidden="true">${ZONE_SCENES[zone.sound]}</svg>`;
 const CUBE_MARKS = { hard: '<path d="M13 1c1 5 7 7 7 14a8 8 0 0 1-16 0c0-4 2-6 3-8 1 2 2 3 3 3 1-3 1-6 3-9z"/>', boss: '<path d="M2 6l5 5 5-8 5 8 5-5-2 14H4z"/>' };
 
