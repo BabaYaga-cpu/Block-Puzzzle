@@ -938,7 +938,7 @@ play('each zone has its own clear sound and look, and bought looks win', {}, asy
   const r = await page.evaluate(`(() => {
     const heard = []; playClearSound = (ctx, out, id) => heard.push(id);
     const scene = () => document.getElementById('zone-scene').innerHTML !== '', light = () => document.body.style.getPropertyValue('--orb1');
-    const zones = [0, 1, 2, 3, 4, 5].map(z => { startLevel(z * 10 + 1); emptyBoard(); clearRow(); finishClear(); return scene() && light(); });
+    const zones = [0, 1, 2, 3, 4, 5].map(z => { startLevel(z * 10 + 1); objectives.forEach(o => o.target = 9999); emptyBoard(); clearRow(); finishClear(); return scene() && light(); });
     const same = ZONES.some((z, i) => z.sound === ZONES[(i + 1) % ZONES.length].sound), known = ZONES.every(z => CLEAR_SOUNDS[z.sound] && ZONE_SCENES[z.sound]);
     startLevel(11); equipped.bg = 'bg_dusk'; applyBackgroundSkin();
     const bought = [scene(), light()];
@@ -1327,7 +1327,7 @@ play('a level promises exactly the goals and blocks that its board has', { serve
       rows.push(document.getElementById('intro-blocks') ? parseInt(document.getElementById('intro-blocks').textContent) : 0);
       startLevel(n, how); persist(); P.session = null; P.sessions = {};
       const blocks = grid.flat().filter(c => c === STONE_COLOR || c === GEM_BLOCK_COLOR).length;
-      const real = objectives.map(o => OBJ_META[o.kind].short + o.target);
+      const real = objectives.map(o => OBJ_META[o.kind].short + o.target.toLocaleString());
       real.push(blocks);
       if (rows.join() !== real.join()) wrong.push([n, how, rows.join(), real.join()]);
     }

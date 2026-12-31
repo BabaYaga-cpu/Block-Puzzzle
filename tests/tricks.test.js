@@ -1,4 +1,4 @@
-// Vines, locks, fuses and the bosses, in the real game.
+// Vines, locks, fuses, the bosses, and the gem and points levels, in the real game.
 const test = require('node:test');
 const assert = require('node:assert');
 const { chromium } = require('playwright');
@@ -139,6 +139,52 @@ play('a boss may strike while the next piece is already in the hand', async page
   assert.ok(await page.evaluate(`(() => { const seen = [], real = burstTiles; window.burstTiles = (fx, tiles) => seen.push(tiles[0]); const box = (r, c) => cellAt(r, c).getBoundingClientRect(), a = box(0, 0);
     landed = { left: a.left, top: a.top, size: a.width, across: box(0, 1).left - a.left, down: box(1, 0).top - a.top }; popCells(['5,6'], 'lock', 'lock'); landed = null; popCells(['5,6'], 'lock', 'lock'); window.burstTiles = real;
     return Math.abs(seen[0].x - seen[1].x) < 1 && Math.abs(seen[0].y - seen[1].y) < 1; })()`));
+});
+
+play('gem and points levels start after Level 27, each with one kind of goal that keeps growing', async page => {
+  const list = await page.evaluate(`Array.from({ length: 200 }, (_, i) => { const n = i + 1, out = { n }; for (const d of ['easy', 'hard']) { const s = journeySpec(n, d); out.goal = s.goal; out[d] = s.objectives.reduce((sum, o) => sum + o.target, 0); out.moves = s.moveLimit; out.kinds = [...new Set(s.objectives.map(o => o.kind.replace(/\\d/, '')))]; out.clash = !!(s.boss || s.special); } return out; }).filter(x => x.goal)`);
+  assert.strictEqual(list[0].n, 28);
+  for (const kind of ['gems', 'points']) {
+    const some = list.filter(x => x.goal === kind);
+    assert.ok(some.length > 20);
+    assert.ok(some.every((x, i) => !x.clash && x.easy < x.hard && (!i || x.hard >= some[i - 1].hard)), kind);
+    assert.ok(some.every(x => x.kinds.join() === (kind === 'gems' ? 'gem' : 'score')));
+  }
+  assert.ok(list.filter(x => x.goal === 'gems').pop().hard >= 95 && list.filter(x => x.goal === 'points').pop().hard >= 2800);
+});
+
+play('gems keep arriving inside the pieces and count by colour', async (page, device) => {
+  // every piece brings a gem that is still needed
+  assert.deepStrictEqual(await page.evaluate(`startLevel(118); busy = false; objectives[0].progress = objectives[0].target; objectives[1].progress = objectives[1].target;
+    var needed = GEM_COLORS[objectives[2].kind[3]], bad = 0; for (let i = 0; i < 60; i++) { dealTray(); for (const p of tray) if (!Object.keys(p.gems || {}).length || Object.entries(p.gems).some(([at, color]) => color !== needed || !p.shape.cells[at])) bad++; } bad`), 0);
+  const [one, other] = await page.evaluate(`begin(28); objectives.map(o => GEM_COLORS[o.kind[3]])`);
+  assert.deepStrictEqual(await page.evaluate(`give(); tray[0].gems = { 0: '${one}' }; row(7); grid[7][2] = GEM_BLOCK_COLOR; gemCells['7,2'] = '${other}'; grid[7][3] = GEM_BLOCK_COLOR; gemCells['7,3'] = '${one}'; placePiece(tray[0], 7, 7); finishClear();
+    [objectives.map(o => o.progress), Object.keys(gemCells)]`), [[2, 1], []]);
+  // on the board without a clear, with a boost, and turned with its piece
+  assert.deepStrictEqual(await page.evaluate(`give(); tray[0].gems = { 0: '${other}' }; placePiece(tray[0], 4, 4); var lay = [gemCells['4,4'], cellAt(4, 4).classList.contains('gemblock')]; destroyCells([[4, 4]]); finishClear(); [lay, objectives.map(o => o.progress)]`), [[other, true], [2, 2]]);
+  assert.deepStrictEqual(await page.evaluate(`give(); tray[0].shape = PIECES.find(p => p.name === 'd3h'); tray[0].gems = { 2: '${one}' }; tray[0].id++; render();
+    openRotateChooser(tray[0]); turnRotatePreview('cw'); applyRotateChoice(); const at = [...trayEl.children[0].querySelectorAll('.piece-cell')].map(e => e.classList.contains('gemmed')); placePiece(tray[0], 0, 0); [at, Object.keys(gemCells)]`), [[false, false, true], ['2,0']]);
+  page = await device.open();
+  assert.deepStrictEqual(await page.evaluate(`restoreSnapshot(P.session); [Object.keys(gemCells), objectives.map(o => o.progress), tray.filter(Boolean).length]`), [['2,0'], [2, 2], 2]);
+});
+
+play('points come from blocks, lines, combos and an empty board, and can win a level', async page => {
+  assert.deepStrictEqual(await page.evaluate(`begin(31); objectives[0].target = 9999; const seen = []; grid[0][0] = '#fff';
+    drop(3, 3); seen.push(levelScore);                       // 1 block
+    row(7); drop(7, 7); seen.push(levelScore);               // 1 block, 1 line
+    row(6); row(7); grid[6][7] = '#fff'; grid[7][7] = null; for (let r = 0; r < 7; r++) grid[r][7] = '#fff'; drop(7, 7); seen.push(levelScore);
+    [seen, objectives[0].progress === levelScore, combo]`), [[1, 12, 12 + 1 + 60 * 2], true, 2]);
+  assert.deepStrictEqual(await page.evaluate(`begin(31); row(7); drop(7, 7); [levelScore, grid.flat().some(Boolean)]`), [311, false]);
+  // the last point can come from a block that clears nothing; the result shows the same points
+  await page.evaluate(`begin(31); objectives[0].target = 300; levelScore = 299; placePiece(tray[0], 4, 4)`);
+  assert.deepStrictEqual(await page.evaluate(`[levelDone, levelScore]`), [true, 300]);
+  await page.waitForFunction(`document.getElementById('end-scrim').classList.contains('open')`);
+  assert.ok((await page.textContent('#end-body')).includes('300'));
+});
+
+play('a second chance opens space on a board full of gems', async page => {
+  assert.ok(await page.evaluate(`begin(28); for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2) { grid[r][c] = GEM_BLOCK_COLOR; gemCells[r + ',' + c] = GEM_COLORS[0]; }
+    makeRoom(); dealTray(); trayHasMove() && Object.keys(gemCells).every(k => grid[k[0]][k[2]])`));
 });
 
 play('the blocks and the boss never take the last move', async page => {

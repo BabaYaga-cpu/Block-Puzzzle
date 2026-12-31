@@ -92,6 +92,8 @@
     ice, cracked, crate, stone, gem: ink => gem("#4fb4ff", ink), "gem-icon": ink => `<g transform="translate(24 24) scale(1.250) translate(-24 -26)">${cut("#4fb4ff", ink)}</g>`,
     glow: ink => ink ? glow("#c28a24", "#fff3d6") : glow("#5ff0cf", "#eafff9"), "glow-on": ink => glow("#fff", "#fff", ink ? "#5c4a22" : "#1d5f56"),
     lines: ink => ink ? row("#8f8a78", "#8f8a78") : row("#ffd166", "#ffe9b3"),
+    score: ink => { const [disc, rim, star] = ink ? ["#e6c78d", "#7a5a24", "#5c4a22"] : ["#ffc933", "#e08a12", "#fff"]; return `<circle cx="24" cy="25.5" r="21" fill="${rim}"/><circle cx="24" cy="23" r="21" fill="${disc}"/>` + (ink ? "" : line("M10 16q4-8 12-9", "#fff1b8", 2.6)) + p("M24 10.5l3.9 8.2 9 1.2-6.6 6.2 1.7 8.9-8-4.4-8 4.4 1.7-8.9-6.6-6.2 9-1.2z", star, `stroke="${ink ? star : "#c06f06"}" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"`); },
+    ...Object.fromEntries(["#5db8ff", "#ff5d6d", "#6de08a", "#c98bff", "#ffc45d"].map((color, i) => ["gem-icon" + i, () => `<g transform="translate(24 24) scale(1.25) translate(-24 -26)">${cut(color)}</g>`])),
     vine, lock, key, fuse: fuse(0), ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ["fuse" + n, fuse(n)])),
     "aim-ice": aim("M24 13v22M14.5 18.5l19 11M33.5 18.5l-19 11"), "aim-vine": aim("M24 35V20M24 26q-9 0-9-8 9 0 9 8M24 23q9 0 9-8-9 0-9 8"), "aim-stone": aim("M24 13v21M15 26l9 9 9-9"), "aim-left": aim("M34 24H14M22 15l-9 9 9 9"), "aim-right": aim("M14 24h20M26 15l9 9-9 9"),
   };

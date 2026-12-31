@@ -251,6 +251,7 @@
   .boss-moves i.on { opacity: 1; }
   .minimalist .boss-life { background: rgba(0,0,0,.14); } .minimalist .boss-life i { background: #b2452f; } .minimalist .boss-moves i { background: currentColor; }
   .minimalist-dark .boss-life { background: rgba(255,255,255,.2); }
+  body :is(.piece-cell, .fc).on.gemmed.gemmed { background: var(--gem-art) center/100% 100% no-repeat !important; box-shadow: none !important; }
   .tray-slot.chained { position: relative; }
   .tray-slot.chained .piece { opacity: .35; }
   .tray-slot.chained::after { content: ""; position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -21px; background: var(--art-lock) center/100% 100% no-repeat; pointer-events: none; }
@@ -3091,8 +3092,36 @@ const LevelManager = {
   FIRST_NEW_BOSS: 40,
   /* Boards that came out much harder than the levels around them get another layout. An
      automatic player found them (Levels 26 to 200): it won about half or less of them, and nearly all others. */
-  OTHER_LAYOUT: { "43hard": 2043, "52hard": 1052, "87hard": 1087, "120hard": 1120, "122easy": 1122, "160hard": 2160, "169hard": 1169, "171hard": 1171, "180hard": 1180, "194hard": 3194, "200easy": 2200 },
+  OTHER_LAYOUT: { "43hard": 2043, "52hard": 1052, "87hard": 1087, "120hard": 1120, "122easy": 1122, "160hard": 2160, "169hard": 1169, "180hard": 1180, "200easy": 2200 },
+  /* GEM LEVELS (28, 34, 38, 48, 54...) ask for gems of certain colours. Some lie on the board,
+     and new ones arrive inside the pieces, so they never run out. POINTS LEVELS (31, 41, 44...)
+     ask for a score, counted like Classic. Each is the only goal of its level. */
+  goalKind(n) {
+    if (n < 28) return null;
+    const last = n % 10, odd = Math.floor(n / 10) % 2 === 1;
+    return last === 8 || last === 4 && odd ? "gems" : last === 1 || last === 4 ? "points" : null;
+  },
+  addGoal(spec, kind) {
+    const n = spec.id, t = Math.min(1, (n - 28) / 172), rng = mulberry32((n * 6101 + 17) >>> 0);   // hardest at Level 200
+    Object.assign(spec, { goal: kind, gemCount: 0, iceCount: 0, crateCount: 0, patternCells: 0, stoneCount: Math.round(3 + 9 * t) });
+    if (kind === "gems") {
+      const colors = GEM_COLORS.slice(), total = 20 + 80 * t, count = n < 80 ? 2 : 3;
+      while (colors.length > count) colors.splice(Math.floor(rng() * colors.length), 1);
+      spec.gemColors = colors;
+      spec.gemCount = 6; spec.patternCells = 6 + Math.round(8 * t); spec.stoneCount = 0;
+      spec.objectives = colors.map(color => ({ kind: "gem" + GEM_COLORS.indexOf(color), target: Math.round(total / count), progress: 0 }));
+      spec.moveLimit = Math.round(22 + total * 1.1);
+      spec.tip = n === 28 ? "New: gem levels! Collect the gems shown here. More keep arriving inside your pieces, so you never run out." : null;
+    } else {
+      const target = Math.round((300 + 2700 * Math.pow(t, 1.15)) / 50) * 50;
+      spec.objectives = [{ kind: "score", target, progress: 0 }];
+      spec.moveLimit = Math.round(22 + target * .045);
+      spec.tip = (n === 31 ? "New: points levels! " : "") + "1 point for each block you place, 10 for a line, and more for several lines or a combo. Empty the whole board for " + BOARD_CLEAR_POINTS + " extra.";
+    }
+    return spec;
+  },
   addTricks(spec) {
+    if (this.goalKind(spec.id)) return this.addGoal(spec, this.goalKind(spec.id));
     const n = spec.id, work = () => 8 + spec.objectives.reduce((sum, o) => sum + o.target * ({ targets: 2, ice: 1.6, gems: 1.8, crates: 1.2, lines: 1.4, vines: 1.8, locks: 3, fuses: 2 })[o.kind], 0);
     const before = work(), drop = (kind, key) => { spec[key] = 0; spec.objectives = spec.objectives.filter(o => o.kind !== kind); };
     let extra = 1;
@@ -3260,6 +3289,11 @@ let boss = null;        // { left: moves until the boss strikes, aim: where } in
 let chained = 0;        // id of the piece the Locksmith chained
 let vinesCut = 0;       // in the turn that is being resolved
 const TRICK_MOVES = { easy: { boss: 5, vine: 4, fuse: 9 }, hard: { boss: 3, vine: 3, fuse: 7 } };
+const BOARD_CLEAR_POINTS = 300;                              // in points levels and Classic
+const pointsLevel = () => mode === "journey" && !!level && level.goal === "points";
+const gemLevel = () => mode === "journey" && !!level && level.goal === "gems";
+/* What a clear is worth in a points level: the same as in Classic. A surge counts as three lines at most. */
+const levelClearScore = (lines, surged) => classicClearScore(surged ? Math.min(3, lines) : lines);
 const trickMoves = () => TRICK_MOVES[level && level.difficulty === "hard" ? "hard" : "easy"];
 const trickBoard = () => ({ grid, specials, ice: iceHP, crates: crateCells, gems: gemCells, targets });
 function resetTricks() { specials = {}; vineRest = trickMoves().vine; boss = level && level.boss ? { left: trickMoves().boss, aim: null } : null; chained = vinesCut = 0; }
@@ -3551,7 +3585,7 @@ function celebratePerfectClear(bonus) {
   const effect = document.createElement('div');
   effect.className = 'perfect-clear';
   effect.setAttribute('role', 'status');
-  effect.innerHTML = '<span class="perfect-clear-wave"></span><span class="perfect-clear-label">PERFECT CLEAR<small>' + (mode === 'battle' ? 'Extra stones' : '+' + Math.max(0, Math.round(bonus)) + ' coins') + '</small></span>';
+  effect.innerHTML = '<span class="perfect-clear-wave"></span><span class="perfect-clear-label">PERFECT CLEAR<small>' + (mode === 'battle' ? 'Extra stones' : '+' + Math.max(0, Math.round(bonus)) + ' coins' + (pointsLevel() ? ' · +' + BOARD_CLEAR_POINTS + ' points' : '')) + '</small></span>';
   wrap.appendChild(effect);
   haptic("line3");
   [0, 4, 7, 12].forEach((note, i) => tone(523.25 * Math.pow(2, note / 12), .18, 'triangle', .14, i * .065));
@@ -3756,6 +3790,23 @@ function dealTray() {
     if (piece && used.has(piece.color) && free.length) piece.color = free[(Math.random() * free.length) | 0];
     if (piece) used.add(piece.color);
   }
+  if (gemLevel()) hideGems();
+}
+/* GEM LEVELS: every piece brings a gem, and bigger ones often two, in the colours that are still
+   needed most. piece.gems is { index of the block in shape.cells: colour }, so it turns with the piece. */
+function hideGems() {
+  const open = objectives.filter(o => o.progress < o.target).map(o => ({ color: GEM_COLORS[o.kind[3]], need: o.target - o.progress }));
+  if (!open.length) return;
+  for (const piece of tray) {
+    if (!piece || piece.gems) continue;
+    const size = piece.shape.cells.length, spots = piece.shape.cells.map((_, i) => i);
+    piece.gems = {};
+    for (let n = size > 3 && Math.random() < .5 ? 2 : 1; n > 0; n--) {
+      let at = Math.random() * open.reduce((sum, o) => sum + o.need, 0);
+      const { color } = open.find(o => (at -= o.need) < 0) || open[0];
+      piece.gems[spots.splice(Math.random() * spots.length | 0, 1)[0]] = color;
+    }
+  }
 }
 function pickTray() {
   if (mode === "battle") { tray = Battle.deal(); return; }
@@ -3799,13 +3850,13 @@ function makeRoom() {
     const cells = [];
     for (let i = 0; i < 9; i++) {
       const y = r + Math.floor(i / 3), x = c + i % 3, key = y + "," + x;
-      if (!iceHP[key] && !crateCells[key] && !gemCells[key] && !specials[key]) cells.push([y, x]);
+      if (!iceHP[key] && !crateCells[key] && !(gemCells[key] && !gemLevel()) && !specials[key]) cells.push([y, x]);
     }
     areas.push({ cells, order: cells.length + Math.random() });
   }
   areas.sort((a, b) => b.order - a.order);
   for (const area of areas) {
-    for (const [r, c] of area.cells) grid[r][c] = null;
+    for (const [r, c] of area.cells) { grid[r][c] = null; delete gemCells[r + "," + c]; }
     if (PIECES.some(shape => pieceFits({ shape }))) return;
   }
 }
@@ -3964,15 +4015,17 @@ function placePiece(piece, originR, originC) {
   SFX.place(); haptic("drop");   // a clear replaces this with its own series
   window.Missions?.add("pieces");
   const placed = [];
-  for (const [dr, dc] of piece.shape.cells) {
-    const r = originR + dr, c = originC + dc;
-    grid[r][c] = piece.color;
+  piece.shape.cells.forEach(([dr, dc], i) => {
+    const r = originR + dr, c = originC + dc, gem = piece.gems && piece.gems[i];
+    grid[r][c] = gem ? GEM_BLOCK_COLOR : piece.color;
+    if (gem) gemCells[r + "," + c] = gem;
     placed.push([r, c]);
-  }
+  });
   stats.piecesPlaced++;
   if (mode === "journey") {
     if (movesLeft !== null) movesLeft--;      // each placement = one move
-    levelScore += 5;
+    levelScore += pointsLevel() ? piece.shape.cells.length : 5;
+    countScore();
     updateHUD();
   } else if (mode === "gauntlet") {
     levelScore += 5;
@@ -4061,6 +4114,17 @@ function placePiece(piece, originR, originC) {
   }
 }
 
+function countScore() {
+  if (pointsLevel()) objectives[0].progress = Math.min(objectives[0].target, levelScore);
+}
+/* one gem of each colour in the list was collected */
+function countGems(colors) {
+  for (const color of colors) {
+    const goal = objectives.find(o => o.kind === "gem" + GEM_COLORS.indexOf(color));
+    if (goal) goal.progress = Math.min(goal.target, goal.progress + 1);
+  }
+}
+
 /* current coin multiplier from the streak (x1 at streak 0) */
 function streakMult() {
   return 1 + streak * STREAK_STEP;
@@ -4105,7 +4169,7 @@ function collectionSources(keys, rows, cols, powerup) {
       if(powerup || iceHP[key]===1)groups.ice.push(key);
       if(!powerup)continue;
     }
-    if(gemCells[key])groups.gems.push(key);
+    if(gemCells[key]){groups.gems.push(key);(groups['gem'+GEM_COLORS.indexOf(gemCells[key])]||=[]).push(key);}
     if(crateCells[key])groups.crates.push(key);
     const special=specials[key]?.k;
     if(special==='vine')groups.vines.push(key);
@@ -4142,7 +4206,7 @@ function flyCollectedObjectives(keys, rows, cols, powerup) {
       if(count>=10)return;
       const [r,c]=key.split(',').map(Number),cell=cellAt(r,c);if(!cell)return;
       const rect=cell.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
-      flights.push({art:kind==='gems'?gemCells[key]||'gem-icon':OBJ_META[kind].icon,x,y,tx,ty,delay:count*18});
+      flights.push({art:kind.startsWith('gem')?gemCells[key]||'gem-icon':OBJ_META[kind].icon,x,y,tx,ty,delay:count*18});
       setTimeout(()=>{if(!document.body.classList.contains('on-map'))pulse();},760+count++*18);
     });
   }
@@ -4208,7 +4272,10 @@ function clearLines(rows, cols, originCells, surgedClear) {
   const mult = streakMult();
   const base = lines * COIN_LINE + Math.max(0, lines - 1) * COIN_COMBO;
   awardCoins(Math.round(base * mult));
-  if (mode === "journey" || mode === "gauntlet") {
+  if (pointsLevel()) {
+    levelScore += levelClearScore(lines, surgedClear);
+    countScore();
+  } else if (mode === "journey" || mode === "gauntlet") {
     levelScore += Math.round((lines * 100 + Math.max(0, lines - 1) * 60) * comboMult());
   } else if (mode === "classic") {
     addClassicScore(classicClearScore(lines));
@@ -4226,6 +4293,7 @@ function clearLines(rows, cols, originCells, surgedClear) {
     // ICE: each clear "hits" ice once — the first hit cracks it (the
     // cell SURVIVES, still filled), the second breaks it and frees it.
     let iceBroken = 0, gemsCollected = 0, cratesBroken = 0;
+    const gems = [];
     const tricks = Tricks.hit(trickBoard(), toClear);
     toClear.forEach(key => {
       const [r, c] = key.split(",").map(Number);
@@ -4242,6 +4310,7 @@ function clearLines(rows, cols, originCells, surgedClear) {
         return;                       // cracked ice keeps its cell filled
       }
       if (gemCells[key]) {            // gem block cleared -> gem collected
+        gems.push(gemCells[key]);
         delete gemCells[key];
         gemsCollected++;
       }
@@ -4257,7 +4326,8 @@ function clearLines(rows, cols, originCells, surgedClear) {
     if (grid.every(row => row.every(cell => !cell))) {
       const bonus = Math.round(COIN_ALLCLEAR * mult);
       awardCoins(bonus);
-      if (mode === "classic") addClassicScore(300);
+      if (mode === "classic") addClassicScore(BOARD_CLEAR_POINTS);
+      else if (pointsLevel()) { levelScore += BOARD_CLEAR_POINTS; countScore(); }
       else if (mode !== "relax") levelScore += 500;
       celebratePerfectClear(bonus);
     }
@@ -4284,6 +4354,7 @@ function clearLines(rows, cols, originCells, surgedClear) {
       const lObj = objectives.find(o => o.kind === "lines");
       if (lObj) lObj.progress = Math.min(lObj.target, lObj.progress + lines);
       countTricks(tricks);
+      countGems(gems);
       if (chained) { chained = 0; toast("The chain broke!"); }
 
       spawnTargets();                 // replenish glowing tiles if needed
@@ -4327,6 +4398,8 @@ function afterTurn(placed = true) {
   }
   if (mode === "battle") { Battle.afterTurn(); return; }
   if (mode === "journey") {
+    // a placed piece alone can reach the score of a points level
+    if (!levelDone && pointsLevel() && objectives[0].progress >= objectives[0].target) { render(); levelWin(); return; }
     // journey is win-or-lose: out of moves, or nothing fits -> level failed
     if (!levelDone) {
       // boss pressure lands AFTER the turn resolves (same rule as gauntlet):
@@ -4550,6 +4623,13 @@ function updatePieceColor(el, piece) {
   el.dataset.color = piece.color;
 }
 
+/* the gems in a piece, by the place of their block */
+const pieceGems = piece => Object.fromEntries(Object.entries(piece.gems || {}).map(([i, color]) => [piece.shape.cells[i].join(), color]));
+function showGem(el, color) {
+  el.classList.add("gemmed");
+  el.dataset.gem = color;
+  el.style.setProperty("--gem-art", window.gemBlockArt?.(color, document.body.classList.contains("minimalist")) || color);
+}
 /* build the small grabbable piece element shown in the tray */
 function buildPieceEl(piece) {
   const cells = piece.shape.cells;
@@ -4563,6 +4643,7 @@ function buildPieceEl(piece) {
   el.dataset.color = piece.color;
 
   const filledSet = new Set(cells.map(([r, c]) => r + "," + c));
+  const gems = pieceGems(piece);
   for (let r = 0; r <= maxR; r++) {
     for (let c = 0; c <= maxC; c++) {
       const pc = document.createElement("div");
@@ -4570,6 +4651,7 @@ function buildPieceEl(piece) {
       pc.className = "piece-cell " + (on ? "on" : "off");
       if (on) {
         pc.style.background = piece.color;
+        if (gems[r + "," + c]) showGem(pc, gems[r + "," + c]);
       }
       el.appendChild(pc);
     }
@@ -4634,13 +4716,14 @@ function startDrag(e, piece, pieceEl) {
   floatEl.className = "floating";
   floatEl.style.gridTemplateColumns = `repeat(${maxC + 1}, ${cs}px)`;
   floatEl.style.gridTemplateRows = `repeat(${maxR + 1}, ${cs}px)`;
-  const filledSet = new Set(cells.map(([r, c]) => r + "," + c));
+  const filledSet = new Set(cells.map(([r, c]) => r + "," + c)), gems = pieceGems(piece);
   for (let r = 0; r <= maxR; r++) {
     for (let c = 0; c <= maxC; c++) {
       const fc = document.createElement("div");
       const on = filledSet.has(r + "," + c);
       fc.className = "fc " + (on ? "on" : "off");
       if (on) fc.style.background = piece.color;
+      if (on && gems[r + "," + c]) showGem(fc, gems[r + "," + c]);
       floatEl.appendChild(fc);
     }
   }
@@ -5458,9 +5541,12 @@ const OBJ_META = {
   vines:   { label: "Cut the vines",       short: "Vines",  color: "#6fd45c", art: "var(--art-vine)", icon: "vine" },
   locks:   { label: "Open the locks",      short: "Locks",  color: "#a676ff", art: "var(--art-lock)", icon: "lock" },
   fuses:   { label: "Put out the fuses",   short: "Fuses",  color: "#ff7a5c", art: "var(--art-fuse)", icon: "fuse" },
+  score:   { label: "Reach the score",     short: "Points", color: "var(--gold)", art: "var(--art-score)", icon: "score" },
   lines:   { label: "Clear lines",         short: "Lines",  color: "var(--gold)", art: "var(--art-lines)", icon: "lines" },
 };
 
+/* one goal for each colour of gem, for gem levels */
+["Blue", "Red", "Green", "Purple", "Gold"].forEach((name, i) => OBJ_META["gem" + i] = { label: "Collect " + name.toLowerCase() + " gems", short: name, color: GEM_COLORS[i], art: `var(--art-gem-icon${i})`, icon: GEM_COLORS[i] });
 function updateHUD() {
   if (zonePlayed() !== zoneShown) applyBackgroundSkin();
   document.body.classList.toggle("relax", mode === "relax");
@@ -5506,7 +5592,7 @@ function updateObjectiveHUD() {
       chip.innerHTML =
         `<span class="pip" style="background-image:${meta.art}"></span>` +
         `<span class="chip-name">${meta.short}</span>` +
-        `<span class="prog">` + (done ? "✓" : o.progress + "/" + o.target) + `</span>`;
+        `<span class="prog">` + (done ? "✓" : o.progress.toLocaleString() + "/" + o.target.toLocaleString()) + `</span>`;
       objRows.appendChild(chip);
     }
   } else if (mode === "classic") {
@@ -5572,7 +5658,7 @@ function buildLevelBoard(spec) {
     for (const [r, c] of halfCells) {
       if (placedGems >= spec.gemCount) break;
       const mc = GRID_SIZE - 1 - c;
-      const color = GEM_COLORS[Math.floor(rng() * GEM_COLORS.length)];
+      const colors = spec.gemColors || GEM_COLORS, color = colors[Math.floor(rng() * colors.length)];
       grid[r][c] = GEM_BLOCK_COLOR;  gemCells[r + "," + c] = color;  placedGems++;
       grid[r][mc] = GEM_BLOCK_COLOR; gemCells[r + "," + mc] = color; placedGems++;
     }
@@ -5661,6 +5747,7 @@ function journeySpec(n, difficulty = P.journeyDifficulty) {
       if (objective) objective.target = spec[key];
     }
     for (const objective of spec.objectives) {
+      if (spec.goal) objective.target = objective.kind === "score" ? Math.round(objective.target * 0.085) * 10 : Math.ceil(objective.target * 0.85);
       if (objective.kind === "targets" || objective.kind === "lines")
         objective.target = Math.max(1, Math.ceil(objective.target * 0.85));
     }
@@ -6199,7 +6286,7 @@ function showLevelIntro(n) {
     const el = document.createElement("div");
     el.className = "goal";
     el.setAttribute("aria-label", meta.label + ": " + o.target);
-    el.innerHTML = `<i style="background-image:${meta.art}"></i><b>${o.target}</b><span>${meta.short}</span>`;
+    el.innerHTML = `<i style="background-image:${meta.art}"></i><b>${o.target.toLocaleString()}</b><span>${meta.short}</span>`;
     list.appendChild(el);
   }
 
@@ -6285,7 +6372,7 @@ function levelWin() {
   SFX.win(); haptic("win");
   P.session = null;        // attempt finished — nothing to resume
   busy = true;                                     // freeze input under the modal
-  if (movesLeft !== null) levelScore += movesLeft * 40;   // efficiency bonus
+  if (movesLeft !== null && !pointsLevel()) levelScore += movesLeft * 40;   // efficiency bonus
 
   /* stars: how much headroom was left. No move limit -> automatic 3. */
   let stars = 3;
@@ -6716,6 +6803,7 @@ function renderRotatePreview() {
     id: "rot-preview",
     shape: rotateChoice.shape,
     color: rotateChoice.piece.color,
+    gems: rotateChoice.piece.gems,
   }));
 }
 
@@ -6758,6 +6846,7 @@ function applyRotateChoice() {
 }
 
 function applyMinimalistStyle() {
+  setTimeout(() => document.querySelectorAll(".gemmed").forEach(el => showGem(el, el.dataset.gem)));   // the other look has its own gems
   const focus = P.settings.focusUI !== false;
   document.body.classList.toggle('focus-ui',focus);
   const meter=document.getElementById('surge-bar'), board=document.querySelector('.board-wrap');
@@ -6986,13 +7075,14 @@ function destroyCells(cells) {
   SFX.boom(); haptic("crash");
   busy = true;
   let iceBroken = 0, gemsCollected = 0, cratesBroken = 0;
+  const gems = [];
   const tricks = Tricks.hit(trickBoard(), cells.map(([r, c]) => r + "," + c), true);
   for (const [r, c] of cells) {
     const key = r + "," + c;
     const el = cellAt(r, c);
     const shardColor = gemCells[key] || grid[r][c] || "#fff";
     if (iceHP[key]) { delete iceHP[key]; iceBroken++; }
-    if (gemCells[key]) { delete gemCells[key]; gemsCollected++; }
+    if (gemCells[key]) { gems.push(gemCells[key]); delete gemCells[key]; gemsCollected++; }
     if (crateCells[key]) { delete crateCells[key]; cratesBroken++; }
     el.classList.add("clearing");
     spawnShards(el, shardColor, 6);
@@ -7010,6 +7100,7 @@ function destroyCells(cells) {
       const crObj = objectives.find(o => o.kind === "crates");
       if (crObj && cratesBroken) crObj.progress = Math.min(crObj.target, crObj.progress + cratesBroken);
       countTricks(tricks);
+      countGems(gems);
     }
     busy = false;
     render();
@@ -7234,7 +7325,7 @@ function triggerClearEffects(lineCount, cellKeys, originCells, rows, cols, surge
   renderTargets();
   if (!reduced) {
     spawnClearBurst(cells, rows || [], cols || [], origin, lineCount);
-    showClearSplash(lineCount);
+    showClearSplash(lineCount, surged);
   }
 }
 
@@ -7243,7 +7334,7 @@ function spawnClearBurst(cells, rows, cols, origin, lineCount) {
   if (!fx || !cells.length) return;
   const ink = document.body.classList.contains("minimalist") && getComputedStyle(document.body).getPropertyValue("--mono-tile").trim();
   const [or, oc] = origin[0], lines = [];
-  const beam = ink || grid[Math.floor(or)]?.[Math.floor(oc)] || "#fff";
+  const beam = ink || gemCells[origin[0].join()] || grid[Math.floor(or)]?.[Math.floor(oc)] || "#fff";
   const addLine = (lineCells, vertical) => {
     if (!lineCells.length) return;
     const rects = lineCells.map(cell => cell.rect);
@@ -7265,13 +7356,14 @@ function spawnClearBurst(cells, rows, cols, origin, lineCount) {
 }
 
 /* tiered headline in the middle of the board */
-function showClearSplash(lineCount) {
-  if (lineCount < 2 && combo < 2) return;
+function showClearSplash(lineCount, surged) {
+  if (lineCount < 2 && combo < 2 && !pointsLevel()) return;
   const tier =
       lineCount >= 5 ? { text: "MONSTER CLEAR!", color: "#c45dff",     size: 34 }
     : lineCount === 4 ? { text: "MEGA CLEAR!",   color: "#f06d4e",     size: 32 }
     : lineCount === 3 ? { text: "TRIPLE!",       color: "var(--gold)", size: 28 }
     : lineCount === 2 ? { text: "DOUBLE!",       color: "var(--mint)", size: 25 }
+    : combo < 2 ? { text: "LINE!", color: "var(--mint)", size: 23 }
     :                   { text: "COMBO " + combo, color: "var(--gold)", size: Math.min(34, 23 + combo) };
   const el = document.createElement("div");
   el.className = "clear-splash";
@@ -7279,7 +7371,7 @@ function showClearSplash(lineCount) {
   el.style.color = tier.color;
   el.style.fontSize = Math.round(tier.size * 1.2) + "px";
   const detail = [lineCount >= 2 && combo >= 2 ? "Combo " + combo : "",
-    mode === "classic" ? "+" + classicClearScore(lineCount).toLocaleString() : ""].filter(Boolean).join(" \u00b7 ");
+    mode === "classic" ? "+" + classicClearScore(lineCount).toLocaleString() : pointsLevel() ? "+" + levelClearScore(lineCount, surged).toLocaleString() + " points" : ""].filter(Boolean).join(" \u00b7 ");
   if (detail) { const small = document.createElement("small"); small.textContent = detail; el.appendChild(small); }
   boardEl.querySelectorAll(".clear-splash").forEach(old => old.remove());   // the newest one wins
   boardEl.appendChild(el);                 // absolute -> doesn't join the grid
